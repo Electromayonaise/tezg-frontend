@@ -37,17 +37,17 @@
     border-bottom: 1px solid var(--border-strong);
   }
 
+  /* The wordmark in ink, never in the accent: the accent is for the one action on the page (brand manual). */
   .brand {
     display: inline-flex;
     align-items: center;
     min-height: var(--target-min);
-    font: 700 1.25rem/1 var(--font-display);
-    letter-spacing: 0.08em;
-    color: var(--accent);
-    text-decoration: none;
+    padding-right: var(--space-2);
+    color: var(--ink-primary);
   }
 
-  :root[data-theme='crt'] .brand { font-size: 2rem; font-weight: 400; }
+  .brand:hover { color: var(--accent); }
+  .wordmark { display: block; height: 1.125rem; width: auto; }
 
   .nav ul,
   .rail ul {
@@ -97,7 +97,6 @@
     .nav { order: 2; flex-basis: 100%; }
     .nav a, .headerLink { padding: 0 var(--space-2); }
     .headerEnd { gap: 0; }
-    :root[data-theme='crt'] .brand { font-size: 1.5rem; }
   }
 
   /* The header's camera: an icon-only link with the full target size and its name in aria-label. */

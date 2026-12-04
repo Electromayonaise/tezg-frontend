@@ -79,8 +79,9 @@ export default function CatalogPage() {
                 {data.entries.map((e) => (
                   <li key={e.catalogEntryId} className={listing.tile}>
                     <CardArt src={e.imageUrl} alt={cardAlt(e)} size="sm" />
-                    <Link to={`/c/${e.catalogEntryId}`}>{e.name}</Link>
-                    <span className={styles.meta}>{e.setName} · #{e.number}{e.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</span>
+                    <span className={listing.code}>{e.setCode ?? 'Colección'} · {e.number}{e.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</span>
+                    <Link to={`/c/${e.catalogEntryId}`} className={listing.tileLink}>{e.name}</Link>
+                    <span className={styles.meta}>{e.setName}</span>
                   </li>
                 ))}
               </ul>

@@ -130,6 +130,8 @@
 
   .cardArt { margin: 0; display: grid; gap: var(--space-2); justify-items: center; }
   .cardArt img, .cardPlaceholder, .asciiFrame { width: 100%; aspect-ratio: 63 / 88; border-radius: var(--radius-sm); object-fit: contain; background: var(--surface-sunken); }
+  /* A real card's corners (brand manual, "Forma"): the one radius that is not 2 or 4 px. */
+  .cardArt img { border-radius: var(--radius-card); }
   .cardArt[data-size='sm'] { width: 7rem; }
   .cardArt[data-size='md'] { width: 12rem; }
   .cardArt[data-size='lg'] { width: min(22rem, 100%); }

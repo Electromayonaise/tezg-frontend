@@ -1,60 +1,255 @@
 @layer components {
-  .landing { display: grid; gap: var(--space-8); }
+  /* The landing reads on a 12-column grid (brand manual, rule 2): copy sits off-centre, numbers hang in the margin. */
+  .landing { display: grid; gap: var(--space-12); }
   /* Grid items default to min-width: auto, so one wide child (a canvas, a nowrap effect) would widen every section. */
   .landing > * { min-width: 0; }
 
-  .hero {
+  /* ------------------------------------------------------------------ tape black */
+  /* The hero and the closing band are tape black in every look (brand manual, "Color"): in Day they take Night's ink. */
+  :root[data-theme='classic'] :is(.hero, .close) {
+    color-scheme: dark;
+    --surface-base: #0E0A14;
+    --surface-raised: #181222;
+    --ink-primary: #F5F2FA;
+    --ink-secondary: #9A91AE;
+    --ink-on-accent: #0E0A14;
+    --accent: #B69CFF;
+    --accent-pressed: #CDBBFF;
+    --contrast: #36E2CF;
+    --border-hairline: #2A2236;
+    --border-strong: #6E6585;
+    --focus-ring: #B69CFF;
+  }
+
+  .hero, .close {
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    min-height: 26rem;
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    text-align: center;
-    padding: var(--space-12) var(--space-4);
+    background: var(--surface-base);
+    color: var(--ink-primary);
     border-radius: var(--radius-lg);
   }
 
-  .hero > :not([aria-hidden='true']), .section > :not([aria-hidden='true']) { position: relative; z-index: 1; }
-  /* A scrim between the background and the copy: the CRT warp has near-white blocks that washed out the lead text. */
-  .hero::after {
-    content: '';
+  /* The signature stripe (brand manual, "Logotipo"): the E's three tape colours run along the bottom edge. */
+  .tracking {
     position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(ellipse 60% 55% at 50% 55%, color-mix(in srgb, var(--surface-base) 85%, transparent) 0%, color-mix(in srgb, var(--surface-base) 55%, transparent) 60%, transparent 100%);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 9px;
+    background: linear-gradient(to bottom, var(--chroma-1) 0 3px, var(--chroma-2) 3px 6px, var(--chroma-3) 6px 9px);
   }
-  .hero h1 { font-size: clamp(1.75rem, 4.5vw, 3rem); max-width: 40rem; text-wrap: balance; }
-  :root[data-theme='crt'] .hero h1 { font-size: clamp(2.25rem, 5.5vw, 3.75rem); text-shadow: -1px 0 #FF4FD8, 1px 0 #4FE3FF; }
+
+  :root[data-theme='crt'] .tracking { opacity: 0.6; }
+
+  /* ------------------------------------------------------------------ hero */
+  .hero {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--space-6);
+    align-items: center;
+    min-height: 34rem;
+    padding: var(--space-16) var(--space-12) var(--space-12);
+  }
+
+  .hero > :not([aria-hidden='true']) { position: relative; z-index: 1; }
+  .heroCopy { grid-column: 1 / span 7; }
+
+  .kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0 0 var(--space-6);
+    font: var(--type-data-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .kicker span + span::before { content: '/'; margin-right: var(--space-4); color: var(--border-strong); }
+
+  .hero h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 4.6vw, 4rem);
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    max-width: 14ch;
+  }
+
+  :root[data-theme='crt'] .hero h1 { font-size: clamp(2.75rem, 6vw, 4.5rem); font-weight: 400; font-stretch: normal; letter-spacing: 0.01em; max-width: 18ch; text-shadow: -1px 0 #FF4FD8, 1px 0 #4FE3FF; }
   :root[data-theme='crt'][data-effects='off'] .hero h1 { text-shadow: none; }
 
-  .osdRow { position: absolute; top: var(--space-4); left: var(--space-4); right: var(--space-4); display: flex; justify-content: space-between; margin: 0; }
-  /* aria-hidden, so the rule above skips it: without its own stacking it painted under the background. */
-  .wordmark { position: relative; z-index: 1; margin: 0 0 var(--space-2); font: 700 clamp(3.5rem, 12vw, 7rem)/1 var(--font-display); letter-spacing: 0.14em; color: var(--accent); }
-  :root[data-theme='crt'] .wordmark { font-weight: 400; text-shadow: -2px 0 #FF4FD8, 2px 0 #4FE3FF; }
-  :root[data-theme='crt'][data-effects='off'] .wordmark { text-shadow: none; }
-  .lead { font-size: 1.125rem; max-width: 36rem; }
-  .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: center; margin-top: var(--space-4); }
+  .lead { margin: var(--space-6) 0 0; font-size: 1.125rem; line-height: 1.55; max-width: 34rem; color: var(--ink-secondary); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
+  .hero .actions .button-link:not(.primary), .close .actions .button-link:not(.primary) { color: var(--ink-primary); border-color: var(--border-strong); }
 
-  .section { position: relative; isolation: isolate; overflow: hidden; padding: var(--space-6); border-radius: var(--radius-lg); }
-  .pillars, .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-  .pillars li, .steps li, .tracks > div {
-    padding: var(--space-6);
-    background: var(--surface-raised);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-md);
-    box-shadow: var(--elevation-1);
+  /* Three real cards, fanned like a hand: the one product shot the page needs (rule 1: real content). */
+  .fan { grid-column: 8 / span 5; position: relative; height: 24rem; z-index: 1; }
+
+  .fan img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 13.5rem;
+    aspect-ratio: 63 / 88;
+    object-fit: cover;
+    border-radius: var(--radius-card);
+    box-shadow: 0 24px 48px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
+    transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  :root[data-theme='crt'] :is(.pillars li, .steps li, .tracks > div) { border-color: var(--border-strong); }
-  .steps { counter-reset: step; }
-  .steps li h3::before { counter-increment: step; content: counter(step) '. '; color: var(--contrast); }
-  .tracks { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
-  .bigFigure { font: var(--type-heading); }
-  .trust { background: var(--surface-sunken); }
-  .faq { padding: var(--space-3) 0; border-bottom: 1px solid var(--border-hairline); }
-  .faq summary { cursor: pointer; font-weight: 600; min-height: var(--target-min); display: flex; align-items: center; }
-  .close { text-align: left; }
+  .fan img[data-slot='0'] { transform: translate(-95%, -50%) rotate(-11deg); z-index: 1; }
+  .fan img[data-slot='1'] { transform: translate(-50%, -54%) rotate(0deg); z-index: 3; }
+  .fan img[data-slot='2'] { transform: translate(-5%, -50%) rotate(11deg); z-index: 2; }
+  .hero:hover .fan img[data-slot='0'] { transform: translate(-105%, -50%) rotate(-14deg); }
+  .hero:hover .fan img[data-slot='2'] { transform: translate(5%, -50%) rotate(14deg); }
+  :root[data-theme='crt'] .fan img { filter: grayscale(1) sepia(0.4) hue-rotate(70deg) saturate(2.2) contrast(1.1); }
+
+  @media (prefers-reduced-motion: reduce) { .fan img { transition: none; } }
+
+  .osdRow {
+    position: absolute;
+    top: var(--space-6);
+    left: var(--space-12);
+    right: var(--space-12);
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    z-index: 1;
+    color: var(--ink-secondary);
+  }
+
+  /* ------------------------------------------------------------------ bands */
+  .band {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--space-6);
+    row-gap: var(--space-6);
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .band h2 { margin: 0; }
+  .bandHead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); }
+  .bandHead .rowLink { margin-left: auto; }
+  .figure { margin: 0; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+
+  .code {
+    margin: 0;
+    font: var(--type-data-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+  }
+
+  .rowLink { font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .rowLink:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+
+  /* The problem, as one sentence set large on the left and the answer under the body copy. */
+  .problem { border-top: 0; padding-top: 0; }
+  .statement { grid-column: 1 / span 6; font-size: clamp(1.75rem, 3.2vw, 2.75rem); line-height: 1.05; font-stretch: 125%; }
+  .problemBody { grid-column: 8 / span 5; align-self: end; }
+  .problemBody p { margin: 0 0 var(--space-4); font-size: 1.0625rem; line-height: 1.6; color: var(--ink-secondary); }
+  .problemBody .answer { margin: 0; color: var(--ink-primary); font-weight: 700; }
+
+  /* Pillars: an index of rows, number in the margin, link on the right (rule 3: no four identical boxes). */
+  .index { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; }
+
+  .index li {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--space-6);
+    align-items: baseline;
+    padding: var(--space-6) 0;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .index li:first-child { padding-top: 0; }
+  .num { grid-column: 1; font: var(--type-data-label); color: var(--contrast); }
+  .index h3 { grid-column: 2 / span 3; margin: 0; font-size: 1.375rem; font-stretch: 125%; }
+  .index p { grid-column: 5 / span 5; margin: 0; color: var(--ink-secondary); line-height: 1.55; }
+  .index .rowLink { grid-column: 10 / span 3; justify-self: end; }
+
+  /* The live shelf: card art on the surface itself, code over name (the catalog tile's order). */
+  .shelf { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-6); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .shelfCard { display: grid; gap: var(--space-2); text-decoration: none; color: inherit; }
+  .shelf .shelfCard > :first-child { width: 100%; }
+  .shelfName { font-weight: 700; }
+  .shelfCard:hover .shelfName { color: var(--accent); }
+
+  .steps { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-6); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .steps li { display: grid; align-content: start; gap: var(--space-3); }
+  .stepNum { font-family: var(--font-display); font-size: 3.5rem; font-weight: 300; font-stretch: 125%; line-height: 1; color: var(--accent); }
+  :root[data-theme='crt'] .stepNum { font-weight: 400; font-stretch: normal; }
+  .steps h3 { margin: 0; }
+  .steps p { margin: 0; color: var(--ink-secondary); line-height: 1.55; }
+
+  .trust > :first-child { grid-column: 1 / span 5; }
+  .trust > :first-child h2 { margin-bottom: var(--space-3); }
+  .trust > :first-child p { color: var(--ink-secondary); line-height: 1.55; }
+  .specimen { grid-column: 7 / span 6; display: grid; gap: var(--space-3); align-content: start; }
+  .ticks { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; gap: var(--space-2); }
+  .ticks li { padding-left: var(--space-6); position: relative; }
+  .ticks li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 0.75rem; height: 2px; background: var(--contrast); }
+
+  .tracks > div { grid-column: span 6; display: grid; gap: var(--space-2); align-content: start; }
+  .tracks > div + div { border-left: 1px solid var(--border-hairline); padding-left: var(--space-6); }
+  .tracks h3 { margin: 0; font-size: 1.25rem; }
+  .tracks p:not(.code) { margin: 0; color: var(--ink-secondary); line-height: 1.55; }
+  /* VT323 has one weight and a small x-height: no synthetic bold, and a size up so a row title reads as one. */
+  :root[data-theme='crt'] .band :is(h2, h3) { font-weight: 400; }
+  :root[data-theme='crt'] .band h2 { font-size: 1.75rem; }
+  :root[data-theme='crt'] :is(.index, .steps, .tracks) h3 { font-size: 1.75rem; }
+
+  .faqBand > h2 { grid-column: 1 / span 4; align-self: start; position: sticky; top: var(--space-6); }
+  .faqBand > div { grid-column: 6 / span 7; }
+  .faq { border-bottom: 1px solid var(--border-hairline); }
+  .faq:first-child { border-top: 1px solid var(--border-hairline); }
+  .faq summary { cursor: pointer; font-weight: 600; min-height: 3.5rem; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; font: var(--type-data-label); font-size: 1.125rem; color: var(--ink-secondary); }
+  .faq[open] summary::after { content: '−'; }
+  .faq p { margin: 0 0 var(--space-4); color: var(--ink-secondary); line-height: 1.55; max-width: 38rem; }
+
+  /* ------------------------------------------------------------------ close */
+  .close {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--space-6);
+    align-items: end;
+    padding: var(--space-16) var(--space-12) calc(var(--space-12) + 9px);
+  }
+
+  .closeMark { grid-column: 1 / span 7; width: 100%; height: auto; }
+  .closeBody { grid-column: 9 / span 4; }
+  .closeLine { margin: 0; font-size: 1.375rem; font-weight: 700; font-stretch: 112.5%; }
+
+  /* ------------------------------------------------------------------ small screens */
+  @media (max-width: 900px) {
+    .hero { min-height: 0; padding: var(--space-16) var(--space-6) var(--space-12); row-gap: var(--space-8); }
+    .heroCopy, .fan { grid-column: 1 / -1; }
+    .fan { height: 17rem; }
+    .fan img { width: 9.5rem; }
+    .osdRow { left: var(--space-6); right: var(--space-6); }
+    .statement, .problemBody, .trust > :first-child, .specimen, .faqBand > h2, .faqBand > div, .closeMark, .closeBody { grid-column: 1 / -1; }
+    .faqBand > h2 { position: static; }
+    .index h3 { grid-column: 2 / -1; }
+    .index p { grid-column: 2 / -1; margin-top: var(--space-2); }
+    .index .rowLink { grid-column: 2 / -1; justify-self: start; margin-top: var(--space-2); }
+    .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .steps { grid-template-columns: 1fr; }
+    .tracks > div { grid-column: 1 / -1; }
+    .tracks > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--border-hairline); padding-top: var(--space-6); }
+    .close { padding: var(--space-12) var(--space-6) calc(var(--space-8) + 9px); row-gap: var(--space-8); }
+  }
+
+  @media (max-width: 480px) {
+    .hero { padding-inline: var(--space-4); }
+    .osdRow { left: var(--space-4); right: var(--space-4); }
+    .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+    .close { padding-inline: var(--space-4); }
+  }
 }

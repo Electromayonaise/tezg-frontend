@@ -39,6 +39,6 @@ describe('route guards', () => {
   it('shows the look switch in every page', async () => {
     renderAt('/');
     expect(await screen.findByText('Apariencia')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'CRT / VHS' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Día y noche' })).toBeChecked();
   });
 });

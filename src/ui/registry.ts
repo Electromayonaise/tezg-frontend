@@ -82,6 +82,7 @@ export const REACT_BITS: RegistryEntry[] = [
 const own = (name: string, layer: Layer, category: Category, usedIn: string): RegistryEntry => ({ name, layer, category, usedIn, status: 'in-use' });
 
 export const OWN: RegistryEntry[] = [
+  own('Wordmark', 'primitives', 'Primitivos', 'Header brand; landing hero (spectrum)'),
   own('Button', 'primitives', 'Primitivos', 'Every command'),
   own('TextField', 'primitives', 'Primitivos', 'Every form'),
   own('Select', 'primitives', 'Primitivos', 'Filters, forms'),

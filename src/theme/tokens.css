@@ -1,21 +1,27 @@
 /*
  * The semantic tokens of THEMES.md §2, per look. Components read only these.
- * Values are THEMES.md's. Where THEMES.md gives no value for a look (marked "provisional"), the value is
- * a stand-in until Phase 2 adds the token-completeness and contrast gates and settles it.
- * Type: fonts are named but not yet self-hosted (Phase 2); the stacks fall back to system faces.
+ * Day and Night are the brand manual's (tape black, label white, signal and phosphor violet, the three chroma
+ * stripes); the theme key stays `classic` so stored choices and shared `?theme=` links keep working.
+ * Shapes: two radii (2 px for controls, 4 px for panels) plus the card's own; separation is a 1 px line, not a shadow.
  */
+/* The layer order, named here too because this is the first stylesheet main.tsx imports (base.css says why). */
+@layer tokens, base, components;
+
 @layer tokens {
   :root {
-    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-body: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-display: var(--font-body);
-    --font-code: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    --font-code: 'Martian Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    --font-data: var(--font-code);
 
-    --type-heading: 600 1.5rem/1.25 var(--font-display);
-    --type-body: 400 1rem/1.5 var(--font-body);
-    --type-meta: 400 0.875rem/1.4 var(--font-body);
-    --type-price: 600 1.25rem/1.2 var(--font-body);
-    --type-data-label: 600 0.75rem/1.3 var(--font-body);
-    --type-code: 400 0.875rem/1.45 var(--font-code);
+    /* Four sizes. The expanded width is for headings only; every figure is tabular (base.css). */
+    --type-heading: 800 expanded 1.75rem/1.08 var(--font-display);
+    --type-body: 400 1rem/1.55 var(--font-body);
+    --type-meta: 400 0.875rem/1.45 var(--font-body);
+    --type-price: 700 semi-expanded 1.25rem/1.2 var(--font-body);
+    --type-data-label: 500 0.75rem/1.35 var(--font-data);
+    --type-code: 400 0.8125rem/1.6 var(--font-code);
+    --heading-tracking: -0.02em;
 
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -24,86 +30,94 @@
     --space-6: 1.5rem;
     --space-8: 2rem;
     --space-12: 3rem;
+    --space-16: 4rem;
     --target-min: 44px;
-    --content-max: 72rem;
+    --content-max: 77.5rem; /* 1240 px */
+
+    /* The chroma stripes of the wordmark: decoration only, never text on a light ground. */
+    --chroma-1: #B69CFF;
+    --chroma-2: #FF5CA8;
+    --chroma-3: #36E2CF;
+    --radius-card: 4.8% / 3.4%;
   }
 
-  /* Classic light (THEMES.md §3) */
+  /* Day (brand manual: label white) */
   :root[data-theme='classic'][data-mode='light'] {
     color-scheme: light;
-    --surface-base: #F7F5FB;
+    --surface-base: #FFFFFF;
     --surface-raised: #FFFFFF;
-    --surface-sunken: #EFEBF7;
-    --surface-overlay: #FFFFFF; /* provisional */
-    --ink-primary: #1E1633;
-    --ink-secondary: #5A4E7C;
-    --ink-disabled: #A49CBC;
+    --surface-sunken: #F3F1F6;
+    --surface-overlay: #FFFFFF;
+    --ink-primary: #17111F;
+    --ink-secondary: #625A73;
+    --ink-disabled: #A9A2B6;
     --ink-on-accent: #FFFFFF;
-    --accent: #5B3FD6;
-    --accent-pressed: #4429B0;
-    --accent-soft: #ECE7FB;
-    --contrast: #0E6F68;
-    --contrast-fill: #4FD8C4;
-    --contrast-soft: #DDF5F0;
-    --border-hairline: #E3DEF0;
-    --border-strong: #8A80A8;
-    --focus-ring: #5B3FD6;
+    --accent: #5B2BE0;
+    --accent-pressed: #4A1FC2;
+    --accent-soft: #EEE9FC;
+    --contrast: #0B6E61;
+    --contrast-fill: #36E2CF;
+    --contrast-soft: #DDF7F3;
+    --border-hairline: #E6E2EC;
+    --border-strong: #7A7290;
+    --focus-ring: #5B2BE0;
     --status-confirmed: #37701B;
     --status-pending: #8A5F10;
     --status-error: #B3384A;
-    --status-inert: #A49CBC;
-    --trend-positive: #37701B; /* provisional */
-    --trend-negative: #B3384A; /* provisional */
-    --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 20px;
-    --elevation-1: 0 1px 2px rgb(30 22 51 / 0.06), 0 4px 12px rgb(91 63 214 / 0.08);
-    --elevation-2: 0 2px 4px rgb(30 22 51 / 0.08), 0 12px 32px rgb(91 63 214 / 0.14);
-    --frame-style: soft;
-    --page-wash: radial-gradient(60rem 24rem at 50% -6rem, rgb(91 63 214 / 0.06), transparent);
+    --status-inert: #A9A2B6;
+    --trend-positive: #0B6E61;
+    --trend-negative: #B3384A;
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --radius-lg: 4px;
+    --elevation-1: 0 0 0 1px var(--border-hairline);
+    --elevation-2: 0 0 0 1px var(--border-hairline), 0 16px 40px rgb(23 17 31 / 0.12);
+    --frame-style: line;
+    --page-wash: none;
   }
 
-  /* Classic dark (THEMES.md §3) */
+  /* Night (brand manual: tape black) */
   :root[data-theme='classic'][data-mode='dark'] {
     color-scheme: dark;
-    --surface-base: #14101F;
-    --surface-raised: #1D1730;
-    --surface-sunken: #0F0C18;
-    --surface-overlay: #261E3D;
-    --ink-primary: #EDE9F7;
-    --ink-secondary: #B3A9CF;
-    --ink-disabled: #6B6189;
-    --ink-on-accent: #14101F;
-    --accent: #A995FF;
-    --accent-pressed: #C4B5FF;
-    --accent-soft: #2A2150;
-    --contrast: #4FD8C4;
-    --contrast-fill: #4FD8C4; /* provisional: THEMES.md uses --contrast as the dark fill */
-    --contrast-soft: #12332F;
-    --border-hairline: #2E2647;
-    --border-strong: #7A6FA0;
-    --focus-ring: #A995FF;
+    --surface-base: #0E0A14;
+    --surface-raised: #181222;
+    --surface-sunken: #0A0710;
+    --surface-overlay: #1F1830;
+    --ink-primary: #F5F2FA;
+    --ink-secondary: #9A91AE;
+    --ink-disabled: #5E5672;
+    --ink-on-accent: #0E0A14;
+    --accent: #B69CFF;
+    --accent-pressed: #CDBBFF;
+    --accent-soft: #251B3D;
+    --contrast: #36E2CF;
+    --contrast-fill: #36E2CF;
+    --contrast-soft: #0C2E2A;
+    --border-hairline: #2A2236;
+    --border-strong: #6E6585;
+    --focus-ring: #B69CFF;
     --status-confirmed: #9BD86A;
     --status-pending: #E0B15A;
     --status-error: #FF8A9B;
-    --status-inert: #6B6189;
-    --trend-positive: #9BD86A; /* provisional */
-    --trend-negative: #FF8A9B; /* provisional */
-    --radius-sm: 8px;
-    --radius-md: 14px;
-    --radius-lg: 20px;
+    --status-inert: #5E5672;
+    --trend-positive: #36E2CF;
+    --trend-negative: #FF8A9B;
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --radius-lg: 4px;
     --elevation-1: 0 0 0 1px var(--border-hairline);
-    --elevation-2: 0 0 0 1px var(--border-hairline), 0 12px 32px rgb(0 0 0 / 0.3);
-    --frame-style: soft;
-    --page-wash: radial-gradient(60rem 24rem at 50% -6rem, rgb(169 149 255 / 0.06), transparent);
+    --elevation-2: 0 0 0 1px var(--border-hairline), 0 16px 40px rgb(0 0 0 / 0.4);
+    --frame-style: line;
+    --page-wash: none;
   }
 
   /* CRT/VHS (THEMES.md §4): always dark */
   :root[data-theme='crt'] {
     color-scheme: dark;
-    --font-body: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    --font-display: 'VT323', 'JetBrains Mono', ui-monospace, monospace;
+    --font-body: var(--font-code);
+    --font-display: 'VT323', var(--font-code);
     --type-heading: 400 2rem/1.1 var(--font-display);
+    --heading-tracking: 0.02em;
     --surface-base: #0D0714;
     --surface-raised: #150B22;
     --surface-sunken: #0A0510; /* provisional */

@@ -5,6 +5,7 @@ import { useSignOut, useViewer, type Viewer } from '../../api/session';
 import { t } from '../../i18n/es-CO';
 import { Banner } from '../../ui/patterns/Banner';
 import { Button } from '../../ui/primitives/Button';
+import { Wordmark } from '../../ui/primitives/Wordmark';
 import { VhsOverlay } from '../../ui/ascii/VhsOverlay';
 import { LookSwitch } from './LookSwitch';
 import styles from './layouts.module.css';
@@ -39,7 +40,7 @@ export function Shell() {
       <a className={styles.skipLink} href="#contenido">{t.skipToContent}</a>
       <header className={styles.header}>
         <Link to="/" className={styles.brand} aria-label="TEZG, inicio">
-          <span aria-hidden="true">TEZG</span>
+          <Wordmark label={null} className={styles.wordmark} />
         </Link>
         <nav aria-label={t.nav.label} className={styles.nav}>
           <ul>

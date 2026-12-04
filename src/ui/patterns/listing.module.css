@@ -31,17 +31,30 @@
   /* A phone fits only one 11rem card per row (a 5,000px catalog); two narrower columns is the shop-grid norm. */
   @media (max-width: 480px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); } }
 
+  /* A catalog tile (brand manual, rule 6): art on the surface, then code, name and set, read left-aligned. The whole tile
+     is the link's target (its ::after), so the name carries no underline. */
   .tile {
+    position: relative;
     display: grid;
-    gap: var(--space-2);
-    justify-items: center;
-    padding: var(--space-3);
+    gap: var(--space-1);
+    align-content: start;
+    padding: var(--space-3) var(--space-3) var(--space-4);
     background: var(--surface-raised);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
-    text-align: center;
+    text-align: left;
+    transition: border-color 160ms ease;
   }
 
+  /* The art fills the tile's width (CardArt's sm is a fixed 7rem for lists). */
+  .grid .tile > :first-child { width: 100%; margin-bottom: var(--space-2); }
+  .tile:hover { border-color: var(--border-strong); }
   :root[data-theme='crt'] .tile { border-color: var(--border-strong); }
-  .tile a { font-weight: 600; }
+  .tile a { font-weight: 700; }
+  .code { font: var(--type-data-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-secondary); }
+  .tileLink { color: var(--ink-primary); text-decoration: none; }
+  .tileLink::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .tile:hover .tileLink { color: var(--accent); }
+  .tileLink:focus-visible { outline: none; }
+  .tile:has(.tileLink:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 }

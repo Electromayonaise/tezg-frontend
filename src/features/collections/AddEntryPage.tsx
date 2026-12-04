@@ -50,7 +50,7 @@ function CatalogAdd({ collectionId }: { collectionId: string }) {
           {results.data.entries.map((c) => (
             <li key={c.catalogEntryId} className={listing.tile}>
               <CardArt src={c.imageUrl} alt={cardAlt(c)} size="sm" />
-              <span>{c.name}</span>
+              <strong>{c.name}</strong>
               <span className={styles.meta}>{setAndNumber(c)}</span>
               <Button aria-pressed={chosen?.catalogEntryId === c.catalogEntryId} onClick={() => setChosen(c)}>{chosen?.catalogEntryId === c.catalogEntryId ? 'Elegida' : 'Elegir'}</Button>
             </li>
