@@ -1,6 +1,6 @@
 # TEZG frontend
 
-The web client of TEZG: a React single-page app (Vite, TypeScript) that talks to the [backend](../backend/README.md) over its HTTP API only. It never imports backend code. Its one link to the backend is a vendored copy of the generated contract, [`contract/openapi.yaml`](contract/openapi.yaml), so this folder can become its own repository.
+The web client of TEZG: a React single-page app (Vite, TypeScript) that talks to the [backend](https://github.com/Electromayonaise/Pok-mon-TCG-Marketplace-and-Collection-Management) over its HTTP API only. It never imports backend code. Its one link to the backend is a vendored copy of the generated contract, [`contract/openapi.yaml`](contract/openapi.yaml), which is why it lives in its own repository. It was split out of the backend repository with its history.
 
 **Status: Phases 1–9 of [`docs/FRONTEND_PLAN.md`](docs/FRONTEND_PLAN.md) are built, and most of Phase 10.** Every one of the 114 procedures and 4 job routes has a screen or a console, every role has its area, and the user journeys pass against the real backend in both looks. What is still open is listed in [What is not done](#what-is-not-done).
 
@@ -12,22 +12,25 @@ The web client of TEZG: a React single-page app (Vite, TypeScript) that talks to
 
 ## Quick start: the whole marketplace on your machine
 
-Prerequisites: Node.js 22.12 or later (`.nvmrc`) and Docker running. From the repository root:
+Prerequisites: Node.js 22.19 or later (`.nvmrc`) and Docker running. Clone this repository next to the backend's, then start the stack from the backend repository's root:
 
 ```bash
+git clone https://github.com/Electromayonaise/Pok-mon-TCG-Marketplace-and-Collection-Management.git
+git clone https://github.com/Electromayonaise/tezg-frontend.git
+cd Pok-mon-TCG-Marketplace-and-Collection-Management
 npm run dev          # http://localhost:5173
 ```
 
-It starts PostgreSQL, the backend with its development adapters and this frontend, and on the first run installs the dependencies and loads the demo marketplace. Ports and switches are in the root `.env` (see the root README). To start over with fresh demo data, run `npm run seed:demo` from the root while the stack is stopped.
+It starts PostgreSQL, the backend with its development adapters and this frontend, and on the first run installs the dependencies and loads the demo marketplace. It finds this repository at `../tezg-frontend`; set `TEZG_FRONTEND_DIR` in the backend repository's `.env` if it is somewhere else. Ports and switches are in that `.env` too (see the backend repository's README). To start over with fresh demo data, run `npm run seed:demo` from the backend repository's root while the stack is stopped.
 
 <details><summary>The same by hand, in two terminals</summary>
 
 ```bash
-# terminal 1 — the backend, in backend/
+# terminal 1 — the backend, in the backend repository's backend/
 npm ci && npm run db:up && npm run seed:demo
 TEZG_DEV_ADAPTERS=1 BETTER_AUTH_URL=http://localhost:5173 npx next dev --port 3000
 
-# terminal 2 — the frontend, in frontend/
+# terminal 2 — the frontend, in this repository
 npm install                                                              # also installs the tools/ toolchain
 npm run dev                                                              # proxies /api/* to http://localhost:3000
 ```
@@ -47,7 +50,7 @@ Sign in with any demo account:
 | `buho.demo@tezg.test` | `clave-demo-buho` | shop rejected, may reapply |
 | `admin.demo@tezg.test` | `clave-demo-admin` | the admin panel, the developer consoles and `/lab` |
 
-The backend README, ["The demo marketplace"](../backend/README.md#the-demo-marketplace-npm-run-seeddemo), describes the data. `TEZG_DEV_ADAPTERS=1` turns on the backend's development adapters (BE-2): uploads are stored on local disk, sign-up prints its verification link to the backend console, and the admin's "Ejecutar ingesta" and "Traer la TRM" work. Without it those actions answer 500, as they will in production until real providers are wired.
+The backend README, ["The demo marketplace"](https://github.com/Electromayonaise/Pok-mon-TCG-Marketplace-and-Collection-Management/blob/main/backend/README.md#the-demo-marketplace-npm-run-seeddemo), describes the data. `TEZG_DEV_ADAPTERS=1` turns on the backend's development adapters (BE-2): uploads are stored on local disk, sign-up prints its verification link to the backend console, and the admin's "Ejecutar ingesta" and "Traer la TRM" work. Without it those actions answer 500, as they will in production until real providers are wired.
 
 ### Without a backend
 
@@ -59,7 +62,7 @@ MSW answers `/api/*` in the browser from [`src/api/mocks/handlers.ts`](src/api/m
 
 ### The whole stack in Docker
 
-From the repository root, `npm run prod` serves http://localhost:8080 (nginx serves the build and proxies `/api/*` to the backend); `npm run prod:stop` stops it. Its database starts empty and the development adapters are off, so it is the production topology, not a demo.
+From the backend repository's root, `npm run prod` serves http://localhost:8080 (nginx serves the build and proxies `/api/*` to the backend); `npm run prod:stop` stops it. Its database starts empty and the development adapters are off, so it is the production topology, not a demo.
 
 ## What is where
 
@@ -88,7 +91,7 @@ browser ──► https://tezg.example ──┬── /*      the built app (st
 - The proxy must not cache `/api/*`: session answers and signed document URLs are per person.
 - A cross-origin deployment is possible later, but it needs backend code: `trustedOrigins`, CORS headers and `SameSite=None; Secure` cookies.
 
-The three places that implement this topology are `vite.config.ts` (dev and `npm run preview`), `nginx.conf` (the image) and `../docker-compose.yml`.
+The three places that implement this topology are `vite.config.ts` (dev and `npm run preview`), `nginx.conf` (the image) and the backend repository's `docker-compose.yml`, which builds this repository's `Dockerfile`.
 
 ## Scripts
 
@@ -99,7 +102,7 @@ The three places that implement this topology are `vite.config.ts` (dev and `npm
 | `npm run build` / `npm run preview` | Production build into `dist/`, and a local server for it (port 4173, same proxy) |
 | `npm run test` | Unit and component tests (Vitest, Testing Library, MSW) |
 | `npm run e2e` | Playwright journeys against the real backend (see below) |
-| `npm run contract:sync` / `npm run gen:api` | Copy the backend's `openapi.yaml` into `contract/`, then regenerate `src/api/schema.gen.ts` |
+| `npm run contract:sync` / `npm run gen:api` | Copy the backend's `openapi.yaml` into `contract/`, then regenerate `src/api/schema.gen.ts` (see [The contract](#the-contract)) |
 | `npm run gate` | Everything CI checks (see [Gates](#gates)) |
 
 ### End-to-end journeys
@@ -167,16 +170,25 @@ Phones browsing over the local network (`http://192.168.x.x:5173`) are not a sec
 
 All 57 React Bits components of `docs/PLAN.md` are vendored in `src/ui/reactbits/` and listed in `src/ui/registry.ts`. Product pages use them through the adapters in `src/ui/fx/`, which fall back to native controls at effects off. `/lab` shows every entry, in whichever look is selected. Backgrounds load lazily, only while on screen, and never at effects off.
 
+## The contract
+
+`contract/openapi.yaml` is the backend's generated contract, vendored. When the backend changes it, update the copy here:
+
+```bash
+npm run contract:sync && npm run gen:api
+```
+
+`scripts/sync-contract.mjs` looks for the backend's `backend/` folder at `TEZG_BACKEND_DIR`, then at `../Pok-mon-TCG-Marketplace-and-Collection-Management/backend` (the side-by-side clone above), then at `../backend`. When it finds none, `npm run gate` takes the vendored copy as the source of truth. CI's `e2e` job checks out the backend's `main` and fails if the copy differs from the backend's.
+
 ## Gates
 
 `npm run gate` runs, in order: typecheck (TypeScript 7, strict) · lint (jsx-a11y strict, the React hook rules, the import-boundary rule) and the boundary rule's tests · the dependency gate (exact pins, approved list, `npm audit`) · contract freshness · procedure coverage (114 of 114 procedures and 4 of 4 jobs named by a screen or console) · unit and component tests · the production build · the bundle budget (initial load ≤ 170 KB gzipped, lazy chunks ≤ 60 KB).
 
-CI runs the gate and then the E2E journeys against a seeded backend, in [`.github/workflows/frontend-quality-gate.yml`](../.github/workflows/frontend-quality-gate.yml).
+CI runs the gate and then the E2E journeys against a seeded backend checked out from the backend repository (`main`, or any ref through a manual run), in [`.github/workflows/quality-gate.yml`](.github/workflows/quality-gate.yml).
 
 ## What is not done
 
-- **The old demo pages in `backend/app/` stay.** The plan removes them in Phase 10, but the backend's six Playwright journeys and their committed evidence checksums depend on them. Removing them means rewriting backend evidence, which is its own decision.
-- **The `git subtree split` rehearsal** has not been run yet. The work is now committed on branch `frontend`, so it can be.
+- **The old demo pages in the backend's `backend/app/` stay.** The plan removes them in Phase 10, but the backend's six Playwright journeys and their committed evidence checksums depend on them. Removing them means rewriting backend evidence, which is its own decision.
 - **Visual screenshot tests of `/lab` per look** are not written. The E2E journeys run every screen in two looks, but they compare no pixels.
 - **Classic dark** has no journey of its own; Classic light and CRT/VHS do.
 - **Token contrast gate.** The values marked `provisional` in `src/theme/tokens.css` (the CRT tokens THEMES.md does not give) are not yet checked by a contrast gate. The axe scans check rendered contrast on every screen, and they pass.

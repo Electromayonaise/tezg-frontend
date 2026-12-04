@@ -3,7 +3,7 @@
 // The dev server proxies /api/* to the backend, so the browser sees one origin, cookies are first-party
 // and no CORS is involved (FRONTEND_PLAN.md §4, BE-4). Better Auth refuses a sign-in whose Origin differs
 // from its BETTER_AUTH_URL, so the backend must be started with BETTER_AUTH_URL set to this server's
-// origin (http://localhost:5173 by default); frontend/README.md shows the command.
+// origin (http://localhost:5173 by default); README.md shows the command.
 //
 // `--mode mock` (npm run dev:mock) answers /api/* in the browser with the MSW handlers in src/api/mocks,
 // for working without a backend. The msw/vite plugin is on for every dev server, because Vite resolves

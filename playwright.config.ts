@@ -1,7 +1,7 @@
 // Playwright journeys of the frontend against the real backend (FRONTEND_PLAN.md §11 → E2E).
 //
 // They need a backend with the demo accounts, started with BETTER_AUTH_URL set to this app's origin.
-// frontend/README.md → "End-to-end journeys" has the commands. Playwright starts the Vite dev server itself
+// README.md → "End-to-end journeys" has the commands. Playwright starts the Vite dev server itself
 // (or reuses a running one) and proxies /api/* to TEZG_BACKEND_URL.
 import { defineConfig, devices } from '@playwright/test';
 
