@@ -4,9 +4,10 @@
 // Usage: node scripts/sync-contract.mjs          copy the backend's openapi.yaml here
 //        node scripts/sync-contract.mjs --check  exit 1 if the vendored copy differs from the backend's
 //
-// The backend lives in its own repository. This script looks for its `backend/` folder at TEZG_BACKEND_DIR,
-// then in a sibling checkout of the backend repository, then at ../backend. When none is there, --check says
-// so and passes: the vendored contract is the source of truth, and CI's e2e job checks it against the backend.
+// The backend lives in its own repository. This script looks for its `backend/` folder at TEZG_BACKEND_DIR, then
+// in a sibling clone of the backend repository (../tezg, the name its README clones it under, or
+// ../Pok-mon-TCG-Marketplace-and-Collection-Management), then at ../backend. When none is there, --check says so
+// and passes: the vendored contract is the source of truth, and CI's e2e job checks it against the backend.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ const CONTRACT = '_bmad-output/planning-artifacts/detailed-design/schemas/openap
 const CANDIDATES = process.env.TEZG_BACKEND_DIR
   ? [path.resolve(ROOT, process.env.TEZG_BACKEND_DIR)]
   : [
+      path.resolve(ROOT, '../tezg/backend'),
       path.resolve(ROOT, '../Pok-mon-TCG-Marketplace-and-Collection-Management/backend'),
       path.resolve(ROOT, '../backend'),
     ];

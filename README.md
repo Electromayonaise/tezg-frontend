@@ -12,12 +12,12 @@ The web client of TEZG: a React single-page app (Vite, TypeScript) that talks to
 
 ## Quick start: the whole marketplace on your machine
 
-Prerequisites: Node.js 22.19 or later (`.nvmrc`) and Docker running. Clone this repository next to the backend's, then start the stack from the backend repository's root:
+Prerequisites: Node.js 22.19 or later (`.nvmrc`) and Docker running. Clone this repository next to the backend's, then start the stack from the backend repository's root (`npm run dev` there also clones this repository into `../tezg-frontend` if it is missing):
 
 ```bash
-git clone https://github.com/Electromayonaise/Pok-mon-TCG-Marketplace-and-Collection-Management.git
-git clone https://github.com/Electromayonaise/tezg-frontend.git
-cd Pok-mon-TCG-Marketplace-and-Collection-Management
+git clone -c core.longpaths=true https://github.com/Electromayonaise/Pok-mon-TCG-Marketplace-and-Collection-Management.git tezg
+git clone https://github.com/Electromayonaise/tezg-frontend.git tezg-frontend
+cd tezg
 npm run dev          # http://localhost:5173
 ```
 
@@ -178,7 +178,7 @@ All 57 React Bits components of `docs/PLAN.md` are vendored in `src/ui/reactbits
 npm run contract:sync && npm run gen:api
 ```
 
-`scripts/sync-contract.mjs` looks for the backend's `backend/` folder at `TEZG_BACKEND_DIR`, then at `../Pok-mon-TCG-Marketplace-and-Collection-Management/backend` (the side-by-side clone above), then at `../backend`. When it finds none, `npm run gate` takes the vendored copy as the source of truth. CI's `e2e` job checks out the backend's `main` and fails if the copy differs from the backend's.
+`scripts/sync-contract.mjs` looks for the backend's `backend/` folder at `TEZG_BACKEND_DIR`, then at `../tezg/backend` (the side-by-side clone above) or `../Pok-mon-TCG-Marketplace-and-Collection-Management/backend`, then at `../backend`. When it finds none, `npm run gate` takes the vendored copy as the source of truth. CI's `e2e` job checks out the backend's `main` and fails if the copy differs from the backend's.
 
 ## Gates
 
