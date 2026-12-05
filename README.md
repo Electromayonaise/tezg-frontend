@@ -93,7 +93,7 @@ browser ──► https://tezg.example ──┬── /*      the built app (st
 
 The four places that implement this topology are `vite.config.ts` (dev and `npm run preview`), `nginx.conf` (the image), the backend repository's `docker-compose.yml`, which builds this repository's `Dockerfile`, and `vercel.json` (the hosted frontend).
 
-**On Vercel.** `vercel.json` builds the app, falls back to `index.html` for client routes and rewrites `/api/*` to the backend on Render (`https://tezg-backend.onrender.com`; change the destination if the service gets another name or a custom domain). Vercel proxies the rewrite, so cookies stay first-party. Uploads never pass through it: the browser PUTs straight to the presigned R2 URL. The whole setup, backend side included, is in the backend repository's `backend/docs/DEPLOY.md`.
+**On Vercel.** `vercel.json` builds the app, falls back to `index.html` for client routes and rewrites `/api/*` to the backend, its own Vercel project (`https://tezg-backend.vercel.app`; change the destination if the project gets another name or a custom domain). Vercel proxies the rewrite, so cookies stay first-party. Uploads never pass through it: the browser PUTs straight to the presigned R2 URL. The whole setup, backend side included, is in the backend repository's `backend/docs/DEPLOY.md`.
 
 ## Scripts
 
