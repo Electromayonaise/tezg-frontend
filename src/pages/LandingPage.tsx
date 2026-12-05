@@ -165,6 +165,44 @@ function PillarScene({ i }: { i: number }) {
   );
 }
 
+/** The catalog's size, counting up once when it comes on screen. Its own component, so the count's frames re-render
+ *  one span and not the page. */
+function CountFigure({ value, animate }: { value: number; animate: boolean }) {
+  const [ref, shown] = useCountOnce<HTMLSpanElement>(value, animate);
+  return <span ref={ref} className={styles.figureNum}>{shown.toLocaleString('es-CO')}</span>;
+}
+
+/** The four pillars with their sticky screen. The block in the middle of the viewport changes as the page scrolls, so
+ *  that state lives here and a change re-renders the pillars, not the whole landing. */
+function Pillars() {
+  const [blockRef, active] = useActiveBlock(PILLARS.length);
+  return (
+    <section className={styles.pillars} aria-labelledby="pilares">
+      <h2 id="pilares" className={styles.sectionTitle}>Lo que puedes hacer</h2>
+      <div className={styles.pillarGrid}>
+        <div className={styles.pillarText}>
+          {PILLARS.map((p, i) => (
+            <article key={p.title} ref={blockRef(i)} data-block={i} className={styles.pillar} data-on={active === i || undefined}>
+              <div className={`${styles.pillarInline} ${styles.tapeScreen}`} aria-hidden="true"><PillarScene i={i} /></div>
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+              <Link to={p.to} className={styles.rowLink}>{p.cta}</Link>
+            </article>
+          ))}
+        </div>
+        <div className={styles.pillarStageWrap}>
+          <div className={`${styles.pillarStage} ${styles.tapeScreen} vhs-exempt`} aria-hidden="true">
+            {PILLARS.map((p, i) => (
+              <div key={p.title} className={styles.scene} data-on={active === i || undefined}><PillarScene i={i} /></div>
+            ))}
+            <p className={styles.channel}>CH {String(active + 1).padStart(2, '0')}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function LandingPage() {
   const { animate, theme } = useEffectsLevel();
   const viewer = useViewer();
@@ -178,8 +216,6 @@ export default function LandingPage() {
   const shelf = useScrollScene<HTMLElement>('pass', animate);
   const steps = useScrollScene<HTMLElement>('pass', animate);
   const close = useScrollScene<HTMLElement>('pass', animate);
-  const [blockRef, active] = useActiveBlock(PILLARS.length);
-  const [countRef, count] = useCountOnce<HTMLSpanElement>(sample.data?.total ?? 0, animate);
 
   const tilt = (e: ReactPointerEvent<HTMLElement>) => {
     if (!animate || e.pointerType !== 'mouse') return;
@@ -267,36 +303,14 @@ export default function LandingPage() {
       </section>
 
       {/* ---------------------------------------------------------------- the four pillars, one screen each */}
-      <section className={styles.pillars} aria-labelledby="pilares">
-        <h2 id="pilares" className={styles.sectionTitle}>Lo que puedes hacer</h2>
-        <div className={styles.pillarGrid}>
-          <div className={styles.pillarText}>
-            {PILLARS.map((p, i) => (
-              <article key={p.title} ref={blockRef(i)} data-block={i} className={styles.pillar} data-on={active === i || undefined}>
-                <div className={`${styles.pillarInline} ${styles.tapeScreen}`} aria-hidden="true"><PillarScene i={i} /></div>
-                <h3>{p.title}</h3>
-                <p>{p.text}</p>
-                <Link to={p.to} className={styles.rowLink}>{p.cta}</Link>
-              </article>
-            ))}
-          </div>
-          <div className={styles.pillarStageWrap}>
-            <div className={`${styles.pillarStage} ${styles.tapeScreen} vhs-exempt`} aria-hidden="true">
-              {PILLARS.map((p, i) => (
-                <div key={p.title} className={styles.scene} data-on={active === i || undefined}><PillarScene i={i} /></div>
-              ))}
-              <p className={styles.channel}>CH {String(active + 1).padStart(2, '0')}</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <Pillars />
 
       {/* ---------------------------------------------------------------- the live catalog, as a moving shelf */}
       {cards.length > 0 && (
         <section ref={shelf} className={`${styles.tape} ${styles.shelf}`}>
           <div className={styles.shelfHead}>
             <h2 className={styles.sectionTitle}>El catálogo, en vivo</h2>
-            <p className={styles.figure}><span ref={countRef} className={styles.figureNum}>{count.toLocaleString('es-CO')}</span> cartas para buscar, guardar y comprar en pesos.</p>
+            <p className={styles.figure}><CountFigure value={sample.data?.total ?? 0} animate={animate} /> cartas para buscar, guardar y comprar en pesos.</p>
             <Link to="/catalogo" className="button-link primary">Ver el catálogo</Link>
           </div>
           <div className={styles.rows} aria-hidden="true">

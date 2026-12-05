@@ -82,6 +82,7 @@ export function useCountOnce<T extends HTMLElement>(value: number, animate: bool
 export function useActiveBlock(count: number): [(i: number) => (el: HTMLElement | null) => void, number] {
   const [active, setActive] = useState(0);
   const els = useRef<(HTMLElement | null)[]>([]);
+  const current = useRef(0);
   useEffect(() => {
     let frame = 0;
     const update = () => {
@@ -95,7 +96,8 @@ export function useActiveBlock(count: number): [(i: number) => (el: HTMLElement 
         const distance = r.top <= mid && r.bottom >= mid ? 0 : Math.min(Math.abs(r.top - mid), Math.abs(r.bottom - mid));
         if (distance < bestDistance) { bestDistance = distance; best = i; }
       });
-      setActive(best);
+      // Only a change of block reaches React: the scroll runs every frame, a re-render should not.
+      if (best !== current.current) { current.current = best; setActive(best); }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
