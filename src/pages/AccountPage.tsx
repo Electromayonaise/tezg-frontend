@@ -46,7 +46,7 @@ export default function AccountPage() {
       )}
       {viewer.sellerKind !== null && <p><Link to={`/perfil/${viewer.userId}`}>Ver mi perfil público y mis reseñas</Link></p>}
       {viewer.isAdmin && <p><Link className="button-link" to="/admin/solicitudes">Ir a Administración</Link></p>}
-      <p className={styles.meta}>El estilo (Clásico o CRT/VHS), el modo claro u oscuro y los efectos se cambian en «Apariencia», arriba.</p>
+      <p className={styles.meta}>El estilo (Día y noche, o CRT/VHS), el modo y los efectos se cambian en «Apariencia», arriba.</p>
     </section>
   );
 }

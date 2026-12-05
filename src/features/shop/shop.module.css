@@ -1,0 +1,146 @@
+/* The shop's application and its status (ApplicationPage, ApplicationStatusPage): a centred page with a sticky aside
+   that says what verification gives, the form in titled sections with paired fields, and the path from application
+   to verified shop as a three-step track. */
+@layer components {
+  .page { width: min(100%, 72rem); margin-inline: auto; }
+  .intro { max-width: 46rem; margin-bottom: var(--space-8); }
+  .intro h1 { margin-bottom: var(--space-3); }
+  .lede { margin: 0; font-size: 1.125rem; color: var(--ink-secondary); }
+
+  .layout { display: grid; gap: var(--space-8); align-items: start; }
+  .layout > * { min-width: 0; }
+  @media (min-width: 960px) { .layout { grid-template-columns: minmax(16rem, 21rem) 1fr; gap: var(--space-12); } }
+
+  /* ------------------------------------------------------------ aside */
+  .aside { display: grid; gap: var(--space-6); }
+  @media (min-width: 960px) { .aside { position: sticky; top: calc(var(--space-16) + var(--space-4)); } }
+  .perks {
+    padding: var(--space-6);
+    background:
+      radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
+      var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+  }
+  .perks h2 { margin: 0 0 var(--space-6); font: var(--type-heading); font-size: 1.625rem; line-height: 1.1; }
+  .perks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+  .perks li { display: grid; grid-template-columns: 1.75rem 1fr; gap: var(--space-3); align-items: start; }
+  .perks li strong { display: block; }
+  .perks li span { font: var(--type-meta); color: var(--ink-secondary); }
+  .tick {
+    display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
+    color: var(--accent); border: 2px solid var(--accent); border-radius: 50%;
+    font-weight: 700; font-size: 0.875rem; line-height: 1;
+  }
+  .asideNote { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
+
+  /* ------------------------------------------------------------ form */
+  .form { display: grid; gap: var(--space-6); }
+  .section {
+    margin: 0; min-width: 0;
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+  }
+  :root[data-theme='crt'] .section { border-color: var(--border-strong); }
+  .section legend { float: left; width: 100%; padding: 0; margin-bottom: var(--space-2); font: var(--type-heading); font-size: 1.875rem; line-height: 1.1; }
+  .section legend + * { clear: both; }
+  :root[data-theme='crt'] .section legend { text-transform: uppercase; }
+  .sectionHint { margin: 0 0 var(--space-6); color: var(--ink-secondary); }
+  .pair { display: grid; gap: 0 var(--space-6); }
+  .pair > * { min-width: 0; }
+  /* Side by side, the two fields share rows (label, hint, control, error), so labels, hints and boxes line up whatever
+     each field carries. TextField puts its hint before the control and Select after, hence the explicit rows. */
+  @media (min-width: 640px) {
+    .pair { grid-template-columns: 1fr 1fr; margin-bottom: var(--space-4); }
+    .pair > * { grid-row: span 4; grid-template-rows: subgrid; row-gap: var(--space-1); margin-bottom: 0; align-content: start; }
+    .pair > * > label { grid-row: 1; align-self: end; }
+    .pair > * > label + p { grid-row: 2; }
+    .pair > * > :is(input, select) { grid-row: 3; }
+    .pair > * > :is(input, select) ~ * { grid-row: 4; }
+    .pair:last-child { margin-bottom: 0; }
+  }
+  .section > :last-child, .pair:last-child > * { margin-bottom: 0; }
+
+  .docs { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-2); }
+  .doc {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-sunken); border: 1px solid var(--border-hairline); border-radius: 8px;
+  }
+  .doc::before { content: '✓'; margin-right: var(--space-2); color: var(--accent); font-weight: 700; }
+  .doc span { flex: 1; }
+
+  .submit {
+    display: grid; gap: var(--space-4);
+    padding: var(--space-6);
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-raised));
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border-strong));
+    border-radius: 14px;
+  }
+  .submit > div { margin-bottom: 0; }
+  .submitRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); }
+  .submitRow p { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
+
+  /* ------------------------------------------------------------ status */
+  .status { width: min(100%, 60rem); margin-inline: auto; display: grid; gap: var(--space-8); }
+  .statusHero {
+    position: relative; overflow: hidden;
+    display: grid; gap: var(--space-6); align-items: center;
+    padding: var(--space-8) var(--space-6);
+    background:
+      radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+      var(--surface-raised);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+  }
+  @media (min-width: 720px) { .statusHero { grid-template-columns: 1fr auto; padding: var(--space-12); } }
+  .statusHero h2 { margin: 0 0 var(--space-3); font: var(--type-heading); font-size: clamp(1.625rem, 3vw, 2.25rem); line-height: 1.1; }
+  .statusHero p { margin: 0 0 var(--space-6); max-width: 34rem; color: var(--ink-secondary); }
+  .statusHero p:last-child { margin-bottom: 0; }
+  /* The verified-shop stamp: lit when the shop is verified, an outline while it is not yet. */
+  .stamp {
+    justify-self: center;
+    position: relative;
+    display: grid; place-items: center; align-content: center; gap: var(--space-1);
+    width: 10rem; height: 10rem; border-radius: 50%;
+    color: var(--ink-on-accent);
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, white), var(--accent) 60%);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 60px color-mix(in srgb, var(--accent) 45%, transparent);
+    rotate: -8deg;
+  }
+  .stamp::before { content: ''; position: absolute; inset: 8px; border: 2px dashed currentColor; border-radius: 50%; opacity: 0.6; }
+  .stampMark { font-size: 3rem; line-height: 1; font-weight: 700; }
+  .stampWord { font: var(--type-data-label); letter-spacing: 0.12em; text-transform: uppercase; }
+  .stamp[data-dim] { color: var(--ink-secondary); background: none; box-shadow: none; border: 2px solid var(--border-strong); }
+
+  /* The path from application to verified shop: a real sequence, so it is numbered. */
+  .track { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); counter-reset: step; }
+  @media (min-width: 720px) { .track { grid-template-columns: repeat(3, 1fr); } }
+  .step {
+    counter-increment: step;
+    position: relative;
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+  }
+  :root[data-theme='crt'] .step { border-color: var(--border-strong); }
+  .step::before {
+    content: counter(step);
+    display: grid; place-items: center;
+    width: 2.25rem; height: 2.25rem; margin-bottom: var(--space-4);
+    font-family: var(--font-data); font-weight: 700;
+    color: var(--ink-secondary);
+    border: 2px solid var(--border-strong); border-radius: 50%;
+  }
+  .step[data-state='done']::before { content: '✓'; color: var(--ink-on-accent); background: var(--accent); border-color: var(--accent); }
+  .step[data-state='current'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .step[data-state='current']::before { color: var(--accent); border-color: var(--accent); }
+  .step[data-state='refused']::before { content: '✕'; color: var(--status-error); border-color: var(--status-error); }
+  .step h3 { margin: 0 0 var(--space-2); font: var(--type-heading); font-size: 1.5rem; line-height: 1.1; }
+  .step p { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
+  .stepState { display: block; margin-bottom: var(--space-1); font: var(--type-data-label); color: var(--accent); }
+  .step[data-state='refused'] .stepState { color: var(--status-error); }
+}

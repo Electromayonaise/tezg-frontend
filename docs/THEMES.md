@@ -1,6 +1,6 @@
 # TEZG themes
 
-Status: specification, agreed 2026-11-14. Nothing is implemented yet.
+Status: implemented. Agreed 2026-11-14; Classic revised 2026-12-04 with the brand manual.
 
 This file is the source of truth for colour, surface and theme decisions in the frontend. It replaces the colour tokens and the flat-surface rule of `backend/_bmad-output/planning-artifacts/ux/DESIGN.md`. Section 6 lists what still applies from that file.
 
@@ -8,11 +8,11 @@ This file is the source of truth for colour, surface and theme decisions in the 
 
 | Look | `data-theme` | `data-mode` | For |
 |---|---|---|---|
-| Classic light | `classic` | `light` | The serious, professional view in daylight |
-| Classic dark | `classic` | `dark` | The same view at night |
+| Classic Day | `classic` | `light` | The serious, professional view in daylight |
+| Classic Night | `classic` | `dark` | The same view at night |
 | CRT/VHS | `crt` | (always dark) | The brand view: a purple terminal played back from a VHS tape |
 
-- **Default**: a first-time visitor sees CRT/VHS. The switch is in the header on every page.
+- **Default**: a first-time visitor sees Classic, following the device for Day or Night (revised 2026-12-04; it was CRT/VHS). The switch is in the header on every page.
 - **Classic mode**: follows the device (`prefers-color-scheme`) until the person picks light or dark.
 - **Persistence**: the choice is stored locally and applied by an inline script before first paint, so the wrong look never flashes. A `?theme=` parameter overrides it for shared links.
 - **Effects**: `data-effects="full|reduced|off"` is a separate setting, defaulting from `prefers-reduced-motion`. It matters most in CRT/VHS.
@@ -33,92 +33,74 @@ Components read only these semantic tokens. Every look must define all of them; 
 | Shape | `--radius-sm`, `--radius-md`, `--radius-lg`, `--elevation-1`, `--elevation-2`, `--frame-style` |
 | Type | `--font-body`, `--font-display`, `--font-code`, plus the six type roles of DESIGN.md |
 
-## 3. Classic: purple and mint, soft
+## 3. Classic: Day and Night
 
-Violet is the colour of action. Mint is the contrast colour. Surfaces are soft lavender neutrals, so the two stand out without shouting.
+Revised 2026-12-04 with the brand manual ("Retro-futurista refinado"). Classic is the studio print of the tape: a white page, hairlines, a 12-column grid and one violet for action. Contrast teal replaces the old mint. The CRT look keeps the tape itself.
 
-### Light
+### Day
 
-Ratios are against `--surface-base` / `--surface-raised` / `--surface-sunken`.
-
-| Token | Value | Contrast | Use |
-|---|---|---|---|
-| `--surface-base` | `#F7F5FB` | | Page |
-| `--surface-raised` | `#FFFFFF` | | Cards, dialogs, tables |
-| `--surface-sunken` | `#EFEBF7` | | Inputs, wells, alternate sections |
-| `--ink-primary` | `#1E1633` | 15.9 / 17.2 / 14.7 | Text, prices |
-| `--ink-secondary` | `#5A4E7C` | 6.9 / 7.5 / 6.4 | Metadata, labels |
-| `--ink-disabled` | `#A49CBC` | 2.4 | Graphics only, never text |
-| `--accent` | `#5B3FD6` | 6.2 / 6.7 / 5.7 | Primary buttons, links, selection |
-| `--accent-pressed` | `#4429B0` | 8.9 | Pressed and hover |
-| `--accent-soft` | `#ECE7FB` | | Selected rows, chips (ink on it 14.3, accent on it 5.6) |
-| `--ink-on-accent` | `#FFFFFF` | 6.7 on accent | Button text |
-| `--contrast` | `#0E6F68` | 5.6 / 6.0 / 5.1 | Mint as text and icons |
-| `--contrast-fill` | `#4FD8C4` | | Mint as a fill; ink on it 9.8 |
-| `--contrast-soft` | `#DDF5F0` | | Mint tint; `--contrast` on it 5.3 |
-| `--border-hairline` | `#E3DEF0` | | Dividers |
-| `--border-strong` | `#8A80A8` | 3.4 / 3.7 / 3.1 | Input and control outlines |
-| `--focus-ring` | `#5B3FD6` | | 2 px ring, 2 px offset |
-| `--status-confirmed` | `#37701B` | 5.6 / 6.0 / 5.1 | Leaf green |
-| `--status-pending` | `#8A5F10` | 5.2 / 5.6 / 4.8 | Ochre |
-| `--status-error` | `#B3384A` | 5.4 / 5.9 / 5.0 | Brick rose |
-| `--status-inert` | `#A49CBC` | | Hollow ring, with a label |
-
-### Dark
-
-Ratios are against `--surface-base` / `--surface-raised` / `--surface-overlay`.
+Ratios are against `--surface-base` / `--surface-sunken`.
 
 | Token | Value | Contrast | Use |
 |---|---|---|---|
-| `--surface-base` | `#14101F` | | Page |
-| `--surface-raised` | `#1D1730` | | Cards, tables |
-| `--surface-sunken` | `#0F0C18` | | Inputs, wells |
-| `--surface-overlay` | `#261E3D` | | Dialogs, menus |
-| `--ink-primary` | `#EDE9F7` | 15.7 / 14.5 / 13.2 | Text, prices |
-| `--ink-secondary` | `#B3A9CF` | 8.4 / 7.8 / 7.1 | Metadata, labels |
-| `--ink-disabled` | `#6B6189` | 3.3 | Graphics only |
-| `--accent` | `#A995FF` | 7.5 / 6.9 / 6.3 | Primary buttons, links |
-| `--accent-pressed` | `#C4B5FF` | 10.1 | Pressed and hover |
-| `--accent-soft` | `#2A2150` | | Selected rows (ink on it 12.3, accent on it 5.9) |
-| `--ink-on-accent` | `#14101F` | 7.5 on accent | Button text is dark on the light violet |
-| `--contrast` | `#4FD8C4` | 10.6 / 9.8 / 8.9 | Mint as text, icons and fill |
-| `--contrast-soft` | `#12332F` | | Mint tint; `--contrast` on it 7.8 |
-| `--border-hairline` | `#2E2647` | | Dividers |
-| `--border-strong` | `#7A6FA0` | 4.1 / 3.8 / 3.5 | Input and control outlines |
-| `--focus-ring` | `#A995FF` | | 2 px ring, 2 px offset |
-| `--status-confirmed` | `#9BD86A` | 11.1 | Leaf green |
-| `--status-pending` | `#E0B15A` | 9.4 | Ochre |
-| `--status-error` | `#FF8A9B` | 8.3 | Rose |
-| `--status-inert` | `#6B6189` | | Hollow ring, with a label |
+| `--surface-base` / `--surface-raised` / `--surface-overlay` | `#FFFFFF` | | Page, cards, dialogs: one white, separated by hairlines |
+| `--surface-sunken` | `#F3F1F6` | | Inputs, wells |
+| `--ink-primary` | `#17111F` | 18.5 / 16.5 | Text, prices |
+| `--ink-secondary` | `#625A73` | 6.5 / 5.8 | Metadata, labels |
+| `--ink-disabled` | `#A9A2B6` | | Graphics only, never text |
+| `--accent` | `#5B2BE0` | 7.3 / 6.5 | Primary buttons, links, selection |
+| `--accent-pressed` | `#4A1FC2` | | Pressed and hover |
+| `--accent-soft` | `#EEE9FC` | | Selected rows, chips |
+| `--ink-on-accent` | `#FFFFFF` | 7.3 on accent | Button text |
+| `--contrast` | `#0B6E61` | 6.1 / 5.5 | Teal as text and icons |
+| `--contrast-fill` | `#36E2CF` | | Teal as a fill (chroma 3) |
+| `--contrast-soft` | `#DDF7F3` | | Teal tint |
+| `--border-hairline` | `#E6E2EC` | | Dividers, card edges |
+| `--border-strong` | `#7A7290` | 4.5 / 4.0 | Control outlines, band rules |
+| `--status-confirmed` / `-pending` / `-error` | `#37701B` / `#8A5F10` / `#B3384A` | 6.0 / 5.6 / 5.9 | States, always with a label |
 
-### How mint is used
+### Night
 
-Mint was chosen as the contrast colour knowing it sits near green. Two rules keep it from being read as a state:
+Ratios are against `--surface-base` / `--surface-raised` / `--surface-overlay`. Night is also "tape black": the landing hero and closing band redefine these tokens in Day too.
 
-- **Mint never marks a state.** States use the four-class grammar below. The confirmed green is a leaf green (hue about 100°), 70° away from mint (about 172°), and a state is always a dot or glyph beside a text label.
-- **Mint marks what is special, not what is true.** It is used for the verified-shop seal, the "abierta a intercambios" tag, the active tab indicator, key-figure highlights (the collection total's underline, a new unread dot), chart highlights and decorative accents on the landing page.
+| Token | Value | Contrast | Use |
+|---|---|---|---|
+| `--surface-base` | `#0E0A14` | | Page |
+| `--surface-raised` | `#181222` | | Cards, tables |
+| `--surface-sunken` | `#0A0710` | | Inputs, wells |
+| `--surface-overlay` | `#1F1830` | | Dialogs, menus |
+| `--ink-primary` | `#F5F2FA` | 17.7 / 16.5 / 15.4 | Text, prices |
+| `--ink-secondary` | `#9A91AE` | 6.6 / 6.1 / 5.7 | Metadata, labels |
+| `--accent` | `#B69CFF` | 8.6 / 8.0 / 7.5 | Primary buttons, links (chroma 1) |
+| `--ink-on-accent` | `#0E0A14` | 8.6 on accent | Button text is dark on the light violet |
+| `--contrast` | `#36E2CF` | 12.1 / 11.3 / 10.5 | Teal as text, icons and fill |
+| `--border-hairline` | `#2A2236` | | Dividers |
+| `--border-strong` | `#6E6585` | 3.6 / 3.4 / 3.1 | Control outlines |
+| `--status-confirmed` / `-pending` / `-error` | `#9BD86A` / `#E0B15A` / `#FF8A9B` | 11.6 / 9.9 / 8.7 | States, always with a label |
 
-Violet stays the only colour for the primary action. There is still one primary button per screen region.
+### Chroma
 
-### Soft surfaces
+`--chroma-1` `#B69CFF`, `--chroma-2` `#FF5CA8`, `--chroma-3` `#36E2CF` are the three tape stripes of the wordmark's E. They appear together only on tape black: the spectrum wordmark and the 9 px tracking stripe under the landing hero and close. They never mark a state and never fill a control.
 
-This replaces DESIGN.md's flat rule for Classic.
+### Surfaces and shape
 
-| Token | Value |
-|---|---|
-| `--radius-sm` / `-md` / `-lg` | 8 px / 14 px / 20 px |
-| `--elevation-1` (cards) | `0 1px 2px rgb(30 22 51 / 0.06), 0 4px 12px rgb(91 63 214 / 0.08)` |
-| `--elevation-2` (dialogs, menus) | `0 2px 4px rgb(30 22 51 / 0.08), 0 12px 32px rgb(91 63 214 / 0.14)` |
-| Page wash | A faint lavender radial behind the page header, at most 6 % |
-
-- Two elevation levels only. A third would start to look like a different product.
-- In dark mode elevation is carried by the lighter surface and a hairline; the shadow drops to near zero.
-- Still no glow, no neon and no gradient on a control. Gradients are allowed only as the page wash and on the landing page.
-- Skeletons may shimmer gently at `full` effects and are static otherwise.
+- Flat, not soft: radii are 2 px / 4 px / 4 px; `--elevation-1` is a hairline ring, `--elevation-2` adds one long shadow for dialogs only.
+- Card art keeps the printed card's corner, `--radius-card` (4.8 % / 3.4 %).
+- No page wash, no glow, no gradient on a control. Hierarchy comes from the grid, hairlines and type size.
 
 ### Type
 
-Inter for body and headings, JetBrains Mono for the `code` role. Both are self-hosted under their open licences. The six type roles of DESIGN.md (heading, body, meta, price-figure, data-label, code) keep their sizes and weights.
+- **Archivo Variable** (width axis) for body and headings. Headings run at 800 weight and expanded width; the third level at 700 and 112.5 % width.
+- **Martian Mono Variable** for codes, data labels (`SV3.5 · 006`) and the `code` role.
+- Both are self-hosted (`@fontsource-variable`) under the OFL.
+
+### Spacing
+
+`--space-1` to `--space-12` as before, plus `--space-16` (4 rem) for landing bands.
+
+### Cascade layers
+
+The order is `tokens, base, components`, declared at the top of `tokens.css`, and `src/main.tsx` imports the theme stylesheets before anything else. A layer's rank is fixed where it is first named: if a CSS Module (`@layer components`) loads first, every component rule loses to `base`.
 
 ## 4. CRT/VHS: purple phosphor tape
 
@@ -153,7 +135,7 @@ A second phosphor, amber on the same purple-black, can be added later as a token
 
 ### Type
 
-- **Body**: JetBrains Mono. A terminal face that stays readable in long text and tables.
+- **Body**: Martian Mono. A terminal face that stays readable in long text and tables.
 - **Display and on-screen text**: VT323, the bitmap terminal face, for headings, the on-screen display and the wordmark. It is too coarse for body text below 18 px.
 - Labels are uppercase. Numbers are tabular by nature.
 

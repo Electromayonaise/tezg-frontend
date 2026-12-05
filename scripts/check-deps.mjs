@@ -41,9 +41,9 @@ const APPROVED = {
     '@types/matter-js': 'types for matter-js',
     '@hugeicons/react': '§5 Motion (React Bits icons)',
     '@hugeicons/core-free-icons': '§5 Motion (React Bits icons)',
-    '@fontsource-variable/inter': 'THEMES.md §3 Type (Inter, self-hosted under its open licence)',
-    '@fontsource-variable/jetbrains-mono': 'THEMES.md §3, §4 Type (JetBrains Mono, self-hosted)',
-    '@fontsource/vt323': 'THEMES.md §4 Type (VT323, self-hosted)',
+    '@fontsource-variable/archivo': 'THEMES.md §3 Type (Archivo, both widths, self-hosted under its open licence)',
+    '@fontsource-variable/martian-mono': 'THEMES.md §3, §4 Type (Martian Mono for card data and code, self-hosted)',
+    '@fontsource/vt323': 'THEMES.md §4 Type (VT323, CRT/VHS headings, self-hosted)',
   },
   tools: {
     eslint: 'lint (9.x: eslint-plugin-jsx-a11y does not support ESLint 10 yet)',

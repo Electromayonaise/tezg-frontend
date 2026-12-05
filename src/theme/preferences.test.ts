@@ -6,8 +6,9 @@ import { readStored, resolveLook, STORAGE_KEY, type Environment, type Look } fro
 const env = (over: Partial<Environment> = {}): Environment => ({ search: '', stored: {}, prefersDark: false, prefersReducedMotion: false, ...over });
 
 describe('resolveLook (THEMES.md §1)', () => {
-  it('shows CRT/VHS on a first visit', () => {
+  it('shows CRT/VHS on a first visit, always dark', () => {
     expect(resolveLook(env())).toEqual({ theme: 'crt', mode: 'dark', effects: 'full' });
+    expect(resolveLook(env({ prefersDark: false }))).toMatchObject({ theme: 'crt', mode: 'dark' });
   });
 
   it('keeps the stored choice', () => {

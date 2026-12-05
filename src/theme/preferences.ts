@@ -2,8 +2,8 @@
 // paint; this module is the tested source of those rules and applies changes afterwards.
 //   1. `?theme=classic|crt` in the URL wins, so a shared link shows the look it was shared in;
 //   2. then the person's stored choice;
-//   3. then CRT/VHS for a first visit.
-// Classic follows the device's light or dark setting until the person picks one. Effects default from
+//   3. then Day and Night (`classic`) for a first visit.
+// Day and Night follows the device's light or dark setting until the person picks one. Effects default from
 // `prefers-reduced-motion`. Only these three words are stored: nothing sensitive goes to localStorage.
 import { defaultTheme, EFFECTS, THEME_NAMES, type Effects, type Mode, type ThemeName } from './theme.config';
 

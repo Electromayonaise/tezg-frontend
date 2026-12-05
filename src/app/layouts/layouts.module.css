@@ -3,13 +3,15 @@
     min-height: 100vh;
     display: grid;
     grid-template-rows: auto auto 1fr auto;
+    /* One column no wider than the screen: a long row of tabs scrolls inside the header instead of widening it. */
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .skipLink {
     position: absolute;
     left: var(--space-2);
     top: -10rem;
-    z-index: 10;
+    z-index: 70;
     padding: var(--space-2) var(--space-4);
     background: var(--accent);
     color: var(--ink-on-accent);
@@ -21,7 +23,7 @@
   .header {
     position: sticky;
     top: 0;
-    z-index: 5;
+    z-index: 60;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -37,17 +39,17 @@
     border-bottom: 1px solid var(--border-strong);
   }
 
+  /* The wordmark in ink, never in the accent: the accent is for the one action on the page (brand manual). */
   .brand {
     display: inline-flex;
     align-items: center;
     min-height: var(--target-min);
-    font: 700 1.25rem/1 var(--font-display);
-    letter-spacing: 0.08em;
-    color: var(--accent);
-    text-decoration: none;
+    padding-right: var(--space-2);
+    color: var(--ink-primary);
   }
 
-  :root[data-theme='crt'] .brand { font-size: 2rem; font-weight: 400; }
+  .brand:hover { color: var(--accent); }
+  .wordmark { display: block; height: 1.125rem; width: auto; }
 
   .nav ul,
   .rail ul {
@@ -74,6 +76,9 @@
   .nav a:hover,
   .rail a:hover,
   .headerLink:hover { background: var(--accent-soft); color: var(--ink-primary); }
+  /* Sign-up: the one filled action in the header, for a visitor who is not signed in. */
+  .headerCta { font-weight: 600; color: var(--ink-on-accent); background: var(--accent); }
+  .headerCta:hover { color: var(--ink-on-accent); background: var(--accent-pressed); }
 
   /* The active tab indicator is a mint mark (THEMES.md §3: mint marks what is special). */
   .active {
@@ -91,27 +96,37 @@
 
   /* On a phone the logo and the tools share the first row and the tabs take the full width below it, so the
      header is three rows at most instead of four (it is sticky, so every row is lost reading space). */
+  /* The tabs stay on one row and scroll sideways, fading out at the edge, so the header is two rows on a phone. */
   @media (max-width: 767px) {
-    .header { gap: 0 var(--space-2); }
-    .headerEnd { order: 1; }
-    .nav { order: 2; flex-basis: 100%; }
-    .nav a, .headerLink { padding: 0 var(--space-2); }
-    .headerEnd { gap: 0; }
-    :root[data-theme='crt'] .brand { font-size: 1.5rem; }
+    .header { gap: 0 var(--space-2); padding-inline: var(--space-3); }
+    .headerEnd { order: 1; gap: 0; font-size: 0.875rem; }
+    .headerEnd button { padding-inline: var(--space-2); }
+    .headerEnd .lookSwitch > summary { justify-content: center; min-width: var(--target-min); padding-inline: 0; }
+    /* On a phone the look switch is its icon; the word stays for screen readers. */
+    .lookLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .nav { order: 2; flex-basis: 100%; min-width: 0; margin-inline: calc(-1 * var(--space-3)); }
+    .nav ul {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+      padding-inline: var(--space-1);
+      mask-image: linear-gradient(90deg, #000 85%, transparent);
+    }
+    .nav ul::-webkit-scrollbar { display: none; }
+    .nav li { flex: none; }
+    .nav a, .headerLink { padding: 0 var(--space-2); white-space: nowrap; }
+    /* Signed out, the logo, the look switch, Ingresar and Crear cuenta share the first row down to 360 px. */
+    .brand { padding-right: 0; }
+    .headerEnd { font-size: 0.8125rem; }
+    .headerEnd .headerLink { padding-inline: 6px; }
+    .headerEnd .headerCta { padding-inline: var(--space-2); margin-left: var(--space-1); }
   }
+  @media (max-width: 389px) { .wordmark { height: 0.9375rem; } .headerEnd { font-size: 0.75rem; } }
 
-  /* The header's camera: an icon-only link with the full target size and its name in aria-label. */
-  .iconLink {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--target-min);
-    min-height: var(--target-min);
-    border-radius: var(--radius-sm);
-    color: var(--ink-primary);
+  /* In CRT/VHS the header carries its own fine scanlines, under its links. */
+  :root[data-theme='crt'] .header::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in srgb, var(--accent) 7%, transparent) 2px 3px);
   }
-
-  .iconLink:hover { background: var(--accent-soft); }
+  :root[data-theme='crt'] .header { isolation: isolate; }
 
   /* The header's camera: an icon-only link with the full target size and its name in aria-label. */
   .iconLink {
@@ -137,6 +152,10 @@
     border-radius: var(--radius-sm);
     color: var(--ink-secondary);
   }
+
+  .lookSwitch > summary { gap: var(--space-2); list-style: none; }
+  .lookSwitch > summary::-webkit-details-marker { display: none; }
+  .lookIcon { flex: none; }
 
   .lookPanel {
     position: absolute;
@@ -189,6 +208,8 @@
     padding: var(--space-8) var(--space-4) var(--space-12);
   }
 
+  .main[data-bleed] { max-width: none; padding: 0; }
+
   .footer {
     padding: var(--space-4);
     border-top: 1px solid var(--border-hairline);
@@ -196,6 +217,7 @@
     color: var(--ink-secondary);
     text-align: center;
   }
+  .footer a { white-space: nowrap; }
 
   .section { display: grid; gap: var(--space-4); }
 

@@ -10,7 +10,7 @@
     <script>
       // Sets the look before first paint, so the wrong one never flashes (THEMES.md §1). Kept in step
       // with src/theme/preferences.ts, whose tests pin the same rules: ?theme= wins, then the stored
-      // choice, then CRT/VHS for a first visit. Classic follows the device until the person picks.
+      // choice, then CRT/VHS for a first visit (Day and Night follows the device's mode until a mode is picked).
       (function () {
         var root = document.documentElement;
         var stored = {};

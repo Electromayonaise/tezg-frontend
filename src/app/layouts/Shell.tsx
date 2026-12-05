@@ -1,10 +1,11 @@
 // The frame of every page: skip link, header (brand, navigation, look switch, session), main, footer.
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSignOut, useViewer, type Viewer } from '../../api/session';
 import { t } from '../../i18n/es-CO';
 import { Banner } from '../../ui/patterns/Banner';
 import { Button } from '../../ui/primitives/Button';
+import { Wordmark } from '../../ui/primitives/Wordmark';
 import { VhsOverlay } from '../../ui/ascii/VhsOverlay';
 import { LookSwitch } from './LookSwitch';
 import styles from './layouts.module.css';
@@ -32,6 +33,8 @@ export function Shell() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const online = useOnline();
+  // The landing runs edge to edge; every other page sits in the content column.
+  const bleed = useLocation().pathname === '/';
   const signedIn = Boolean(viewer.data);
 
   return (
@@ -39,7 +42,7 @@ export function Shell() {
       <a className={styles.skipLink} href="#contenido">{t.skipToContent}</a>
       <header className={styles.header}>
         <Link to="/" className={styles.brand} aria-label="TEZG, inicio">
-          <span aria-hidden="true">TEZG</span>
+          <Wordmark label={null} className={styles.wordmark} />
         </Link>
         <nav aria-label={t.nav.label} className={styles.nav}>
           <ul>
@@ -67,7 +70,10 @@ export function Shell() {
               {t.nav.signOut}
             </Button>
           ) : (
-            <Link className={styles.headerLink} to="/ingresar">{t.nav.signIn}</Link>
+            <>
+              <Link className={styles.headerLink} to="/ingresar">{t.nav.signIn}</Link>
+              <Link className={`${styles.headerLink} ${styles.headerCta}`} to="/registrarse">{t.nav.signUp}</Link>
+            </>
           )}
         </div>
       </header>
@@ -76,12 +82,12 @@ export function Shell() {
           <Banner tone="notice">{t.state.offline}</Banner>
         </div>
       )}
-      <main id="contenido" className={styles.main}>
+      <main id="contenido" className={styles.main} data-bleed={bleed || undefined}>
         <Outlet />
       </main>
       <VhsOverlay />
       <footer className={styles.footer}>
-        <Link to="/ayuda">Ayuda</Link> · <Link to="/estado">{t.status.title}</Link>
+        <Link to="/ayuda">{t.nav.help}</Link> · <Link to="/estado">{t.status.title}</Link> · <Link to="/privacidad">{t.nav.privacy}</Link>
       </footer>
     </div>
   );

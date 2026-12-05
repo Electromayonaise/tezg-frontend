@@ -1,0 +1,114 @@
+/* Mi colección (CollectionsPage): binders as covers on a shelf, with their first cards peeking out of the top. The
+   cards fan out a little when a cover is hovered or focused; nothing moves on its own. */
+@layer components {
+  .page { display: grid; gap: var(--space-4); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-6); }
+  .head h1 { margin: 0; }
+  .summary { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
+
+  .shelf {
+    list-style: none; margin: var(--space-6) 0 0; padding: 0;
+    display: grid; gap: var(--space-12) var(--space-6);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  }
+
+  .item { --spine: var(--accent); position: relative; display: grid; align-content: start; gap: var(--space-3); padding-top: 5.5rem; }
+
+  /* The cards tucked in the cover's pocket. The box ends at the cover's top edge, so their lower halves stay hidden. */
+  .peek { position: absolute; top: -1.5rem; left: 18px; right: 0; height: 7rem; overflow: hidden; pointer-events: none; }
+  .peek img {
+    position: absolute; left: 50%; bottom: -2.25rem;
+    width: 30%; aspect-ratio: 63 / 88; object-fit: cover;
+    border-radius: 4.8% / 3.4%;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.45);
+    transform-origin: 50% 120%;
+    transform: translateX(var(--dx)) rotate(var(--r));
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .item:hover .peek img, .item:focus-within .peek img {
+    transform: translateX(calc(var(--dx) + (var(--dx) + 50%) * 0.35)) translateY(-0.9rem) rotate(calc(var(--r) * 1.5));
+  }
+  :root[data-effects='off'] .peek img { transition: none; }
+
+  .cover {
+    position: relative;
+    min-height: 12.5rem;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-1);
+    padding: var(--space-6) var(--space-6) var(--space-4) calc(var(--space-6) + 18px);
+    background:
+      radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--spine) 26%, transparent), transparent 60%),
+      linear-gradient(160deg, color-mix(in srgb, var(--spine) 16%, var(--surface-raised)), var(--surface-raised) 70%);
+    border: 1px solid color-mix(in srgb, var(--spine) 45%, var(--border-hairline));
+    border-radius: 6px 14px 14px 6px;
+    box-shadow: 0 26px 40px -26px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.07);
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+  /* The spine. */
+  .cover::before {
+    content: ''; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 18px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--spine) 70%, black), var(--spine) 45%, color-mix(in srgb, var(--spine) 80%, black));
+    border-radius: 6px 0 0 6px;
+  }
+  /* The pocket's mouth along the top edge. */
+  .cover::after {
+    content: ''; position: absolute; left: 18px; right: 0; top: 0; height: 12px;
+    background: linear-gradient(rgb(0 0 0 / 0.35), transparent);
+    border-radius: 0 14px 0 0;
+    pointer-events: none;
+  }
+  .item:hover .cover, .item:focus-within .cover { border-color: var(--spine); box-shadow: 0 30px 50px -24px rgb(0 0 0 / 0.75), 0 0 0 1px var(--spine); }
+
+  .name { margin: 0; font: var(--type-heading); font-size: clamp(1.375rem, 2vw, 1.75rem); line-height: 1.1; overflow-wrap: anywhere; }
+  .open { color: var(--ink-primary); text-decoration: none; }
+  /* The whole cover opens the binder. */
+  .open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .open:focus-visible { outline: none; }
+  .open:focus-visible::after { box-shadow: 0 0 0 3px var(--focus-ring); }
+  .count { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
+
+  .tools { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
+  .toolLink { font: var(--type-meta); }
+
+  .menu { position: relative; }
+  .menu summary {
+    list-style: none; cursor: pointer;
+    display: grid; place-items: center;
+    width: var(--target-min); height: var(--target-min);
+    color: var(--ink-secondary); border-radius: 6px; letter-spacing: 0.1em;
+  }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary:hover, .menu[open] summary { background: var(--accent-soft); color: var(--ink-primary); }
+  .menu summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  .menuList {
+    position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 5;
+    display: grid; min-width: 12rem; padding: var(--space-1); white-space: nowrap;
+    background: var(--surface-overlay); border: 1px solid var(--border-strong); border-radius: 8px;
+    box-shadow: 0 18px 30px -12px rgb(0 0 0 / 0.6);
+  }
+  .menuList button {
+    min-height: var(--target-min); padding: 0 var(--space-3);
+    text-align: left; font: inherit; color: var(--ink-primary);
+    background: none; border: 0; border-radius: 6px; cursor: pointer;
+  }
+  .menuList button:hover, .menuList button:focus-visible { background: var(--accent-soft); outline: none; }
+  .menuList button[data-tone='destructive'] { color: var(--status-error); }
+
+  .renameForm { position: relative; z-index: 1; display: grid; gap: var(--space-2); }
+  .renameForm > div:first-child { margin-bottom: 0; }
+  /* Save and cancel side by side in the cover's width, even with CRT's bracketed labels. */
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .row > button { justify-content: center; padding-inline: var(--space-2); white-space: nowrap; }
+
+  /* The new-binder tile: an empty, dashed cover. */
+  .newCover {
+    min-height: 12.5rem;
+    display: grid; align-content: end; gap: var(--space-3);
+    padding: var(--space-6);
+    border: 1px dashed var(--border-strong);
+    border-radius: 6px 14px 14px 6px;
+    background: color-mix(in srgb, var(--surface-raised) 50%, transparent);
+  }
+  .newCover > div { margin-bottom: 0; }
+  .newCover button { justify-self: start; }
+  .plus { font: var(--type-heading); font-size: 2.5rem; line-height: 1; color: var(--ink-secondary); }
+}

@@ -24,6 +24,14 @@
   .narrow { max-width: 36rem; }
   .hero { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--radius-lg); padding: var(--space-12) var(--space-6); margin-bottom: var(--space-8); }
   .hero > :not([aria-hidden='true']) { position: relative; z-index: 1; }
+  /* A hero that sits in a list page (Cerca de ti): a framed band the width of the filters below it, so its padding reads
+     as the band's and not as a stray indent when the animated background is off. */
+  .heroBand {
+    padding: var(--space-8) var(--space-6);
+    background: radial-gradient(90% 140% at 100% 0%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%), var(--surface-raised);
+    border: 1px solid var(--border-strong);
+  }
+  .heroBand p { margin: 0; color: var(--ink-secondary); }
   .rowList { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
   .rowItem { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); align-items: center; padding: var(--space-4); background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
   :root[data-theme='crt'] .rowItem { border-color: var(--border-strong); }

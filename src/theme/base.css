@@ -24,20 +24,25 @@
     background: var(--page-wash), var(--surface-base);
     background-repeat: no-repeat;
     font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3 {
     font: var(--type-heading);
+    letter-spacing: var(--heading-tracking);
     margin: 0 0 var(--space-3);
+    text-wrap: balance;
   }
 
   h2 { font-size: 1.25rem; }
-  h3 { font-size: 1.0625rem; }
+  /* The third level reads at text width: semi-expanded, not the headline's full width. */
+  h3 { font-size: 1rem; font-weight: 700; font-stretch: 112.5%; letter-spacing: -0.01em; }
 
   :root[data-theme='crt'] :is(h1, h2, h3) {
     color: var(--accent);
     text-transform: uppercase;
-    letter-spacing: 0.02em;
+    font-stretch: normal;
   }
 
   p { margin: 0 0 var(--space-3); }

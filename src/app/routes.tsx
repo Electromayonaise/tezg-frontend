@@ -78,6 +78,7 @@ export const routes: RouteObject[] = [
           { path: 'registrarse', lazy: page(() => import('../pages/SignUpPage')) },
           { path: 'verificar-correo', lazy: page(() => import('../pages/VerifyEmailPage')) },
           { path: 'ayuda', lazy: page(() => import('../pages/HelpPage')) },
+          { path: 'privacidad', lazy: page(() => import('../pages/PrivacyPage')) },
           { path: 'catalogo', lazy: page(() => import('../features/catalog/CatalogPage')) },
           { path: 'c/:catalogEntryId', lazy: page(() => import('../features/catalog/CardDetailPage')) },
           { path: 'cerca', lazy: page(() => import('../features/discovery/NearbyPage')) },

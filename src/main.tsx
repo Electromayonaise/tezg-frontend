@@ -1,10 +1,13 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './app/App';
+// The theme's stylesheets come first: base.css declares the layer order (tokens, base, components), and a CSS layer's
+// rank is fixed where it is first named. Imported after App, the CSS Modules named `components` first and every
+// component rule lost to base.
 import './theme/tokens.css';
 import './theme/base.css';
 import './theme/vhs.css';
 import './theme/fonts';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './app/App';
 
 async function start() {
   // `npm run dev:mock`: answer /api/* in the browser from src/api/mocks. The import is behind a DEV check,
