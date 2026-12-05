@@ -76,6 +76,12 @@ describe('PriceHistoryChart', () => {
     expect(plot).not.toHaveTextContent('Promedio');
   });
 
+  it('draws nothing, rather than failing, when every price falls after the window', () => {
+    const late: PriceSeries = { label: 'TCGplayer', points: [{ at: '2026-12-07T12:00:00Z', cop: 100 }] };
+    const { container } = render(<PriceHistoryChart series={[late]} from={FROM} to={TO} label="Precio" />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('draws one platform without the average', () => {
     render(<PriceHistoryChart series={[cm]} from={FROM} to={TO} label="Precio" />);
     expect(screen.getByRole('slider')).not.toHaveAccessibleDescription(/promedio/);

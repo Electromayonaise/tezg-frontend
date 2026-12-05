@@ -149,6 +149,8 @@ export function PriceHistoryChart({ series, from, to, label }: { series: readonl
 
   const period = periodOf(from, to);
   const buckets = bucketize(drawn, from, to, period);
+  // Prices that all fall after the window's last period leave nothing to draw, as no prices at all do.
+  if (!buckets.some((b) => b.average !== null)) return null;
   const slots = drawn.map((s, i) => (s.slot ?? i) % STROKES.length);
   const several = drawn.length > 1;
   const ticks = yTicks(Math.max(...buckets.flatMap((b) => b.values.filter((v): v is number => v !== null))));
