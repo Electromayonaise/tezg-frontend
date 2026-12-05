@@ -87,7 +87,7 @@ export function Shell() {
       </main>
       <VhsOverlay />
       <footer className={styles.footer}>
-        <Link to="/ayuda">Ayuda</Link> · <Link to="/estado">{t.status.title}</Link>
+        <Link to="/ayuda">{t.nav.help}</Link> · <Link to="/estado">{t.status.title}</Link> · <Link to="/privacidad">{t.nav.privacy}</Link>
       </footer>
     </div>
   );

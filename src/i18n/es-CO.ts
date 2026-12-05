@@ -17,6 +17,8 @@ export const t = {
     account: 'Cuenta',
     signIn: 'Ingresar',
     signUp: 'Crear cuenta',
+    privacy: 'Aviso de privacidad',
+    help: 'Ayuda',
     signOut: 'Salir',
     shopDesk: 'Mi tienda',
     admin: 'Administración',
@@ -76,6 +78,8 @@ export const t = {
     lostConnection: 'No sabemos si pudiste ingresar porque se perdió la conexión. Revisa tu conexión y vuelve a intentarlo.',
     serverError: 'No pudimos iniciar tu sesión en este momento. Ya quedó registrado; vuelve a intentarlo en unos segundos.',
     returnNotice: 'Inicia sesión para continuar. Te traeremos de vuelta a esta página.',
+    noAccount: '¿Aún no tienes cuenta?',
+    createOne: 'Crea una',
   },
 
   account: {

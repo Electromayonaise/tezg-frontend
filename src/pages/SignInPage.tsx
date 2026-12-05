@@ -8,7 +8,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { z } from 'zod';
 import { isTransportError } from '../api/errors';
 import { useSignIn, useViewer } from '../api/session';
@@ -19,9 +19,9 @@ import { Banner } from '../ui/patterns/Banner';
 import { ErrorSummary } from '../ui/patterns/ErrorSummary';
 import { Button } from '../ui/primitives/Button';
 import { useAnnouncer } from '../ui/primitives/LiveRegion';
-import { PageHeading } from '../ui/primitives/PageHeading';
 import { TextField } from '../ui/primitives/TextField';
-import styles from './pages.module.css';
+import styles from './auth.module.css';
+import { AuthFrame } from './AuthFrame';
 
 const schema = z.object({
   email: z.string().trim().min(1, t.form.required(t.signIn.emailField)),
@@ -84,12 +84,10 @@ export default function SignInPage() {
     : [];
 
   return (
-    <section className={styles.narrow}>
-      <PageHeading>{t.signIn.title}</PageHeading>
-      {cameFromDeepLink && <p className={styles.lead}>{t.signIn.returnNotice}</p>}
-      <p className={styles.meta}>{t.signIn.lead}</p>
+    <AuthFrame title={t.signIn.title} binder="full"
+      intro={<p className={styles.intro}>{cameFromDeepLink ? t.signIn.returnNotice : t.signIn.lead}</p>}>
       <ErrorSummary items={summary} />
-      <form className={styles.card} onSubmit={onSubmit} noValidate aria-label={t.signIn.title}>
+      <form className={styles.form} onSubmit={onSubmit} noValidate aria-label={t.signIn.title}>
         <TextField
           id="signin-email"
           label={t.signIn.email}
@@ -110,6 +108,7 @@ export default function SignInPage() {
         {refusal && <Banner ref={bannerRef} tone="refusal"><p>{refusal.message}</p></Banner>}
         <Button type="submit" variant="primary" pending={signIn.isPending} pendingLabel={t.signIn.pending}>{t.signIn.submit}</Button>
       </form>
-    </section>
+      <p className={styles.after}>{t.signIn.noAccount} <Link to="/registrarse">{t.signIn.createOne}</Link>.</p>
+    </AuthFrame>
   );
 }

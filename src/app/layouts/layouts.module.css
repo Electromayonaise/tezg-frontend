@@ -217,6 +217,7 @@
     color: var(--ink-secondary);
     text-align: center;
   }
+  .footer a { white-space: nowrap; }
 
   .section { display: grid; gap: var(--space-4); }
 

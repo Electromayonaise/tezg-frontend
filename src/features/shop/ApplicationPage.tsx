@@ -14,6 +14,7 @@ import { Button } from '../../ui/primitives/Button';
 import { Checkbox, Select } from '../../ui/primitives/controls';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
+import { VisuallyHidden } from '../../ui/primitives/VisuallyHidden';
 import shop from './shop.module.css';
 
 /** The DIAN check digit of a NIT body (ADD-§2.5), so the form can say what the full number should end in. */
@@ -116,7 +117,7 @@ export default function ApplicationPage() {
             </fieldset>
 
             <div className={shop.submit}>
-              <Checkbox id="app-consent" label="Acepto el aviso de privacidad y autorizo a TEZG a revisar estos documentos para verificar la tienda (Ley 1581 de 2012)."
+              <Checkbox id="app-consent" label={<>Acepto el <Link to="/privacidad" target="_blank" rel="noopener">aviso de privacidad<VisuallyHidden> (se abre en una pestaña nueva)</VisuallyHidden></Link> y autorizo a TEZG a revisar estos documentos para verificar la tienda (Ley 1581 de 2012).</>}
                 checked={consent} onChange={(e) => setConsent(e.target.checked)} />
               {submit.refusal && <ExplainabilityBanner focusOnMount decision={submit.refusal} />}
               {submit.failure && <Banner focusOnMount tone="refusal"><p>{submit.failure}</p></Banner>}

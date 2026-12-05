@@ -1,0 +1,107 @@
+/* /registrarse and /ingresar (AuthFrame): the form beside a tape screen holding a binder page. The screen is tape
+   black in every look, like the landing's channels; in Day it takes Night's ink. One moment of motion: on sign-up the
+   first card slides into its pocket once; nothing moves with effects off or reduced motion. */
+@layer components {
+  .frame {
+    display: grid;
+    gap: var(--space-8);
+    width: min(100%, 66rem);
+    margin: 0 auto;
+  }
+  .formSide { min-width: 0; }
+  .formSide h1 { margin-bottom: var(--space-2); }
+  .intro { margin: 0 0 var(--space-6); color: var(--ink-secondary); }
+
+  .form {
+    display: grid;
+    padding: var(--space-6);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    box-shadow: 0 30px 60px -40px rgb(0 0 0 / 0.6);
+  }
+  :root[data-theme='crt'] .form { border-color: var(--border-strong); border-radius: 0; }
+  .form > button[type='submit'] { justify-self: stretch; justify-content: center; margin-top: var(--space-2); }
+  .after { margin: var(--space-6) 0 0; font: var(--type-meta); color: var(--ink-secondary); }
+
+  /* ------------------------------------------------------------ the tape screen */
+  :root[data-theme='classic'] .screen {
+    color-scheme: dark;
+    --surface-base: #0E0A14;
+    --ink-primary: #F5F2FA;
+    --ink-secondary: #9A91AE;
+    --accent: #B69CFF;
+    --border-strong: #6E6585;
+  }
+  .screen {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    gap: var(--space-4);
+    height: 15rem;
+    padding: var(--space-6) var(--space-6) var(--space-4);
+    background:
+      radial-gradient(80% 70% at 50% 40%, color-mix(in srgb, var(--chroma-1) 18%, transparent), transparent 70%),
+      var(--surface-base);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    color: var(--ink-primary);
+  }
+  :root[data-theme='crt'] .screen { border-radius: 0; }
+  /* On a phone the page would be a thumbnail under the form: more scroll for little. It shows from 900px. */
+  @media (max-width: 899.98px) { .screen { display: none; } }
+  .osd { position: absolute; top: var(--space-4); left: var(--space-6); margin: 0; }
+  .caption { margin: 0; font: var(--type-meta); color: var(--ink-secondary); text-align: center; }
+
+  .page {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 7px;
+    height: 100%;
+    aspect-ratio: 0.745;
+    padding: 10px;
+    background: linear-gradient(160deg, #1d1530, #100b19);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 10px;
+    box-shadow: 0 40px 70px -30px rgb(0 0 0 / 0.9);
+    transform: perspective(1400px) rotateX(10deg) rotateZ(-2.5deg);
+  }
+  .pocket {
+    position: relative;
+    min-height: 0;
+    padding: 3px;
+    border-radius: 5px;
+    background: rgb(255 255 255 / 0.03);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  }
+  /* An empty pocket on a new page: a dashed outline, waiting. */
+  .page[data-binder='start'] .pocket:not(:first-child) { background: none; box-shadow: none; outline: 1px dashed rgb(255 255 255 / 0.16); outline-offset: -1px; }
+  .card {
+    display: block;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    border-radius: 4.6% / 3.3%;
+  }
+  .page[data-binder='start'] .card { box-shadow: 0 0 0 1px var(--accent), 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-effects='off']):not([data-effects='reduced']) .page[data-binder='start'] .card {
+      animation: tuck 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms both;
+    }
+  }
+  @keyframes tuck { from { translate: 30% -55%; rotate: 9deg; opacity: 0; } }
+
+  @media (min-width: 900px) {
+    .frame {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--space-12);
+      align-items: center;
+      min-height: calc(100svh - 14rem);
+    }
+    .screen { height: min(36rem, 70svh); padding: var(--space-12) var(--space-8) var(--space-6); }
+    .page { gap: 9px; padding: 12px; }
+  }
+}
