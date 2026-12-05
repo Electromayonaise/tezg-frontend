@@ -152,7 +152,28 @@
   .chartSvg { width: 100%; height: 12rem; display: block; }
   .chartDot { fill: var(--contrast-fill); }
   .chartGrid { stroke: var(--border-hairline); stroke-width: 1; }
-  .chartAxis { display: flex; justify-content: space-between; gap: var(--space-3); font: var(--type-meta); color: var(--ink-secondary); margin: var(--space-1) 0 var(--space-2); }
+  /* The price history (decision log Impl-2 #66): drawn at its box's pixel width, so type and strokes keep their size. */
+  .chartPlot { position: relative; width: 100%; margin: 0 0 var(--space-2); }
+  .chartPlot:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm, 4px); }
+  .chartCanvas { display: block; overflow: visible; touch-action: pan-y; }
+  .chartBase { stroke: var(--border-strong); stroke-width: 1; }
+  .chartTick { fill: var(--ink-secondary); font-family: var(--font-body); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+  .chartBar { fill: var(--chart-bar); }
+  .chartBarActive { fill: var(--chart-bar-active); }
+  .chartCross { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 2 3; }
+  .chartPoint { stroke: var(--surface-raised); stroke-width: 2; }
+  .chartTip {
+    position: absolute; top: var(--space-1); z-index: 1; pointer-events: none; min-width: 9rem;
+    padding: var(--space-2) var(--space-3); background: var(--surface-overlay); color: var(--ink-primary);
+    box-shadow: var(--elevation-2); border-radius: var(--radius-md); font: var(--type-meta);
+  }
+  .chartTip .meta { margin-bottom: var(--space-1); }
+  .chartTip ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+  .chartTip li { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+  .chartTip li span { color: var(--ink-secondary); }
+  :root[data-theme='crt'] .chartLine { filter: drop-shadow(0 0 3px currentColor); }
+  :root[data-theme='crt'][data-effects='off'] .chartLine { filter: none; }
+  :root[data-theme='crt'] .chartTip { border: 1px solid var(--border-strong); box-shadow: none; }
   .chartKey { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); list-style: none; margin: 0 0 var(--space-2); padding: 0; color: var(--ink-primary); }
   .chartKey li { display: flex; align-items: center; gap: var(--space-2); }
   .chartSwatch { flex: none; }

@@ -115,13 +115,18 @@ function PlatformTable({ rows, entry }: { rows: readonly ObservedPrice[]; entry:
   );
 }
 
+const CHART_SLOT: Record<string, number> = { tcgplayer: 0, cardmarket: 1 };
+
 function PriceHistory({ catalogEntryId, days, title }: { catalogEntryId: string; days: 30 | 90 | 365; title: string }) {
   const [now] = useState(() => Date.now());
   const history = useProcedure('catalog.history', { catalogEntryId, days }, { placeholderData: (previous) => previous });
   if (!history.data) return <p className={styles.meta}>{history.isError ? 'No pudimos cargar el historial de precios.' : 'Cargando el historial…'}</p>;
   const bySource = new Map<string, PriceSeries['points'][number][]>();
   for (const o of history.data.observations) bySource.set(o.source, [...(bySource.get(o.source) ?? []), { at: o.observedAt, cop: o.cop }]);
-  const series = [...bySource].map(([source, points]) => ({ label: sourceLabel(source), points }));
+  // Each platform keeps its colour (decision log Impl-2 #66): TCGplayer the first, Cardmarket the second, even alone.
+  const series = [...bySource]
+    .map(([source, points]) => ({ label: sourceLabel(source), slot: CHART_SLOT[source] ?? 0, points }))
+    .sort((a, b) => a.slot - b.slot);
   if (series.length === 0) return <EmptyState>Aún no hay precios de esta carta en este período.</EmptyState>;
   return <PriceHistoryChart series={series} from={new Date(now - days * DAY).toISOString()} to={new Date(now).toISOString()} label={`Precio de ${title} en pesos`} />;
 }

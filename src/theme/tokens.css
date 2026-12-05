@@ -67,6 +67,11 @@
     --status-inert: #A9A2B6;
     --trend-positive: #0B6E61;
     --trend-negative: #B3384A;
+    /* Price-history chart (decision log Impl-2 #66): validated pair, chroma and CVD checks passed on #FFFFFF. */
+    --chart-1: #5B2BE0;
+    --chart-2: #008C7E;
+    --chart-bar: rgb(98 90 115 / 0.22);
+    --chart-bar-active: rgb(98 90 115 / 0.4);
     --radius-sm: 2px;
     --radius-md: 4px;
     --radius-lg: 4px;
@@ -102,6 +107,11 @@
     --status-inert: #5E5672;
     --trend-positive: #36E2CF;
     --trend-negative: #FF8A9B;
+    /* Price-history chart: OKLCH L 0.68 so both sit in the dark band; checks passed on #0E0A14. */
+    --chart-1: #9C81F7;
+    --chart-2: #16B09B;
+    --chart-bar: rgb(154 145 174 / 0.24);
+    --chart-bar-active: rgb(154 145 174 / 0.42);
     --radius-sm: 2px;
     --radius-md: 4px;
     --radius-lg: 4px;
@@ -141,6 +151,11 @@
     --status-inert: #8E6FD1;
     --trend-positive: #8CF5B5; /* provisional */
     --trend-negative: #FF7A90; /* provisional */
+    /* Price-history chart: the dark pair, checks passed on #0D0714. */
+    --chart-1: #9C81F7;
+    --chart-2: #16B09B;
+    --chart-bar: rgb(142 111 209 / 0.3);
+    --chart-bar-active: rgb(142 111 209 / 0.5);
     --radius-sm: 0;
     --radius-md: 0;
     --radius-lg: 0;
