@@ -1,10 +1,10 @@
-// /catalogo — 2.1 Catalog (FRONTEND_PLAN.md §8): browse every card and sealed product, filtered by name, kind and
-// set, 24 to a page. The filters are in the URL. Set names come with the entries (decision log Impl-2 #45); a set
+// /catalogo — 2.1 Catalog (FRONTEND_PLAN.md §8): browse every card and sealed product, filtered by name, kind, language
+// (decision log Impl-2 #53) and set, 24 to a page. A tile names the card "Name #number" and says its language. The filters are in the URL. Set names come with the entries (decision log Impl-2 #45); a set
 // facet whose name is not on this page is named from a one-entry read of that set.
 import { useQueries } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { cardAlt, KIND_LABEL } from '../../api/catalog';
+import { cardAlt, cardTitle, KIND_LABEL, LANGUAGE_LABEL, LANGUAGES } from '../../api/catalog';
 import { call } from '../../api/client';
 import { procedureKey, useProcedure } from '../../api/query';
 import { useUrlState } from '../../lib/url-state';
@@ -27,12 +27,15 @@ export default function CatalogPage() {
   const nameQuery = get('q');
   const kind = get('tipo');
   const setId = get('coleccion');
+  const asked = get('idioma');
+  const language = LANGUAGES.find((l) => l === asked);
   const [draft, setDraft] = useState(nameQuery);
 
   const filters = {
     ...(nameQuery ? { nameQuery } : {}),
     ...(kind === 'card' || kind === 'sealedProduct' ? { kind: kind as 'card' | 'sealedProduct' } : {}),
     ...(setId ? { setIds: [setId] } : {}),
+    ...(language ? { language } : {}),
   };
   const browse = useProcedure('catalog.browse', { filters, page, pageSize: PAGE_SIZE }, { placeholderData: (previous) => previous });
 
@@ -63,6 +66,8 @@ export default function CatalogPage() {
       <div className={styles.filterRow}>
         <FxSegment label="Tipo" value={kind || 'all'} onChange={(v) => set({ tipo: v === 'all' ? null : v })}
           options={[{ value: 'all', label: 'Todo' }, { value: 'card', label: 'Cartas' }, { value: 'sealedProduct', label: 'Sellados' }]} />
+        <FxSegment label="Idioma" value={language ?? 'all'} onChange={(v) => set({ idioma: v === 'all' ? null : v })}
+          options={[{ value: 'all', label: 'Todos' }, ...LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_LABEL[l] }))]} />
         <Select label="Colección" value={setId} onChange={(e) => set({ coleccion: e.target.value || null })}
           options={[{ value: '', label: 'Todas las colecciones' }, ...setFacet.map((v) => ({ value: v.value, label: `${known.get(v.value) || 'Colección'} (${v.count})` }))]} />
       </div>
@@ -71,7 +76,7 @@ export default function CatalogPage() {
           <>
             <Meta>{data.total === 1 ? '1 resultado' : `${data.total.toLocaleString('es-CO')} resultados`}{nameQuery ? ` para «${nameQuery}»` : ''}</Meta>
             {data.entries.length === 0 ? (
-              <EmptyState action={<Button onClick={() => { setDraft(''); set({ q: null, tipo: null, coleccion: null }); }}>Quitar filtros</Button>}>
+              <EmptyState action={<Button onClick={() => { setDraft(''); set({ q: null, tipo: null, coleccion: null, idioma: null }); }}>Quitar filtros</Button>}>
                 Ninguna carta coincide con estos filtros.
               </EmptyState>
             ) : (
@@ -79,8 +84,8 @@ export default function CatalogPage() {
                 {data.entries.map((e) => (
                   <li key={e.catalogEntryId} className={listing.tile}>
                     <CardArt src={e.imageUrl} alt={cardAlt(e)} size="sm" />
-                    <span className={listing.code}>{e.setCode ?? 'Colección'} · {e.number}{e.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</span>
-                    <Link to={`/c/${e.catalogEntryId}`} className={listing.tileLink}>{e.name}</Link>
+                    <span className={listing.code}>{e.setCode ?? 'Colección'}{e.language ? ` · ${LANGUAGE_LABEL[e.language]}` : ''}{e.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</span>
+                    <Link to={`/c/${e.catalogEntryId}`} className={listing.tileLink}>{cardTitle(e)}</Link>
                     <span className={styles.meta}>{e.setName}</span>
                   </li>
                 ))}

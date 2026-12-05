@@ -48,13 +48,16 @@ export function AsciiArt({ src, columns = 44, onUnavailable }: { src: string; co
 }
 
 /** A block-character line chart for CRT/VHS (THEMES.md §4, "Charts"); the caller keeps the table view beside it. */
-export function AsciiChart({ values, height = 8 }: { values: readonly number[]; height?: number }) {
-  if (values.length === 0) return null;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
+export function AsciiChart({ values, height = 8 }: { values: readonly (number | null)[]; height?: number }) {
+  // A null column is a time with no price yet, left blank.
+  const known = values.filter((v): v is number => v !== null);
+  if (known.length === 0) return null;
+  const min = Math.min(...known);
+  const max = Math.max(...known);
+  const span = max - min;
   const blocks = ' ▁▂▃▄▅▆▇█';
-  const levels = values.map((v) => ((v - min) / span) * height);
+  // A flat series sits at half height: at the floor every column would be blank and the chart would read as no data.
+  const levels = values.map((v) => (v === null ? 0 : span === 0 ? height / 2 : ((v - min) / span) * height));
   const lines: string[] = [];
   for (let row = height - 1; row >= 0; row--) {
     lines.push(levels.map((l) => {

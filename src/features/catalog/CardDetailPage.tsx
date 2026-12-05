@@ -1,24 +1,36 @@
-// /c/:catalogEntryId — 2.2 Card detail (FRONTEND_PLAN.md §8): the card, its reference price with provenance and
-// trend over 7, 30 or 90 days, the listings that sell it, and the wishlist toggle for a signed-in viewer.
+// /c/:catalogEntryId — 2.2 Card detail (FRONTEND_PLAN.md §8; decision log Impl-2 #56, #57): the card as "Name #number"
+// with its language and rarity; its reference price; each platform's latest price with the source, the day and the
+// whole conversion (EUR → USD at the ECB rate, USD → COP at the TRM); a price history of every platform over 30, 90
+// or 365 days; the listings that sell it; and the wishlist toggle for a signed-in viewer. A Japanese or Spanish card
+// shown with another printing's picture says so and links to the card on PriceCharting.
 import { useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'react-router';
-import { cardAlt, KIND_LABEL, setAndNumber } from '../../api/catalog';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import {
+  cardAlt, cardTitle, conversionSteps, isFullArt, KIND_LABEL, LANGUAGE_LABEL, priceChartingUrl, priceScope, quotedPrice,
+  sourceLabel, type CatalogEntry, type ObservedPrice,
+} from '../../api/catalog';
 import { call } from '../../api/client';
 import { procedureKey, useProcedure } from '../../api/query';
 import { useViewer } from '../../api/session';
-import { cop, dia, usd } from '../../lib/format';
+import { cop, dia } from '../../lib/format';
 import { useUrlState } from '../../lib/url-state';
 import { FxHeart, FxHolo, FxSegment } from '../../ui/fx/adapters';
 import { EmptyState, Facts, Price, SectionHeader, StateIndicator, Trend } from '../../ui/patterns/basics';
 import { Banner } from '../../ui/patterns/Banner';
 import { CardArt } from '../../ui/patterns/CardArt';
+import { DataTable } from '../../ui/patterns/DataTable';
 import { ListingList } from '../../ui/patterns/ListingRow';
+import { PriceHistoryChart, type PriceSeries } from '../../ui/patterns/PriceHistoryChart';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { useAnnouncer } from '../../ui/primitives/LiveRegion';
 import { PageHeading } from '../../ui/primitives/PageHeading';
+import { VisuallyHidden } from '../../ui/primitives/VisuallyHidden';
 import styles from '../../ui/patterns/page.module.css';
 
-const PERIODS = [{ value: '7', label: '7 días' }, { value: '30', label: '30 días' }, { value: '90', label: '90 días' }];
+// PriceCharting's windows (#57). The trend fact reads `catalog.provenance`, whose longest period is 90 days.
+const PERIODS = [{ value: '30', label: '30 días' }, { value: '90', label: '90 días' }, { value: '365', label: '1 año' }];
+const DAY = 86_400_000;
 
 function WishlistToggle({ catalogEntryId, name }: { catalogEntryId: string; name: string }) {
   const client = useQueryClient();
@@ -47,45 +59,122 @@ function WishlistToggle({ catalogEntryId, name }: { catalogEntryId: string; name
   return <FxHeart pressed={listed} onToggle={(n) => void toggle(n)} label={listed ? 'En tu lista de deseos' : 'Agregar a lista de deseos'} />;
 }
 
+/** The notice under a picture that belongs to another printing (#56): the English twin of a Japanese card, or the English image of a Spanish one. */
+function BorrowedImageNotice({ entry }: { entry: CatalogEntry }) {
+  const borrowed = entry.imageSource === 'twin' || entry.imageSource === 'english';
+  // A Japanese or Spanish card with no picture at all gets the same notice and link: no English printing shares its
+  // illustration, so there is nothing to borrow.
+  const missing = !entry.imageUrl && (entry.language === 'ja' || entry.language === 'es');
+  if (!borrowed && !missing) return null;
+  const language = entry.language === 'ja' ? 'japonés' : 'español';
+  return (
+    <Banner tone="notice">
+      {borrowed ? (
+        <p>
+          Aún no tenemos la imagen de esta carta en {language}. Mostramos la de su versión en inglés
+          {entry.imageSource === 'twin' ? ', que comparte la ilustración' : ''}; la impresión en {language} puede verse distinta.
+        </p>
+      ) : (
+        <p>Aún no tenemos la imagen de esta carta en {language}, y ninguna carta en inglés comparte su ilustración.</p>
+      )}
+      <p>
+        <a href={priceChartingUrl(entry)} target="_blank" rel="noopener noreferrer">Buscar la carta en PriceCharting<VisuallyHidden> (abre otra pestaña)</VisuallyHidden> ↗</a>
+        {entry.imageTwinEntryId && <> · <Link to={`/c/${entry.imageTwinEntryId}`}>Ver la versión en inglés</Link></>}
+      </p>
+    </Banner>
+  );
+}
+
+function platformName(o: ObservedPrice, entry: CatalogEntry) {
+  const scope = priceScope(o.source, entry.language);
+  return <>{sourceLabel(o.source)}{scope && <><br /><span className={styles.meta}>{scope}</span></>}</>;
+}
+
+function PlatformTable({ rows, entry }: { rows: readonly ObservedPrice[]; entry: CatalogEntry }) {
+  return (
+    <DataTable
+      caption={`Precio de ${cardTitle(entry)} en cada plataforma`}
+      rows={rows}
+      rowKey={(o) => o.source}
+      empty={<p>Ninguna plataforma tiene precio de esta carta todavía.</p>}
+      columns={[
+        { key: 'platform', header: 'Plataforma', cell: (o) => platformName(o, entry) },
+        { key: 'quoted', header: 'Precio publicado', cell: quotedPrice, numeric: true },
+        { key: 'cop', header: 'En pesos', cell: (o) => <strong>{cop(o.cop)}</strong>, numeric: true },
+        { key: 'how', header: 'Cómo se calcula', cell: (o) => <ol className={styles.steps}>{conversionSteps(o).map((s) => <li key={s}>{s}</li>)}</ol> },
+        { key: 'day', header: 'Fecha', cell: (o) => dia(o.observedAt) },
+      ]}
+    />
+  );
+}
+
+function PriceHistory({ catalogEntryId, days, title }: { catalogEntryId: string; days: 30 | 90 | 365; title: string }) {
+  const [now] = useState(() => Date.now());
+  const history = useProcedure('catalog.history', { catalogEntryId, days }, { placeholderData: (previous) => previous });
+  if (!history.data) return <p className={styles.meta}>{history.isError ? 'No pudimos cargar el historial de precios.' : 'Cargando el historial…'}</p>;
+  const bySource = new Map<string, PriceSeries['points'][number][]>();
+  for (const o of history.data.observations) bySource.set(o.source, [...(bySource.get(o.source) ?? []), { at: o.observedAt, cop: o.cop }]);
+  const series = [...bySource].map(([source, points]) => ({ label: sourceLabel(source), points }));
+  if (series.length === 0) return <EmptyState>Aún no hay precios de esta carta en este período.</EmptyState>;
+  return <PriceHistoryChart series={series} from={new Date(now - days * DAY).toISOString()} to={new Date(now).toISOString()} label={`Precio de ${title} en pesos`} />;
+}
+
 export default function CardDetailPage() {
   const { catalogEntryId = '' } = useParams();
   const { get, set } = useUrlState();
-  const period = (Number(get('periodo', '30')) as 7 | 30 | 90) || 30;
+  const asked = Number(get('periodo', '30'));
+  const days: 30 | 90 | 365 = asked === 90 || asked === 365 ? asked : 30;
   const viewer = useViewer();
   const detail = useProcedure('discovery.cardDetail', { catalogEntryId, area: null });
-  const provenance = useProcedure('catalog.provenance', { catalogEntryIds: [catalogEntryId], period }, { enabled: Boolean(detail.data) });
+  const provenance = useProcedure('catalog.provenance', { catalogEntryIds: [catalogEntryId], period: days === 30 ? 30 : 90 }, { enabled: Boolean(detail.data) });
 
   return (
     <QueryView query={detail} what="esta carta" notAvailable={{ message: 'No encontramos esta carta en el catálogo.', back: { to: '/catalogo', label: 'Volver al catálogo' } }}>
       {(d) => {
+        const entry = d.entry;
+        const title = cardTitle(entry);
         const p = provenance.data?.items[0] ?? d.provenance;
         const last = p.lastTransactionReference;
-        const art = <CardArt src={d.entry.imageUrl} alt={cardAlt(d.entry)} size="lg" />;
+        const platforms = p.latestBySource ?? (last ? [last] : []);
+        const art = <CardArt src={entry.imageUrl} alt={cardAlt(entry)} size="lg" />;
+        const lastScope = last ? priceScope(last.source, entry.language) : null;
         return (
           <article className={styles.detail}>
-            <div>{d.entry.imageUrl ? <FxHolo image={d.entry.imageUrl} alt={cardAlt(d.entry)} fallback={art} /> : art}</div>
             <div>
-              <PageHeading>{d.entry.name}</PageHeading>
-              <p className={styles.meta}>{setAndNumber(d.entry)} · {KIND_LABEL[d.entry.kind]}</p>
-              {viewer.data && <WishlistToggle catalogEntryId={catalogEntryId} name={d.entry.name} />}
+              {entry.imageUrl && isFullArt(entry.rarity) ? <FxHolo image={entry.imageUrl} alt={cardAlt(entry)} fallback={art} /> : art}
+              <BorrowedImageNotice entry={entry} />
+            </div>
+            <div>
+              <PageHeading>{title}</PageHeading>
+              <p className={styles.meta}>{entry.setName ?? 'Colección'}{entry.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</p>
+              <ul className={styles.tags} aria-label="Datos de la carta">
+                {entry.language && <li className={styles.tag} data-tone="accent">{LANGUAGE_LABEL[entry.language]}</li>}
+                {entry.rarity && entry.rarity.toLowerCase() !== 'none' && <li className={styles.tag}>{entry.rarity}</li>}
+              </ul>
+              {viewer.data && <WishlistToggle catalogEntryId={catalogEntryId} name={title} />}
 
               <SectionHeader title="Precio de referencia" />
               {last ? (
                 <>
                   <p><Price value={last.cop} size="lg" suffix={last.usdCents !== null} /></p>
-                  {last.usdCents !== null && last.fxRateDate && <p className={styles.meta}>{usd(last.usdCents / 100, `${last.fxRateDate}T12:00:00Z`)}</p>}
-                  <p className={styles.meta}>Fuente: {last.source} · {dia(last.observedAt)}</p>
-                  {p.freshness === 'stale' && <Banner tone="notice"><p>Precio del {dia(last.observedAt)}: el feed no se actualiza desde entonces.</p></Banner>}
+                  <p className={styles.meta}>{sourceLabel(last.source)}{lastScope ? ` (${lastScope})` : ''} · {dia(last.observedAt)}</p>
+                  {p.freshness === 'stale' && <Banner tone="notice"><p>Precio del {dia(last.observedAt)}: la fuente no se actualiza desde entonces.</p></Banner>}
                 </>
               ) : (
                 <p>Aún no hay precio de referencia.</p>
               )}
-              <FxSegment label="Período" value={String(period)} onChange={(v) => set({ periodo: v === '30' ? null : v }, { keepPage: true })} options={PERIODS} />
+
+              <SectionHeader title="Precio en cada plataforma" />
+              <PlatformTable rows={platforms} entry={entry} />
+
+              <SectionHeader title="Historial de precios" />
+              <FxSegment label="Período" value={String(days)} onChange={(v) => set({ periodo: v === '30' ? null : v }, { keepPage: true })} options={PERIODS} />
+              <PriceHistory catalogEntryId={catalogEntryId} days={days} title={title} />
               <Facts items={[
-                { label: `Tendencia ${period} días`, value: <Trend hundredths={p.trend.changePercentHundredths} /> },
+                { label: `Tendencia ${p.trend.period} días`, value: <Trend hundredths={p.trend.changePercentHundredths} /> },
                 { label: 'Precio al inicio', value: p.trend.referencePriceAtStart ? cop(p.trend.referencePriceAtStart.cop) : 'Sin precio al inicio del período' },
                 ...(d.listingPriceCop !== null ? [{ label: 'Publicación más barata', value: <Price value={d.listingPriceCop} size="sm" /> }] : []),
-                ...(d.entry.artist ? [{ label: 'Ilustración', value: d.entry.artist }] : []),
+                ...(entry.artist ? [{ label: 'Ilustración', value: entry.artist }] : []),
               ]} />
 
               <SectionHeader title="Publicaciones" />
@@ -94,7 +183,7 @@ export default function CardDetailPage() {
               ) : (
                 <>
                   <p><StateIndicator state="confirmed">{d.listings.length === 1 ? '1 publicación activa' : `${d.listings.length} publicaciones activas`}</StateIndicator></p>
-                  <ListingList rows={d.listings} label={`Publicaciones de ${d.entry.name}`} />
+                  <ListingList rows={d.listings} label={`Publicaciones de ${title}`} />
                 </>
               )}
               {d.excluded.unusableLocation > 0 && <p className={styles.meta}>{d.excluded.unusableLocation} publicaciones no aparecen porque no tienen una ubicación válida.</p>}

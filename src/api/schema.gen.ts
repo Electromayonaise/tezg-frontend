@@ -273,6 +273,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/trpc/catalog.history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CAT-3.history getCardPriceHistory (contracts.md §3) */
+        get: operations["catalog_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trpc/catalog.browse": {
         parameters: {
             query?: never;
@@ -1959,6 +1976,26 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/catalog-refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * CAT-1.refresh refreshCatalog (contracts.md §3)
+         * @description Scheduled entry point (ARCHITECTURE §4). Idempotent and single-flight under `job:<name>` (AD-SYS-4 rule 7); writes one JobRun row.
+         */
+        post: operations["job_catalog_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/expiry-materialize": {
         parameters: {
             query?: never;
@@ -2156,6 +2193,7 @@ export type components = {
             setId: string;
             setCode?: string;
             setName?: string;
+            setNameEs?: string | null;
             kind: components["schemas"]["CatalogKind"];
             name: string;
             number: string;
@@ -2164,6 +2202,11 @@ export type components = {
             style: string | null;
             artist: string | null;
             imageUrl: string | null;
+            language?: components["schemas"]["CatalogLanguage"];
+            rarity?: string | null;
+            /** @enum {string|null} */
+            imageSource?: "own" | "english" | "twin" | null;
+            imageTwinEntryId?: string | null;
         };
         CatalogFilters: {
             setIds?: string[];
@@ -2173,9 +2216,12 @@ export type components = {
             artist?: string;
             kind?: components["schemas"]["CatalogKind"];
             nameQuery?: string;
+            language?: components["schemas"]["CatalogLanguage"];
         };
         /** @enum {string} */
         CatalogKind: "card" | "sealedProduct";
+        /** @enum {string} */
+        CatalogLanguage: "en" | "es" | "ja";
         Citation: {
             rule: string;
             inputs: {
@@ -2437,6 +2483,10 @@ export type components = {
             excluded: {
                 unusableLocation: number;
             };
+        };
+        GetCardPriceHistoryResponse: {
+            catalogEntryId: string;
+            observations: components["schemas"]["ObservedPriceDTO"][];
         };
         GetComprobanteUrlResponse: {
             url: string | null;
@@ -2756,6 +2806,10 @@ export type components = {
             source: string;
             copDerivation: components["schemas"]["CopDerivation"];
             fxRateDate: string | null;
+            copPerUsdCentavos?: number | null;
+            eurCents?: number | null;
+            usdPerEurMicros?: number | null;
+            eurRateDate?: string | null;
         };
         /** @enum {string} */
         OfferRole: "proposer" | "seller";
@@ -2828,6 +2882,7 @@ export type components = {
             /** @enum {string|null} */
             freshness: "fresh" | "stale" | null;
             decision: components["schemas"]["ExplanationDTO"];
+            latestBySource?: components["schemas"]["ObservedPriceDTO"][];
         };
         ProfileReviewDTO: {
             reviewId: string;
@@ -4515,6 +4570,73 @@ export interface operations {
                     "application/json": {
                         result: {
                             data: components["schemas"]["GetPriceProvenanceResponse"];
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: RequestValidationFailed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "RequestValidationFailed";
+                            /** @constant */
+                            httpStatus?: 400;
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: CatalogEntryNotFound. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "CatalogEntryNotFound";
+                            /** @constant */
+                            httpStatus?: 404;
+                        };
+                    };
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    catalog_history: {
+        parameters: {
+            query: {
+                /** @description The procedure input, JSON-encoded (tRPC 11, non-batched). */
+                input: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    catalogEntryId: string;
+                    days: 30 | 90 | 365;
+                };
+            };
+        };
+        responses: {
+            /** @description Success: the tRPC result envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        result: {
+                            data: components["schemas"]["GetCardPriceHistoryResponse"];
                         };
                     };
                 };
@@ -12920,6 +13042,31 @@ export interface operations {
             };
         };
     };
+    job_catalog_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run finished, or was skipped because another run holds the lock. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or wrong JOBS_SECRET bearer; no JobRun row is written (S-9). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     job_expiry_materialize: {
         parameters: {
             query?: never;
@@ -13085,6 +13232,7 @@ export const PROCEDURES = {
   "catalog.feed.start": { kind: "mutation", access: "admin" },
   "catalog.fx.breaker": { kind: "query", access: "admin" },
   "catalog.fx.retry": { kind: "mutation", access: "admin" },
+  "catalog.history": { kind: "query", access: "public" },
   "catalog.provenance": { kind: "query", access: "public" },
   "collections.addEntry": { kind: "mutation", access: "authed" },
   "collections.addExternal": { kind: "mutation", access: "authed" },
@@ -13206,6 +13354,7 @@ export interface ProcedureTypes {
   "catalog.feed.start": { input: Body<operations["catalog_feed_start"]>; output: Data<operations["catalog_feed_start"]> };
   "catalog.fx.breaker": { input: Body<operations["catalog_fx_breaker"]>; output: Data<operations["catalog_fx_breaker"]> };
   "catalog.fx.retry": { input: Body<operations["catalog_fx_retry"]>; output: Data<operations["catalog_fx_retry"]> };
+  "catalog.history": { input: Body<operations["catalog_history"]>; output: Data<operations["catalog_history"]> };
   "catalog.provenance": { input: Body<operations["catalog_provenance"]>; output: Data<operations["catalog_provenance"]> };
   "collections.addEntry": { input: Body<operations["collections_addEntry"]>; output: Data<operations["collections_addEntry"]> };
   "collections.addExternal": { input: Body<operations["collections_addExternal"]>; output: Data<operations["collections_addExternal"]> };

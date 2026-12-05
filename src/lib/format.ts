@@ -41,6 +41,23 @@ export function usd(amount: number, trmDate: Instant): string {
   return `${amount < 0 ? MINUS : ''}US$${TWO_DECIMALS.format(Math.abs(amount))} · TRM al ${dia(trmDate)}`;
 }
 
+/** "€7,70": a euro amount as Cardmarket quotes it. */
+export function eur(amount: number): string {
+  return `${amount < 0 ? MINUS : ''}€${TWO_DECIMALS.format(Math.abs(amount))}`;
+}
+
+/** "US$8,09": a dollar amount without the TRM note that `usd` adds. */
+export function usdAmount(amount: number): string {
+  return `${amount < 0 ? MINUS : ''}US$${TWO_DECIMALS.format(Math.abs(amount))}`;
+}
+
+const FOUR_DECIMALS = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+
+/** A conversion rate: four decimals for USD per EUR, "1,0512"; two for COP per USD, "3.912,45". */
+export function rate(value: number, decimals: 2 | 4 = 4): string {
+  return (decimals === 4 ? FOUR_DECIMALS : TWO_DECIMALS).format(value);
+}
+
 /** "+12,50 %", "−3,20 %", "0,00 %". `value` is a percentage (12.5 means 12,5 %). */
 export function percent(value: number): string {
   const rounded = Math.round(value * 100) / 100;

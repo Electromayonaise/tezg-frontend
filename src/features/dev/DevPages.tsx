@@ -170,7 +170,7 @@ export function ModuleConsolePage() {
   );
 }
 
-const JOBS = { 'trm-fetch': ['tick', 'daily-morning'], 'expiry-materialize': ['tick', 'daily-morning', 'daily-night'], 'commission-reconcile': ['daily-night'], 'outbox-sweep': ['tick', 'daily-morning', 'daily-night'] } as const;
+const JOBS = { 'trm-fetch': ['tick', 'daily-morning'], 'expiry-materialize': ['tick', 'daily-morning', 'daily-night'], 'commission-reconcile': ['daily-night'], 'outbox-sweep': ['tick', 'daily-morning', 'daily-night'], 'catalog-refresh': ['tick', 'daily-morning'] } as const;
 
 export function JobsPage() {
   const [bearer, setBearer] = useState('');

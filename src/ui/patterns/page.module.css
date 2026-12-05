@@ -9,6 +9,13 @@
   .detail { display: grid; gap: var(--space-8); align-items: start; }
   @media (min-width: 860px) { .detail { grid-template-columns: minmax(16rem, 22rem) 1fr; } }
 
+  .detail > * { min-width: 0; }
+  /* The language and rarity of a card, beside its set: plain bordered tags, not buttons. */
+  .tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 var(--space-4); padding: 0; list-style: none; }
+  .tag { font: var(--type-data-label); text-transform: uppercase; padding: 2px var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); color: var(--ink-secondary); }
+  .tag[data-tone='accent'] { border-color: var(--accent); color: var(--accent); }
+  .steps { margin: 0; padding-left: 1.1rem; font: var(--type-meta); color: var(--ink-secondary); }
+
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-4) 0; }
 
   .card {

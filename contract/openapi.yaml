@@ -1873,6 +1873,95 @@ paths:
                 required:
                   - "catalogEntryIds"
                   - "period"
+  "/api/trpc/catalog.history":
+    get:
+      operationId: "catalog_history"
+      summary: "CAT-3.history getCardPriceHistory (contracts.md §3)"
+      tags:
+        - "catalog"
+      x-procedure-builder: "public"
+      x-actor-fields-from-session: []
+      responses:
+        "200":
+          description: "Success: the tRPC result envelope."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "result"
+                properties:
+                  result:
+                    type: "object"
+                    required:
+                      - "data"
+                    properties:
+                      data:
+                        "$ref": "#/components/schemas/GetCardPriceHistoryResponse"
+        "400":
+          description: "Refusal: RequestValidationFailed."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "error"
+                properties:
+                  error:
+                    allOf:
+                      - "$ref": "#/components/schemas/ErrorBody"
+                      - type: "object"
+                        properties:
+                          code:
+                            type: "string"
+                            enum:
+                              - "RequestValidationFailed"
+                          httpStatus:
+                            const: 400
+        "404":
+          description: "Refusal: CatalogEntryNotFound."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                required:
+                  - "error"
+                properties:
+                  error:
+                    allOf:
+                      - "$ref": "#/components/schemas/ErrorBody"
+                      - type: "object"
+                        properties:
+                          code:
+                            type: "string"
+                            enum:
+                              - "CatalogEntryNotFound"
+                          httpStatus:
+                            const: 404
+        "500":
+          "$ref": "#/components/responses/Unexpected"
+      parameters:
+        - name: "input"
+          in: "query"
+          required: true
+          description: "The procedure input, JSON-encoded (tRPC 11, non-batched)."
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                additionalProperties: false
+                properties:
+                  catalogEntryId:
+                    type: "string"
+                    pattern: "^[a-z][0-9a-z]{23}$"
+                  days:
+                    anyOf:
+                      - const: 30
+                      - const: 90
+                      - const: 365
+                required:
+                  - "catalogEntryId"
+                  - "days"
   "/api/trpc/catalog.browse":
     get:
       operationId: "catalog_browse"
@@ -13049,6 +13138,20 @@ paths:
           description: "The run finished, or was skipped because another run holds the lock."
         "401":
           description: "Missing or wrong JOBS_SECRET bearer; no JobRun row is written (S-9)."
+  "/api/jobs/catalog-refresh":
+    post:
+      operationId: "job_catalog_refresh"
+      summary: "CAT-1.refresh refreshCatalog (contracts.md §3)"
+      description: "Scheduled entry point (ARCHITECTURE §4). Idempotent and single-flight under `job:<name>` (AD-SYS-4 rule 7); writes one JobRun row."
+      tags:
+        - "jobs"
+      security:
+        - jobsSecret: []
+      responses:
+        "200":
+          description: "The run finished, or was skipped because another run holds the lock."
+        "401":
+          description: "Missing or wrong JOBS_SECRET bearer; no JobRun row is written (S-9)."
   "/api/jobs/expiry-materialize":
     post:
       operationId: "job_expiry_materialize"
@@ -13535,6 +13638,10 @@ components:
           type: "string"
         setName:
           type: "string"
+        setNameEs:
+          anyOf:
+            - type: "string"
+            - type: "null"
         kind:
           "$ref": "#/components/schemas/CatalogKind"
         name:
@@ -13560,6 +13667,26 @@ components:
         imageUrl:
           anyOf:
             - type: "string"
+            - type: "null"
+        language:
+          "$ref": "#/components/schemas/CatalogLanguage"
+        rarity:
+          anyOf:
+            - type: "string"
+            - type: "null"
+        imageSource:
+          type:
+            - "string"
+            - "null"
+          enum:
+            - "own"
+            - "english"
+            - "twin"
+            - null
+        imageTwinEntryId:
+          anyOf:
+            - type: "string"
+              pattern: "^[a-z][0-9a-z]{23}$"
             - type: "null"
       required:
         - "catalogEntryId"
@@ -13593,11 +13720,19 @@ components:
           "$ref": "#/components/schemas/CatalogKind"
         nameQuery:
           type: "string"
+        language:
+          "$ref": "#/components/schemas/CatalogLanguage"
     CatalogKind:
       type: "string"
       enum:
         - "card"
         - "sealedProduct"
+    CatalogLanguage:
+      type: "string"
+      enum:
+        - "en"
+        - "es"
+        - "ja"
     Citation:
       type: "object"
       additionalProperties: false
@@ -14480,6 +14615,20 @@ components:
         - "hasActiveListings"
         - "listings"
         - "excluded"
+    GetCardPriceHistoryResponse:
+      type: "object"
+      additionalProperties: false
+      properties:
+        catalogEntryId:
+          type: "string"
+          pattern: "^[a-z][0-9a-z]{23}$"
+        observations:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ObservedPriceDTO"
+      required:
+        - "catalogEntryId"
+        - "observations"
     GetComprobanteUrlResponse:
       type: "object"
       additionalProperties: false
@@ -15553,6 +15702,23 @@ components:
             - type: "string"
               format: "date"
             - type: "null"
+        copPerUsdCentavos:
+          anyOf:
+            - type: "number"
+            - type: "null"
+        eurCents:
+          anyOf:
+            - type: "number"
+            - type: "null"
+        usdPerEurMicros:
+          anyOf:
+            - type: "number"
+            - type: "null"
+        eurRateDate:
+          anyOf:
+            - type: "string"
+              format: "date"
+            - type: "null"
       required:
         - "usdCents"
         - "cop"
@@ -15805,6 +15971,10 @@ components:
             - null
         decision:
           "$ref": "#/components/schemas/ExplanationDTO"
+        latestBySource:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ObservedPriceDTO"
       required:
         - "catalogEntryId"
         - "lastTransactionReference"
