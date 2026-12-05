@@ -125,8 +125,10 @@
   :root[data-theme='crt'][data-effects='off'] .hero h1 { text-shadow: none; }
   .lead { margin: var(--space-8) 0 var(--space-8); font-size: clamp(1.0625rem, 1.3vw, 1.25rem); line-height: 1.55; max-width: 32rem; color: var(--ink-secondary); }
 
-  /* Five real cards fanned like a hand; they deal in once, follow the pointer a little and open up as the page scrolls. */
-  .fan { --w: clamp(7rem, 11vw, 13.5rem); grid-column: 7 / -1; grid-row: 1; position: relative; height: min(38rem, 72svh); }
+  /* Five real cards fanned like a hand; they deal in once, follow the pointer a little and open up as the page scrolls.
+     The cards stop growing at 11rem, where the content stops widening (88rem), so the open hand never reaches the
+     headline on wide screens. */
+  .fan { --w: clamp(7rem, 11vw, 11rem); grid-column: 7 / -1; grid-row: 1; position: relative; height: min(38rem, 72svh); }
   .glow {
     position: absolute; inset: 5% -20% 5% -10%;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--chroma-1) 40%, transparent), transparent);
@@ -158,9 +160,10 @@
   /* ------------------------------------------------------------------ the problem, played as you scroll */
   .statement {
     --p: 0;
-    --q: clamp(0, calc((var(--p) - 0.42) / 0.3), 1);
+    --q: clamp(0, calc((var(--p) - 0.06) / 0.46), 1);
     position: relative;
-    height: 290svh;
+    /* Short on purpose: about one screen of scroll plays the whole scene, and something moves from the first notch. */
+    height: 200svh;
   }
   .statementStage {
     position: sticky; top: 0;
@@ -180,7 +183,7 @@
     letter-spacing: -0.03em;
   }
   :root[data-theme='crt'] .statementLine { font-size: clamp(3rem, 6.6vw, 7rem); line-height: 0.88; letter-spacing: 0; text-transform: uppercase; }
-  .statementLine span { opacity: clamp(0.14, calc(var(--p) * 15 - var(--i)), 1); }
+  .statementLine span { opacity: clamp(0.14, calc(var(--p) * 32 - var(--i)), 1); }
   .problem { margin: 0 0 var(--space-4); max-width: 36rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink-secondary); }
   .answer {
     margin: 0; max-width: 36rem;
@@ -193,7 +196,7 @@
   /* One card and the four places a collector checks it today: a price sticker in dollars, a calculator, a chat and a
      spreadsheet. They drift in as the scene starts, fold into the card (--q), and TEZG's tag slides in
      beside it (--t). At --p: 1 only the card and the tag remain. Sized in cqi so the whole scene scales as one. */
-  .statement { --t: clamp(0, calc((var(--p) - 0.66) / 0.22), 1); }
+  .statement { --t: clamp(0, calc((var(--p) - 0.46) / 0.3), 1); }
   .merge {
     position: relative;
     justify-self: center;
@@ -219,7 +222,7 @@
   }
   .bit {
     /* Spread a little wider while the scene opens, drawing in as it plays, then folded into the card. */
-    --drift: clamp(0, calc(1 - var(--p) / 0.42 - var(--k) * 0.06), 1);
+    --drift: clamp(0, calc(1 - var(--p) / 0.12 - var(--k) * 0.06), 1);
     --go: calc((1 + var(--drift) * 0.18) * (1 - var(--q)));
     position: absolute; left: 50%; top: 50%;
     opacity: calc(1 - var(--q) * 1.4);
@@ -330,11 +333,12 @@
 
   /* ------------------------------------------------------------------ the four pillars */
   .pillars { padding: var(--space-16) var(--pad); }
-  .pillarGrid { display: grid; gap: var(--space-8); }
-  .pillar { display: grid; gap: var(--space-4); padding-block: var(--space-12); }
+  .pillarList { display: grid; gap: var(--space-16); margin-top: var(--space-8); }
+  .pillar { display: grid; gap: var(--space-6); align-items: center; }
+  .pillarCopy { display: grid; gap: var(--space-4); }
   .pillar h3 { margin: 0; font: var(--type-heading); font-size: clamp(2.25rem, 4.6vw, 4.5rem); line-height: 0.95; letter-spacing: var(--heading-tracking); }
   :root[data-theme='crt'] .pillar h3 { font-size: clamp(2.75rem, 5.6vw, 5.5rem); text-transform: uppercase; }
-  .pillar p { margin: 0; max-width: 30rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink-secondary); }
+  .pillarCopy p { margin: 0; max-width: 30rem; font-size: 1.125rem; line-height: 1.55; color: var(--ink-secondary); }
   .pillar .rowLink { justify-self: start; }
 
   /* The screen the scenes play on: tape black, above the VHS layer. */
@@ -349,26 +353,18 @@
     color: var(--ink-primary);
   }
   :root[data-theme='crt'] .tapeScreen { border-radius: 0; }
-  .pillarInline { display: grid; place-items: center; height: 22rem; padding: var(--space-6); margin-bottom: var(--space-4); }
-  .pillarStageWrap { display: none; }
-
+  /* Each scene sits beside its words and scrolls with them; on wide screens the side alternates. */
+  .pillarScreen { height: 22rem; }
+  /* The scene's box: the screen minus its padding, so the scenes' percentage sizes have something to resolve against. */
+  .pillarScene { position: absolute; inset: var(--space-6); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
   @media (min-width: 960px) {
-    .pillarGrid { grid-template-columns: 5fr 7fr; gap: var(--space-12); margin-top: var(--space-8); }
-    .pillar { min-height: 78svh; align-content: center; opacity: 0.28; transition: opacity 500ms var(--ease); }
-    .pillar[data-on] { opacity: 1; }
-    .pillarInline { display: none; }
-    .pillarStageWrap { display: block; }
-    .pillarStageWrap .pillarStage { position: sticky; top: calc(50svh - min(36rem, 70svh) / 2 + 2rem); height: min(36rem, 70svh); }
+    .pillarList { gap: calc(var(--space-16) + var(--space-8)); }
+    .pillar { grid-template-columns: 5fr 7fr; gap: var(--space-12); }
+    .pillar:nth-child(even) { grid-template-columns: 7fr 5fr; }
+    .pillar:nth-child(even) .pillarCopy { order: 2; }
+    .pillarScreen { height: min(32rem, 62svh); }
+    .pillarScene { inset: var(--space-12) var(--space-8) var(--space-8); }
   }
-  .scene {
-    position: absolute; inset: 0;
-    display: grid; place-items: center;
-    padding: var(--space-8);
-    opacity: 0;
-    transform: translateY(28px) scale(0.97);
-    transition: opacity 450ms var(--ease), transform 650ms var(--ease);
-  }
-  .scene[data-on] { opacity: 1; transform: none; }
   .channel { position: absolute; top: var(--space-4); right: var(--space-6); margin: 0; font: 400 1.75rem/1 var(--font-display); color: var(--accent); }
   :root[data-theme='classic'] .channel { font: var(--type-data-label); letter-spacing: 0.1em; }
 
@@ -524,7 +520,7 @@
     .hero { grid-template-columns: 1fr; align-content: start; row-gap: var(--space-8); min-height: 0; padding-top: calc(var(--space-16) + var(--space-2)); }
     .heroCopy, .fan { grid-column: 1; grid-row: auto; }
     .fan { --w: clamp(6.5rem, 26vw, 10rem); height: calc(var(--w) * 2.1); }
-    .statement { height: 240svh; }
+    .statement { height: 180svh; }
     /* The whole stage must fit under the two-row header while it is pinned, or the scene folds off screen. */
     .statementStage { gap: var(--space-6); padding: calc(var(--space-16) + var(--space-12)) var(--pad) var(--space-4); align-content: start; }
     .statementLine { margin-bottom: var(--space-4); }

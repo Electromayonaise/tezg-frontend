@@ -18,7 +18,7 @@ import { ExplainabilityBanner } from '../ui/patterns/ExplainabilityBanner';
 import { Osd } from '../ui/primitives/Osd';
 import { PageHeading } from '../ui/primitives/PageHeading';
 import { Wordmark } from '../ui/primitives/Wordmark';
-import { useActiveBlock, useCountOnce, useScrollScene } from './useScrollScene';
+import { useCountOnce, useScrollScene } from './useScrollScene';
 import styles from './landing.module.css';
 
 const PILLARS = [
@@ -172,32 +172,26 @@ function CountFigure({ value, animate }: { value: number; animate: boolean }) {
   return <span ref={ref} className={styles.figureNum}>{shown.toLocaleString('es-CO')}</span>;
 }
 
-/** The four pillars with their sticky screen. The block in the middle of the viewport changes as the page scrolls, so
- *  that state lives here and a change re-renders the pillars, not the whole landing. */
+/** The four pillars, one row each: the words on one side and their scene on the other, alternating, so each scene
+ *  scrolls with its own text. */
 function Pillars() {
-  const [blockRef, active] = useActiveBlock(PILLARS.length);
   return (
     <section className={styles.pillars} aria-labelledby="pilares">
       <h2 id="pilares" className={styles.sectionTitle}>Lo que puedes hacer</h2>
-      <div className={styles.pillarGrid}>
-        <div className={styles.pillarText}>
-          {PILLARS.map((p, i) => (
-            <article key={p.title} ref={blockRef(i)} data-block={i} className={styles.pillar} data-on={active === i || undefined}>
-              <div className={`${styles.pillarInline} ${styles.tapeScreen}`} aria-hidden="true"><PillarScene i={i} /></div>
+      <div className={styles.pillarList}>
+        {PILLARS.map((p, i) => (
+          <article key={p.title} className={styles.pillar}>
+            <div className={styles.pillarCopy}>
               <h3>{p.title}</h3>
               <p>{p.text}</p>
               <Link to={p.to} className={styles.rowLink}>{p.cta}</Link>
-            </article>
-          ))}
-        </div>
-        <div className={styles.pillarStageWrap}>
-          <div className={`${styles.pillarStage} ${styles.tapeScreen} vhs-exempt`} aria-hidden="true">
-            {PILLARS.map((p, i) => (
-              <div key={p.title} className={styles.scene} data-on={active === i || undefined}><PillarScene i={i} /></div>
-            ))}
-            <p className={styles.channel}>CH {String(active + 1).padStart(2, '0')}</p>
-          </div>
-        </div>
+            </div>
+            <div className={`${styles.pillarScreen} ${styles.tapeScreen} vhs-exempt`} aria-hidden="true">
+              <div className={styles.pillarScene}><PillarScene i={i} /></div>
+              <p className={styles.channel}>CH {String(i + 1).padStart(2, '0')}</p>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   );

@@ -75,39 +75,3 @@ export function useCountOnce<T extends HTMLElement>(value: number, animate: bool
   }, [value, animate]);
   return [ref, shown];
 }
-
-/** Which of a list of blocks sits across the middle of the viewport (for the pillars' sticky screen). Read from the
- *  scroll position on every frame rather than an IntersectionObserver, so a jump (a link, Home/End, a fling) can never
- *  leave the screen showing a block that is not the one in the middle. */
-export function useActiveBlock(count: number): [(i: number) => (el: HTMLElement | null) => void, number] {
-  const [active, setActive] = useState(0);
-  const els = useRef<(HTMLElement | null)[]>([]);
-  const current = useRef(0);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const mid = window.innerHeight / 2;
-      let best = 0;
-      let bestDistance = Infinity;
-      els.current.slice(0, count).forEach((el, i) => {
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const distance = r.top <= mid && r.bottom >= mid ? 0 : Math.min(Math.abs(r.top - mid), Math.abs(r.bottom - mid));
-        if (distance < bestDistance) { bestDistance = distance; best = i; }
-      });
-      // Only a change of block reaches React: the scroll runs every frame, a re-render should not.
-      if (best !== current.current) { current.current = best; setActive(best); }
-    };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [count]);
-  return [(i) => (el) => { els.current[i] = el; }, active];
-}
