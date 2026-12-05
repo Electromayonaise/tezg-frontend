@@ -14,7 +14,6 @@ export const themes = {
     fonts: { body: 'Martian Mono', display: 'VT323', code: 'Martian Mono' },
     background: { landing: 'CRTWarp', app: 'GradientASCII' },
     variants: {
-      CardArt: 'AsciiArt',
       ValuationChart: 'AsciiChart',
       Loader: 'TrackingBar',
       Frame: 'BoxFrame',
@@ -28,7 +27,7 @@ export type ThemeName = keyof typeof themes;
 export type Mode = 'light' | 'dark';
 export type Effects = 'full' | 'reduced' | 'off';
 
-// The brand manual: the marketplace is label white by day and tape black by night; CRT/VHS is the optional look.
-export const defaultTheme: ThemeName = 'classic';
+// CRT/VHS is the default look; Day and Night is the quiet alternative. Card art is never filtered in either.
+export const defaultTheme: ThemeName = 'crt';
 export const THEME_NAMES = Object.keys(themes) as ThemeName[];
 export const EFFECTS: readonly Effects[] = ['full', 'reduced', 'off'];

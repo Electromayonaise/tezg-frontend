@@ -9,7 +9,10 @@ export function LookSwitch() {
   const modeChoice = stored.mode ?? 'system';
   return (
     <details className={styles.lookSwitch}>
-      <summary>{t.look.label}</summary>
+      <summary>
+        <svg className={styles.lookIcon} viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor" /></svg>
+        <span className={styles.lookLabel}>{t.look.label}</span>
+      </summary>
       <div className={styles.lookPanel}>
         <fieldset>
           <legend>{t.look.theme}</legend>

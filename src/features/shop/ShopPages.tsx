@@ -22,29 +22,99 @@ import { Pager } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
 import styles from '../../ui/patterns/page.module.css';
+import shop from './shop.module.css';
 
 const MINUS = '−';
 
 // ------------------------------------------------------------------ 5.2 status (usted)
 
+type StepState = 'done' | 'current' | 'refused' | 'todo';
+const STEP_WORD: Record<StepState, string> = { done: 'Hecho', current: 'En curso', refused: 'No aprobada', todo: 'Pendiente' };
+
+function Track({ states }: { states: readonly [StepState, StepState, StepState] }) {
+  const steps = [
+    { title: 'Envía la solicitud', text: 'Los datos de la tienda, sus documentos y la cuenta donde le pagan.' },
+    { title: 'La revisamos', text: 'Una persona del equipo revisa los documentos. Mientras tanto ya puede publicar.' },
+    { title: 'Vende con la insignia', text: 'Sus publicaciones se pueden comprar y muestran la insignia de verificación.' },
+  ];
+  return (
+    <ol className={shop.track} aria-label="Pasos de la verificación">
+      {steps.map((st, i) => (
+        <li key={st.title} className={shop.step} data-state={states[i]}>
+          <span className={shop.stepState}>{STEP_WORD[states[i]!]}</span>
+          <h3>{st.title}</h3>
+          <p>{st.text}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The verified-shop stamp, decorative: the heading next to it says the same in words. */
+function Stamp({ word, dim = false }: { word: string; dim?: boolean }) {
+  return (
+    <div className={shop.stamp} data-dim={dim ? '' : undefined} aria-hidden="true">
+      <span className={shop.stampMark}>✓</span>
+      <span className={shop.stampWord}>{word}</span>
+    </div>
+  );
+}
+
 export function ApplicationStatusPage() {
   const status = useProcedure('verification.myStatus', {});
   const [now] = useState(() => Date.now());
   return (
-    <section className={styles.narrow}>
+    <section className={shop.status}>
       <PageHeading>Estado de su solicitud</PageHeading>
       <QueryView query={status} what="el estado de su solicitud">
         {(s) => s.status === 'none' ? (
-          <Banner tone="notice" action={<Link className="button-link primary" to="/tienda/solicitud">Solicitar verificación</Link>}><p>Aún no ha enviado una solicitud para vender como tienda.</p></Banner>
+          <>
+            <div className={shop.statusHero}>
+              <div>
+                <h2>Aún no ha solicitado la verificación</h2>
+                <p>Verifique su tienda para que sus publicaciones muestren la insignia y los compradores le paguen dentro de TEZG. Toma unos minutos y puede publicar desde que la envíe.</p>
+                <Link className="button-link primary" to="/tienda/solicitud">Solicitar verificación</Link>
+              </div>
+              <Stamp dim word="Sin verificar" />
+            </div>
+            <Track states={['current', 'todo', 'todo']} />
+          </>
         ) : s.status === 'Pending' ? (
-          <Banner tone="notice" title="Estamos revisando su tienda"><p>Ya puede publicar. Sus publicaciones se verán sin la insignia de verificación y aún no se podrán comprar. Los compradores pueden escribirle dentro de TEZG con un aviso de «tienda aún no verificada».</p></Banner>
+          <>
+            <div className={shop.statusHero}>
+              <div>
+                <h2>Estamos revisando su tienda</h2>
+                <p>Ya puede publicar. Sus publicaciones se verán sin la insignia de verificación y aún no se podrán comprar. Los compradores pueden escribirle dentro de TEZG con un aviso de «tienda aún no verificada».</p>
+                <Link className="button-link primary" to="/vender/nueva">Publicar una carta</Link>
+              </div>
+              <Stamp dim word="En revisión" />
+            </div>
+            <Track states={['done', 'current', 'todo']} />
+          </>
         ) : s.status === 'Approved' ? (
-          <Banner tone="done" title="Su tienda está verificada" action={<Link className="button-link primary" to="/tienda/saldo">Recargar saldo</Link>}><p>Sus publicaciones ya muestran la insignia de verificación. Recargue su saldo de comisión para empezar a vender.</p></Banner>
+          <>
+            <div className={shop.statusHero}>
+              <div>
+                <h2>Su tienda está verificada</h2>
+                <p>Sus publicaciones ya muestran la insignia de verificación. Recargue su saldo de comisión para empezar a vender.</p>
+                <Link className="button-link primary" to="/tienda/saldo">Recargar saldo</Link>
+              </div>
+              <Stamp word="Verificada" />
+            </div>
+            <Track states={['done', 'done', 'done']} />
+          </>
         ) : (
-          <Banner tone="refusal" title="No pudimos verificar su tienda" action={!s.barred && (!s.reapplyNotBefore || Date.parse(s.reapplyNotBefore) <= now) ? <Link className="button-link primary" to="/tienda/solicitud">Volver a solicitar</Link> : undefined}>
-            <ExplainabilityBanner decision={s.decision} />
-            <p>{s.barred ? 'Esta decisión es definitiva para esta cuenta.' : s.reapplyNotBefore ? `Puede volver a solicitar desde el ${fecha(s.reapplyNotBefore)}.` : 'Puede volver a solicitar ahora.'}</p>
-          </Banner>
+          <>
+            <div className={shop.statusHero}>
+              <div>
+                <h2>No pudimos verificar su tienda</h2>
+                <ExplainabilityBanner decision={s.decision} />
+                <p>{s.barred ? 'Esta decisión es definitiva para esta cuenta.' : s.reapplyNotBefore ? `Puede volver a solicitar desde el ${fecha(s.reapplyNotBefore)}.` : 'Puede volver a solicitar ahora.'}</p>
+                {!s.barred && (!s.reapplyNotBefore || Date.parse(s.reapplyNotBefore) <= now) && <Link className="button-link primary" to="/tienda/solicitud">Volver a solicitar</Link>}
+              </div>
+            </div>
+            <Track states={['done', 'refused', 'todo']} />
+          </>
         )}
       </QueryView>
     </section>

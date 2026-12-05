@@ -1,24 +1,218 @@
+/* The binder (BinderPage): a rail of spines, and the binder itself open on one or two pages of sleeves. The binder
+   is a physical object, so it keeps soft corners and depth in every look; the cards inside keep their own corners. */
 @layer components {
-  .pockets { list-style: none; margin: var(--space-4) 0; padding: var(--space-4); display: grid; gap: var(--space-3); background: var(--surface-sunken); border-radius: var(--radius-lg); }
+  .layout { display: grid; gap: var(--space-8); align-items: start; }
+  @media (min-width: 1024px) { .layout { grid-template-columns: 15rem minmax(0, 1fr); } }
+  .layout[data-dragging] { cursor: grabbing; user-select: none; }
 
-  .pocket {
-    display: grid;
-    gap: var(--space-1);
-    justify-items: center;
-    align-content: start;
-    padding: var(--space-2);
+  /* ---------------------------------------------------------------- rail */
+  .rail { display: grid; gap: var(--space-3); min-width: 0; }
+  @media (min-width: 1024px) { .rail { position: sticky; top: 5rem; } }
+  .railTitle { margin: 0; font: var(--type-data-label); color: var(--ink-secondary); }
+  .rail ul { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); overflow-x: auto; }
+  @media (min-width: 1024px) {
+    .rail ul { flex-direction: column; overflow: visible; }
+  }
+
+  .spine {
+    --spine: var(--accent);
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+    min-height: 3.25rem; min-width: 0;
+    padding: var(--space-2) var(--space-3) var(--space-2) calc(var(--space-3) + 10px);
+    color: var(--ink-primary); text-decoration: none;
     background: var(--surface-raised);
     border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-sm);
-    text-align: center;
+    border-radius: 6px;
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  }
+  .spine::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+    background: var(--spine); border-radius: 6px 0 0 6px;
+  }
+  .spine:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+  .spine[aria-current='page'] { background: var(--accent-soft); border-color: var(--spine); }
+  @media (max-width: 1023px) { .spine { min-width: 11rem; } }
+  .spineName { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .spineCount { font: var(--type-data-label); color: var(--ink-secondary); white-space: nowrap; }
+  .layout[data-dragging] .spine[data-binder-drop] { border-style: dashed; border-color: var(--spine); }
+  .spine[data-over] { transform: translateX(6px) scale(1.03); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--spine); }
+  .railAll { font: var(--type-meta); }
+
+  /* ---------------------------------------------------------------- head */
+  .main { min-width: 0; display: grid; gap: var(--space-4); }
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+  .head h1 { margin: 0; }
+  .sub { margin: var(--space-1) 0 0; font: var(--type-meta); color: var(--ink-secondary); }
+  .headActions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+  .toolbar {
+    display: grid; gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+  }
+  .toolbar > * { margin-bottom: 0; }
+
+  .completion p { margin: 0 0 var(--space-2); font: var(--type-meta); }
+  .bar { height: 6px; background: var(--surface-sunken); border-radius: 3px; overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--contrast); border-radius: inherit; }
+
+  .hint { margin: 0; font: var(--type-meta); color: var(--ink-secondary); max-width: 70ch; }
+
+  /* ---------------------------------------------------------------- the binder */
+  .binder {
+    --spine: var(--accent);
+    --cover: color-mix(in srgb, var(--surface-base) 82%, var(--spine) 18%);
+    position: relative;
+    display: grid;
+    gap: var(--space-4);
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 30%),
+      var(--cover);
+    border: 1px solid color-mix(in srgb, var(--spine) 40%, transparent);
+    border-radius: 14px;
+    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  .binder[data-spread='2'] { grid-template-columns: 1fr 1fr; gap: 2.75rem; }
+  /* The rings down the middle of an open binder. */
+  .binder[data-spread='2']::before {
+    content: ''; position: absolute; top: 6%; bottom: 6%; left: 50%; width: 1.4rem; transform: translateX(-50%);
+    background:
+      radial-gradient(circle at 50% 50%, transparent 0.32rem, color-mix(in srgb, var(--ink-primary) 55%, transparent) 0.36rem, color-mix(in srgb, var(--ink-primary) 55%, transparent) 0.5rem, transparent 0.54rem) center 12% / 1.4rem 1.4rem no-repeat,
+      radial-gradient(circle at 50% 50%, transparent 0.32rem, color-mix(in srgb, var(--ink-primary) 55%, transparent) 0.36rem, color-mix(in srgb, var(--ink-primary) 55%, transparent) 0.5rem, transparent 0.54rem) center 50% / 1.4rem 1.4rem no-repeat,
+      radial-gradient(circle at 50% 50%, transparent 0.32rem, color-mix(in srgb, var(--ink-primary) 55%, transparent) 0.36rem, color-mix(in srgb, var(--ink-primary) 55%, transparent) 0.5rem, transparent 0.54rem) center 88% / 1.4rem 1.4rem no-repeat,
+      linear-gradient(90deg, transparent, rgb(0 0 0 / 0.35) 50%, transparent);
+    pointer-events: none;
+  }
+
+  .pageWrap { min-width: 0; }
+  .page {
+    list-style: none; margin: 0;
+    padding: clamp(0.5rem, 1.4vw, 1rem);
+    display: grid; gap: clamp(0.4rem, 1vw, 0.75rem);
+    background: color-mix(in srgb, var(--surface-sunken) 88%, transparent);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.04), inset 0 12px 24px -16px rgb(0 0 0 / 0.5);
+  }
+
+  .pocket, .sleeve {
+    position: relative;
+    aspect-ratio: 63 / 88;
+    border-radius: 4.8% / 3.4%;
     min-width: 0;
   }
 
-  .pocket[data-selected] { outline: 3px solid var(--contrast); outline-offset: 1px; }
-  :root[data-theme='crt'] .pocket { border-color: var(--border-strong); }
-  .title { font-weight: 600; font-size: 0.875rem; overflow-wrap: anywhere; }
+  .sleeve {
+    display: grid; place-items: center;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--ink-primary) 7%, transparent), color-mix(in srgb, var(--ink-primary) 2%, transparent) 45%, color-mix(in srgb, var(--ink-primary) 5%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-primary) 12%, transparent);
+  }
+
+  .addPocket {
+    display: grid; place-items: center; align-content: center; gap: var(--space-1);
+    width: 100%; height: 100%;
+    color: var(--ink-secondary); text-decoration: none; font: var(--type-meta);
+    border: 1px dashed var(--border-strong); border-radius: inherit;
+  }
+  .addPocket span { font-size: 2rem; line-height: 1; }
+  .addPocket:hover { color: var(--ink-primary); border-color: var(--accent); }
+
+  .pocket {
+    cursor: grab;
+    touch-action: pan-y;
+    outline: none;
+    transition: box-shadow 160ms ease, opacity 160ms ease, transform 160ms ease;
+  }
+  .pocket img, .ghost img {
+    display: block; width: 100%; height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+  .pocket:hover img { box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.6); }
+  .pocket:focus-visible { box-shadow: 0 0 0 3px var(--focus-ring); }
+  .pocket[data-lifted] { transform: translateY(-6px) scale(1.04); box-shadow: 0 0 0 3px var(--contrast), 0 18px 30px -12px rgb(0 0 0 / 0.7); z-index: 52; }
+  .pocket[data-ghosted] { opacity: 0.2; box-shadow: inset 0 0 0 2px var(--contrast); }
+  .pocket[data-ghosted] img { box-shadow: none; }
+
+  .noArt {
+    display: grid; place-items: center; width: 100%; height: 100%; padding: var(--space-2);
+    text-align: center; font: var(--type-meta); color: var(--ink-secondary);
+    border: 1px dashed var(--border-strong); border-radius: inherit;
+  }
+
+  .qty {
+    position: absolute; top: 6%; right: 6%;
+    padding: 0 0.4rem;
+    font: 700 0.75rem/1.5 var(--font-code);
+    color: #0D0714; background: var(--contrast);
+    border-radius: 999px;
+  }
+
+  .ghost {
+    position: fixed; left: 0; top: 0;
+    z-index: 90;
+    pointer-events: none;
+    border-radius: 4.8% / 3.4%;
+    filter: drop-shadow(0 24px 28px rgb(0 0 0 / 0.55));
+    transition: scale 160ms ease, rotate 160ms ease;
+    rotate: 3deg;
+    scale: 1.06;
+  }
+  .ghost[data-over] { rotate: -8deg; scale: 0.55; }
+  :root[data-theme='crt'] .ghost { z-index: 90; }
+
+  .flip {
+    position: absolute; top: 0; bottom: 0; width: 3rem; z-index: 2;
+    display: grid; place-items: center;
+    color: var(--ink-on-accent); font-size: 1.25rem;
+    background: color-mix(in srgb, var(--accent) 70%, transparent);
+    border-radius: 14px;
+  }
+  .flip[data-side='prev'] { left: -1.5rem; }
+  .flip[data-side='next'] { right: -1.5rem; }
+
+  .pager { display: flex; align-items: center; justify-content: center; gap: var(--space-4); font: var(--type-meta); }
+
+  /* ---------------------------------------------------------------- the opened card */
+  .panel {
+    position: fixed; z-index: 65;
+    right: var(--space-4); bottom: var(--space-4);
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 7rem); overflow: auto;
+    display: grid; gap: var(--space-3);
+    padding: var(--space-6);
+    background: var(--surface-overlay);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7);
+    animation: panel-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(12px); } }
+  :root[data-effects='off'] .panel { animation: none; }
+  .panel h2 { margin: 0; font: var(--type-heading); font-size: 1.5rem; }
+  .panel h2:focus { outline: none; }
+  .panelClose {
+    position: absolute; top: var(--space-2); right: var(--space-2);
+    width: var(--target-min); height: var(--target-min);
+    border: 0; background: none; color: var(--ink-secondary); font-size: 1.5rem; cursor: pointer; border-radius: 6px;
+  }
+  .panelClose:hover { background: var(--accent-soft); color: var(--ink-primary); }
+  .panelArt { width: 9rem; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4.8% / 3.4%; box-shadow: 0 12px 24px -10px rgb(0 0 0 / 0.6); }
+  .panelFacts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .panelFacts dt { font: var(--type-data-label); color: var(--ink-secondary); }
+  .panelFacts dd { margin: 0; }
+  .panelLinks, .panelButtons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .panelMove { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border-hairline); }
+  .panelMove > div:first-child { margin-bottom: 0; }
 
   @media (max-width: 560px) {
-    .pockets { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .page { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   }
 }

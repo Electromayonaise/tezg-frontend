@@ -1,6 +1,6 @@
 // The frame of every page: skip link, header (brand, navigation, look switch, session), main, footer.
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSignOut, useViewer, type Viewer } from '../../api/session';
 import { t } from '../../i18n/es-CO';
 import { Banner } from '../../ui/patterns/Banner';
@@ -33,6 +33,8 @@ export function Shell() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const online = useOnline();
+  // The landing runs edge to edge; every other page sits in the content column.
+  const bleed = useLocation().pathname === '/';
   const signedIn = Boolean(viewer.data);
 
   return (
@@ -77,7 +79,7 @@ export function Shell() {
           <Banner tone="notice">{t.state.offline}</Banner>
         </div>
       )}
-      <main id="contenido" className={styles.main}>
+      <main id="contenido" className={styles.main} data-bleed={bleed || undefined}>
         <Outlet />
       </main>
       <VhsOverlay />

@@ -98,3 +98,11 @@
     .vhs-grain { animation: none !important; }
   }
 }
+
+/* Card art is never under the VHS layer: in CRT/VHS it is lifted above the overlay (z 50) but stays below the sticky
+   header (z 60). An element with a transform makes its own stacking context, so a moving card wrapper takes the
+   class itself. */
+@layer components {
+  /* Zero specificity, so a component that positions itself (the dragged card is fixed) keeps its own position. */
+  :where(:root[data-theme='crt'] .vhs-exempt) { position: relative; z-index: 51; }
+}

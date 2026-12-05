@@ -69,7 +69,7 @@ export default function NearbyPage() {
 
   return (
     <section>
-      <div className={styles.hero} style={{ padding: 'var(--space-8) var(--space-6)' }}>
+      <div className={`${styles.hero} ${styles.heroBand}`}>
         <Background name={search.isFetching ? 'GridScan' : 'Topography'} />
         <PageHeading>Cerca de ti</PageHeading>
         <p>Publicaciones ordenadas por distancia {get('lat') ? 'desde tu ubicación' : `desde ${CITIES[city].label}`}.</p>

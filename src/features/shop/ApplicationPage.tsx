@@ -14,7 +14,7 @@ import { Button } from '../../ui/primitives/Button';
 import { Checkbox, Select } from '../../ui/primitives/controls';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
-import styles from '../../ui/patterns/page.module.css';
+import shop from './shop.module.css';
 
 /** The DIAN check digit of a NIT body (ADD-§2.5), so the form can say what the full number should end in. */
 export function nitCheckDigit(body: string): number {
@@ -55,37 +55,79 @@ export default function ApplicationPage() {
   };
 
   return (
-    <section className={styles.narrow}>
-      <PageHeading>Solicitar verificación de su tienda</PageHeading>
-      <p>Con su tienda verificada, sus publicaciones muestran la insignia y los compradores pueden pagarle dentro de TEZG. Puede publicar desde que envíe la solicitud.</p>
-      <p><Link to="/tienda/estado">Ver el estado de su solicitud</Link></p>
-      <ErrorSummary title={submit.issues.length ? t.form.summaryUsted(submit.issues.length) : undefined} items={submit.issues.map((i) => ({ fieldId: `app-${i.field.split('.')[0]}`, message: i.issue }))} />
-      <form className={styles.card} onSubmit={onSubmit} aria-label="Solicitud de verificación">
-        <TextField id="app-businessName" label="Nombre de la tienda" hint="Entre 2 y 80 caracteres" value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
-        <Select label="Documento" value={idType} onChange={(e) => setIdType(e.target.value as typeof idType)} options={[{ value: 'NIT', label: 'NIT de la empresa' }, { value: 'CC', label: 'Cédula del dueño' }]} />
-        <TextField id="app-legalIdentity" label={idType === 'NIT' ? 'NIT con dígito de verificación' : 'Número de cédula'} hint={nitHint ?? (idType === 'NIT' ? 'Solo números, sin puntos ni guion' : 'Entre 6 y 10 dígitos')} inputMode="numeric" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
-        <fieldset id="app-documentUploadKeys" style={{ border: 0, padding: 0 }}>
-          <legend>Documentos (entre 1 y 3)</legend>
-          <p className="meta">Cámara de Comercio o RUT, y cédula del representante. PDF, JPG o PNG, máximo 5 MB cada uno.</p>
-          {docs.map((key, i) => <p key={key}>Documento {i + 1} subido · <button type="button" className="button-link" onClick={() => setDocs((d) => d.filter((k) => k !== key))}>Quitar</button></p>)}
-          {docs.length < 3 && (
-            <UploadDropzone key={docs.length} label={`Subir documento ${docs.length + 1}`} getTicket={() => call('verification.createDocumentUpload', {})} onUploaded={(key) => setDocs((d) => [...d, key])} />
-          )}
-        </fieldset>
-        <TextField id="app-externalPresenceUrl" label="Enlace público de la tienda" hint="Instagram, Facebook o su página; debe empezar por https://" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <TextField id="app-city" label="Ciudad" value={city} onChange={(e) => setCity(e.target.value)} />
-        <h2>Datos para que le paguen</h2>
-        <TextField id="app-paymentInstructions" label="Banco" value={bank} onChange={(e) => setBank(e.target.value)} />
-        <Select label="Tipo de cuenta" value={accountType} onChange={(e) => setAccountType(e.target.value as typeof accountType)} options={[{ value: 'savings', label: 'Ahorros' }, { value: 'checking', label: 'Corriente' }]} />
-        <TextField label="Número de cuenta" hint="Entre 6 y 20 dígitos" inputMode="numeric" value={account} onChange={(e) => setAccount(e.target.value)} />
-        <TextField label="Titular de la cuenta" value={holder} onChange={(e) => setHolder(e.target.value)} />
-        <Checkbox id="app-consent" label="Acepto el aviso de privacidad y autorizo a TEZG a revisar estos documentos para verificar la tienda (Ley 1581 de 2012)."
-          checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        {submit.refusal && <ExplainabilityBanner focusOnMount decision={submit.refusal} />}
-        {submit.failure && <Banner focusOnMount tone="refusal"><p>{submit.failure}</p></Banner>}
-        {!consent && <p className={styles.meta}>Debe aceptar el aviso de privacidad para enviar la solicitud.</p>}
-        <Button type="submit" variant="primary" pending={submit.pending} pendingLabel="Enviando…">Enviar solicitud</Button>
-      </form>
+    <section className={shop.page}>
+      <header className={shop.intro}>
+        <PageHeading>Solicitar verificación de su tienda</PageHeading>
+        <p className={shop.lede}>Con su tienda verificada, sus publicaciones muestran la insignia y los compradores pueden pagarle dentro de TEZG. Puede publicar desde que envíe la solicitud.</p>
+      </header>
+      <div className={shop.layout}>
+        <aside className={shop.aside} aria-label="Qué gana con la verificación">
+          <div className={shop.perks}>
+            <h2>Qué gana su tienda</h2>
+            <ul>
+              <li><span className={shop.tick} aria-hidden="true">✓</span><div><strong>La insignia de tienda verificada</strong><span>Aparece en cada publicación y en su perfil.</span></div></li>
+              <li><span className={shop.tick} aria-hidden="true">✓</span><div><strong>Ventas pagadas dentro de TEZG</strong><span>Los compradores le transfieren a la cuenta que registre aquí.</span></div></li>
+              <li><span className={shop.tick} aria-hidden="true">✓</span><div><strong>Publicar desde hoy</strong><span>Mientras revisamos, sus publicaciones ya se ven.</span></div></li>
+            </ul>
+          </div>
+          <p className={shop.asideNote}>Revisamos cada solicitud a mano y le avisamos el resultado. <Link to="/tienda/estado">Ver el estado de su solicitud</Link></p>
+        </aside>
+        <div>
+          <ErrorSummary title={submit.issues.length ? t.form.summaryUsted(submit.issues.length) : undefined} items={submit.issues.map((i) => ({ fieldId: `app-${i.field.split('.')[0]}`, message: i.issue }))} />
+          <form className={shop.form} onSubmit={onSubmit} aria-label="Solicitud de verificación">
+            <fieldset className={shop.section}>
+              <legend>Su tienda</legend>
+              <p className={shop.sectionHint}>Como aparece en sus documentos y en sus redes.</p>
+              <TextField id="app-businessName" label="Nombre de la tienda" hint="Entre 2 y 80 caracteres" value={businessName} onChange={(e) => setBusinessName(e.target.value)} />
+              <div className={shop.pair}>
+                <Select label="Documento" value={idType} onChange={(e) => setIdType(e.target.value as typeof idType)} options={[{ value: 'NIT', label: 'NIT de la empresa' }, { value: 'CC', label: 'Cédula del dueño' }]} />
+                <TextField id="app-legalIdentity" label={idType === 'NIT' ? 'NIT con dígito de verificación' : 'Número de cédula'} hint={nitHint ?? (idType === 'NIT' ? 'Solo números, sin puntos ni guion' : 'Entre 6 y 10 dígitos')} inputMode="numeric" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
+              </div>
+              <div className={shop.pair}>
+                <TextField id="app-externalPresenceUrl" label="Enlace público de la tienda" hint="Instagram, Facebook o su página; empieza por https://" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+                <TextField id="app-city" label="Ciudad" hint="Donde despacha sus pedidos" value={city} onChange={(e) => setCity(e.target.value)} />
+              </div>
+            </fieldset>
+
+            <fieldset id="app-documentUploadKeys" className={shop.section}>
+              <legend>Documentos (entre 1 y 3)</legend>
+              <p className={shop.sectionHint}>Cámara de Comercio o RUT, y cédula del representante. PDF, JPG o PNG, máximo 5 MB cada uno.</p>
+              {docs.length > 0 && (
+                <ul className={shop.docs}>
+                  {docs.map((key, i) => <li key={key} className={shop.doc}><span>Documento {i + 1} subido</span><button type="button" className="button-link" onClick={() => setDocs((d) => d.filter((k) => k !== key))}>Quitar</button></li>)}
+                </ul>
+              )}
+              {docs.length < 3 && (
+                <UploadDropzone key={docs.length} label={`Subir documento ${docs.length + 1}`} getTicket={() => call('verification.createDocumentUpload', {})} onUploaded={(key) => setDocs((d) => [...d, key])} />
+              )}
+            </fieldset>
+
+            <fieldset className={shop.section}>
+              <legend>Datos para que le paguen</legend>
+              <p className={shop.sectionHint}>Los compradores verán estos datos para transferirle. Puede cambiarlos después en Datos de pago.</p>
+              <div className={shop.pair}>
+                <TextField id="app-paymentInstructions" label="Banco" value={bank} onChange={(e) => setBank(e.target.value)} />
+                <Select label="Tipo de cuenta" value={accountType} onChange={(e) => setAccountType(e.target.value as typeof accountType)} options={[{ value: 'savings', label: 'Ahorros' }, { value: 'checking', label: 'Corriente' }]} />
+              </div>
+              <div className={shop.pair}>
+                <TextField label="Número de cuenta" hint="Entre 6 y 20 dígitos" inputMode="numeric" value={account} onChange={(e) => setAccount(e.target.value)} />
+                <TextField label="Titular de la cuenta" hint="Como aparece en el banco" value={holder} onChange={(e) => setHolder(e.target.value)} />
+              </div>
+            </fieldset>
+
+            <div className={shop.submit}>
+              <Checkbox id="app-consent" label="Acepto el aviso de privacidad y autorizo a TEZG a revisar estos documentos para verificar la tienda (Ley 1581 de 2012)."
+                checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              {submit.refusal && <ExplainabilityBanner focusOnMount decision={submit.refusal} />}
+              {submit.failure && <Banner focusOnMount tone="refusal"><p>{submit.failure}</p></Banner>}
+              <div className={shop.submitRow}>
+                <p>{consent ? 'Puede publicar en cuanto la envíe.' : 'Debe aceptar el aviso de privacidad para enviar la solicitud.'}</p>
+                <Button type="submit" variant="primary" pending={submit.pending} pendingLabel="Enviando…">Enviar solicitud</Button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
     </section>
   );
 }
