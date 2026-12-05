@@ -1,7 +1,7 @@
 // The card page's wording of a card and of its prices (decision log Impl-2 #56, #57): "Name #number", the holo only on
 // full art, what each platform's price covers for a Spanish card, and the whole EUR → USD → COP conversion.
 import { describe, expect, it } from 'vitest';
-import { cardTitle, conversionSteps, isFullArt, priceChartingUrl, priceScope, quotedPrice, type ObservedPrice } from './catalog';
+import { cardAlt, cardTitle, conversionSteps, englishNameOf, isFullArt, priceChartingUrl, priceScope, quotedPrice, type ObservedPrice } from './catalog';
 
 // Intl writes a no-break space between a currency and its amount; the expectations below use a plain one.
 const plain = (s: string) => s.replace(/\u00A0/g, ' ');
@@ -19,6 +19,16 @@ describe('naming a card', () => {
   it('writes "Name #number" for a card and the bare name for a sealed product', () => {
     expect(cardTitle({ name: 'Charizard ex', number: '006', kind: 'card' })).toBe('Charizard ex #006');
     expect(cardTitle({ name: 'Booster Box 151', number: '', kind: 'sealedProduct' })).toBe('Booster Box 151');
+  });
+
+  it("shows a Japanese card its English name too, under its title and in its picture's name (decision log Impl-2 #64)", () => {
+    const lucario = { name: 'メガルカリオex', number: '092', language: 'ja' as const, nameEn: 'Mega Lucario ex', setName: 'メガブレイブ' };
+    expect(englishNameOf(lucario)).toBe('Mega Lucario ex');
+    expect(cardAlt(lucario)).toBe('メガルカリオex (Mega Lucario ex), メガブレイブ #092');
+    expect(englishNameOf({ ...lucario, nameEn: null })).toBeNull();
+    expect(englishNameOf({ name: 'Pikachu', language: 'ja', nameEn: 'Pikachu' })).toBeNull();
+    expect(englishNameOf({ name: 'Pikachu', language: 'en', nameEn: 'Pikachu' })).toBeNull();
+    expect(cardAlt({ name: 'Charizard ex', number: '006', setName: '151' })).toBe('Charizard ex, 151 #006');
   });
 
   it('gives the holo only to the full-art rarities, whatever their case', () => {

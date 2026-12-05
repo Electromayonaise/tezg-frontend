@@ -2207,6 +2207,7 @@ export type components = {
             /** @enum {string|null} */
             imageSource?: "own" | "english" | "twin" | null;
             imageTwinEntryId?: string | null;
+            nameEn?: string | null;
         };
         CatalogFilters: {
             setIds?: string[];

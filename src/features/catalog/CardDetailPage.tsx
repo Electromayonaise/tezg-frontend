@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  cardAlt, cardTitle, conversionSteps, isFullArt, KIND_LABEL, LANGUAGE_LABEL, priceChartingUrl, priceScope, quotedPrice,
+  cardAlt, cardTitle, conversionSteps, englishNameOf, isFullArt, KIND_LABEL, LANGUAGE_LABEL, priceChartingUrl, priceScope, quotedPrice,
   sourceLabel, type CatalogEntry, type ObservedPrice,
 } from '../../api/catalog';
 import { call } from '../../api/client';
@@ -59,11 +59,13 @@ function WishlistToggle({ catalogEntryId, name }: { catalogEntryId: string; name
   return <FxHeart pressed={listed} onToggle={(n) => void toggle(n)} label={listed ? 'En tu lista de deseos' : 'Agregar a lista de deseos'} />;
 }
 
-/** The notice under a picture that belongs to another printing (#56): the English twin of a Japanese card, or the English image of a Spanish one. */
+/**
+ * The notice under a picture that belongs to another printing (#56): the English twin of a Japanese card, or the English
+ * image of a Spanish one. A card with no picture at all says why (#64): its English version has none yet either, or (a
+ * Japanese card only) the catalog found no English printing with the same illustration.
+ */
 function BorrowedImageNotice({ entry }: { entry: CatalogEntry }) {
   const borrowed = entry.imageSource === 'twin' || entry.imageSource === 'english';
-  // A Japanese or Spanish card with no picture at all gets the same notice and link: no English printing shares its
-  // illustration, so there is nothing to borrow.
   const missing = !entry.imageUrl && (entry.language === 'ja' || entry.language === 'es');
   if (!borrowed && !missing) return null;
   const language = entry.language === 'ja' ? 'japonés' : 'español';
@@ -75,7 +77,12 @@ function BorrowedImageNotice({ entry }: { entry: CatalogEntry }) {
           {entry.imageSource === 'twin' ? ', que comparte la ilustración' : ''}; la impresión en {language} puede verse distinta.
         </p>
       ) : (
-        <p>Aún no tenemos la imagen de esta carta en {language}, y ninguna carta en inglés comparte su ilustración.</p>
+        <p>
+          Aún no tenemos la imagen de esta carta en {language}
+          {entry.language === 'es' || entry.imageTwinEntryId
+            ? ', ni la de su versión en inglés, que comparte la ilustración.'
+            : ', y no encontramos una versión en inglés con la misma ilustración.'}
+        </p>
       )}
       <p>
         <a href={priceChartingUrl(entry)} target="_blank" rel="noopener noreferrer">Buscar la carta en PriceCharting<VisuallyHidden> (abre otra pestaña)</VisuallyHidden> ↗</a>
@@ -146,6 +153,7 @@ export default function CardDetailPage() {
             </div>
             <div>
               <PageHeading>{title}</PageHeading>
+              {englishNameOf(entry) && <p className={styles.nameEn} lang="en">{englishNameOf(entry)}</p>}
               <p className={styles.meta}>{entry.setName ?? 'Colección'}{entry.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</p>
               <ul className={styles.tags} aria-label="Datos de la carta">
                 {entry.language && <li className={styles.tag} data-tone="accent">{LANGUAGE_LABEL[entry.language]}</li>}

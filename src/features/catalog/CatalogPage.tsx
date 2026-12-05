@@ -4,7 +4,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { cardAlt, cardTitle, KIND_LABEL, LANGUAGE_LABEL, LANGUAGES } from '../../api/catalog';
+import { cardAlt, cardTitle, englishNameOf, KIND_LABEL, LANGUAGE_LABEL, LANGUAGES } from '../../api/catalog';
 import { call } from '../../api/client';
 import { procedureKey, useProcedure } from '../../api/query';
 import { useUrlState } from '../../lib/url-state';
@@ -86,6 +86,7 @@ export default function CatalogPage() {
                     <CardArt src={e.imageUrl} alt={cardAlt(e)} size="sm" />
                     <span className={listing.code}>{e.setCode ?? 'Colección'}{e.language ? ` · ${LANGUAGE_LABEL[e.language]}` : ''}{e.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</span>
                     <Link to={`/c/${e.catalogEntryId}`} className={listing.tileLink}>{cardTitle(e)}</Link>
+                    {englishNameOf(e) && <span className={styles.meta} lang="en">{englishNameOf(e)}</span>}
                     <span className={styles.meta}>{e.setName}</span>
                   </li>
                 ))}

@@ -35,9 +35,18 @@ export function setAndNumber(entry: Pick<CatalogEntry, 'number'> & { setName?: s
   return `${entry.setName ?? 'Colección'} · #${entry.number}`;
 }
 
-/** The accessible name of a card's picture: "Charizard ex, Escarlata y Púrpura—151 #006". */
-export function cardAlt(entry: Pick<CatalogEntry, 'name' | 'number'> & { setName?: string | undefined }): string {
-  return `${entry.name}, ${entry.setName ?? 'colección'} #${entry.number}`;
+/**
+ * Decision log Impl-2 #64: a Japanese card's English name, shown under its own (not everyone reads Japanese); null for
+ * any other card, a Japanese one the catalog cannot name, or one whose name already is the English one.
+ */
+export function englishNameOf(entry: Pick<CatalogEntry, 'name'> & { language?: CatalogEntry['language'] | undefined; nameEn?: string | null | undefined }): string | null {
+  return entry.language === 'ja' && entry.nameEn && entry.nameEn !== entry.name ? entry.nameEn : null;
+}
+
+/** The accessible name of a card's picture: "Charizard ex, Escarlata y Púrpura—151 #006"; a Japanese one adds its English name. */
+export function cardAlt(entry: Pick<CatalogEntry, 'name' | 'number'> & { language?: CatalogEntry['language'] | undefined; setName?: string | undefined; nameEn?: string | null | undefined }): string {
+  const english = englishNameOf(entry);
+  return `${entry.name}${english ? ` (${english})` : ''}, ${entry.setName ?? 'colección'} #${entry.number}`;
 }
 
 /** "Charizard ex #006": how PriceCharting and the pair name a card. A sealed product keeps its bare name. */

@@ -5,6 +5,8 @@
   .filterRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); margin-bottom: var(--space-4); }
   .filterRow > * { margin-bottom: 0; }
   .meta { font: var(--type-meta); color: var(--ink-secondary); }
+  /* Decision log Impl-2 #64: a Japanese card's English name, right under its title. */
+  .nameEn { margin: 0 0 var(--space-2); font: var(--type-heading); font-size: 1.05rem; color: var(--ink-secondary); }
 
   .detail { display: grid; gap: var(--space-8); align-items: start; }
   @media (min-width: 860px) { .detail { grid-template-columns: minmax(16rem, 22rem) 1fr; } }
