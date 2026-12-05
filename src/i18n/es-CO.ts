@@ -16,6 +16,7 @@ export const t = {
     activity: 'Actividad',
     account: 'Cuenta',
     signIn: 'Ingresar',
+    signUp: 'Crear cuenta',
     signOut: 'Salir',
     shopDesk: 'Mi tienda',
     admin: 'Administración',

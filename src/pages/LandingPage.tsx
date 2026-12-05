@@ -1,8 +1,9 @@
 // `/` — the landing page (FRONTEND_PLAN.md §9): make a first-time visitor understand TEZG in one scroll and reach the
 // catalog or a sign-up. The page runs edge to edge (Shell drops the content column on `/`) and reads like a tape
 // being played: the scroll is the playhead, an on-screen counter keeps the time, and each section is a scene that
-// plays as it passes. Copy, headline and actions are real HTML in every look; every card is a real catalog card from
-// `catalog.browse` in its true colours (above the VHS layer), and no price or figure is invented.
+// plays as it passes. Copy, headline and actions are real HTML in every look. The big visuals use chase cards (CHASES,
+// self-hosted under /cards) because those are what make a collector stop; the moving shelf shows the live catalog from
+// `catalog.browse`. Every card keeps its true colours (above the VHS layer), and no price or figure is invented.
 // Motion: scenes are driven by useScrollScene (CSS reads `--p`); with effects off or reduced motion every scene
 // rests at its finished state and nothing moves on its own.
 import { useEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
@@ -11,6 +12,7 @@ import { useProcedure } from '../api/query';
 import { useViewer } from '../api/session';
 import { t } from '../i18n/es-CO';
 import { dia, hora } from '../lib/format';
+import { Background } from '../ui/fx/Background';
 import { useEffectsLevel } from '../ui/fx/effects';
 import { ExplainabilityBanner } from '../ui/patterns/ExplainabilityBanner';
 import { Osd } from '../ui/primitives/Osd';
@@ -39,10 +41,33 @@ const FAQ = [
   ['¿Puedo vender si no tengo tienda?', 'Sí. Completa tu perfil de vendedor y publica; los compradores te contactan para acordar la entrega.'],
 ];
 
-/** The four tabs a collector keeps open today, before TEZG. */
-const TABS = ['Precios en dólares', 'Conversor de moneda', 'Grupo de WhatsApp', 'Hoja de cálculo'];
+const STATEMENT = 'Cuatro lugares para una sola carta.'.split(' ');
 
-const STATEMENT = 'Cuatro pestañas para una sola carta.'.split(' ');
+type Card = { key: string; name: string; set: string; imageUrl: string };
+
+/** Chase cards from Sword & Shield, Scarlet & Violet and Mega Evolution, self-hosted (500 px webp). */
+const CHASES = {
+  moonbreon: { name: 'Umbreon VMAX', set: 'Evolving Skies', file: 'moonbreon' },
+  sunbreon: { name: 'Espeon VMAX', set: 'Fusion Strike', file: 'sunbreon' },
+  mewtwoRocket: { name: "Team Rocket's Mewtwo ex", set: 'Destined Rivals', file: 'mewtwo-rocket' },
+  megaGengar: { name: 'Mega Gengar ex', set: 'Ascended Heroes', file: 'mega-gengar' },
+  megaCharizardX: { name: 'Mega Charizard X ex', set: 'Phantasmal Flames', file: 'mega-charizard-x' },
+  charizard151: { name: 'Charizard ex', set: '151', file: 'charizard-151' },
+  umbreonPrismatic: { name: 'Umbreon ex', set: 'Prismatic Evolutions', file: 'umbreon-prismatic' },
+  pikachuSurging: { name: 'Pikachu ex', set: 'Surging Sparks', file: 'pikachu-surging' },
+  rayquaza: { name: 'Rayquaza VMAX', set: 'Evolving Skies', file: 'rayquaza' },
+  giratina: { name: 'Giratina V', set: 'Lost Origin', file: 'giratina' },
+  magikarp: { name: 'Magikarp', set: 'Paldea Evolved', file: 'magikarp' },
+  megaGardevoir: { name: 'Mega Gardevoir ex', set: 'Mega Evolution', file: 'mega-gardevoir' },
+} as const;
+type ChaseId = keyof typeof CHASES;
+const chase = (id: ChaseId): Card => ({ key: id, name: CHASES[id].name, set: CHASES[id].set, imageUrl: `/cards/${CHASES[id].file}.webp` });
+
+/** The hand in the hero, left to right; the strongest card in the middle. */
+const HAND: ChaseId[] = ['sunbreon', 'megaGengar', 'moonbreon', 'mewtwoRocket', 'megaCharizardX'];
+const BINDER: ChaseId[] = ['magikarp', 'giratina', 'rayquaza', 'pikachuSurging', 'umbreonPrismatic', 'megaGardevoir', 'charizard151', 'sunbreon', 'megaGengar'];
+/** The card the statement scene gathers everything into. */
+const STATEMENT_CARD = chase('charizard151');
 
 const TRUST_DECISION = {
   outcome: 'rejected' as const,
@@ -61,12 +86,10 @@ const FAN = [
   { r: 22, x: 1.15, d: 0.6 },
 ];
 
-type Card = { catalogEntryId: string; name: string; imageUrl: string };
-
 /** A real card's picture, decorative here (the scene beside it says what it shows), above the VHS layer. */
-function Art({ card, className, style }: { card: Card | undefined; className?: string | undefined; style?: CSSProperties }) {
-  if (!card) return <span className={`${styles.art} ${styles.artEmpty} ${className ?? ''}`} style={style} />;
-  return <img className={`${styles.art} ${className ?? ''}`} style={style} src={card.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} />;
+function Art({ card, className, eager }: { card: Card | undefined; className?: string | undefined; eager?: boolean }) {
+  if (!card) return <span className={`${styles.art} ${styles.artEmpty} ${className ?? ''}`} />;
+  return <img className={`${styles.art} ${className ?? ''}`} src={card.imageUrl} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" draggable={false} />;
 }
 
 /** The tape counter: a VCR's elapsed time, driven by how far down the page the reader is. CRT/VHS only (Osd). */
@@ -99,18 +122,18 @@ function TapeCounter({ animate }: { animate: boolean }) {
 }
 
 /** What each pillar looks like inside TEZG, drawn with real cards. Decorative: the text beside it says the same. */
-function PillarScene({ i, cards }: { i: number; cards: (n: number) => Card | undefined }) {
+function PillarScene({ i }: { i: number }) {
   if (i === 0) {
     return (
       <div className={styles.binderPage}>
-        {Array.from({ length: 9 }, (_, n) => <span key={n} className={styles.pocket}><Art card={cards(n)} /></span>)}
+        {BINDER.map((id) => <span key={id} className={styles.pocket}><Art card={chase(id)} /></span>)}
       </div>
     );
   }
   if (i === 1) {
     return (
       <div className={styles.market}>
-        <Art card={cards(4)} className={styles.marketCard} />
+        <Art card={chase('umbreonPrismatic')} className={styles.marketCard} />
         <div className={styles.marketSide}>
           <span className={styles.seal}><span aria-hidden="true">✓</span> Tienda verificada</span>
           <ol className={styles.order}>
@@ -125,9 +148,9 @@ function PillarScene({ i, cards }: { i: number; cards: (n: number) => Card | und
   if (i === 2) {
     return (
       <div className={styles.trade}>
-        <figure><Art card={cards(6)} /><figcaption>Tu carta</figcaption></figure>
+        <figure><Art card={chase('pikachuSurging')} /><figcaption>Tu carta</figcaption></figure>
         <span className={styles.swap} aria-hidden="true">⇄</span>
-        <figure><Art card={cards(7)} /><figcaption>La suya</figcaption></figure>
+        <figure><Art card={chase('megaGardevoir')} /><figcaption>La suya</figcaption></figure>
         <p className={styles.turn}>Contraoferta, turno 2</p>
       </div>
     );
@@ -137,17 +160,16 @@ function PillarScene({ i, cards }: { i: number; cards: (n: number) => Card | und
       <p className={styles.stars} aria-hidden="true">★★★★★</p>
       <p className={styles.reviewTag}>Compra verificada</p>
       <p className={styles.reviewText}>«Así se ve una reseña: solo la puede escribir quien compró en esa tienda.»</p>
-      <div className={styles.reviewCards}>{[8, 9, 10].map((n) => <Art key={n} card={cards(n)} />)}</div>
+      <div className={styles.reviewCards}>{(['giratina', 'rayquaza', 'magikarp'] as const).map((id) => <Art key={id} card={chase(id)} />)}</div>
     </div>
   );
 }
 
 export default function LandingPage() {
-  const { animate } = useEffectsLevel();
+  const { animate, theme } = useEffectsLevel();
   const viewer = useViewer();
   const sample = useProcedure('catalog.browse', { filters: { kind: 'card' }, page: 1, pageSize: 24 }, { staleTime: 60_000 });
-  const cards: Card[] = (sample.data?.entries ?? []).flatMap((e) => (e.imageUrl ? [{ catalogEntryId: e.catalogEntryId, name: e.name, imageUrl: e.imageUrl }] : []));
-  const card = (n: number) => (cards.length ? cards[n % cards.length] : undefined);
+  const cards: Card[] = (sample.data?.entries ?? []).flatMap((e) => (e.imageUrl ? [{ key: e.catalogEntryId, name: e.name, set: '', imageUrl: e.imageUrl }] : []));
   const startTo = viewer.data ? '/coleccion' : '/registrarse';
   const now = new Date();
 
@@ -176,6 +198,7 @@ export default function LandingPage() {
 
       {/* ---------------------------------------------------------------- the first screen */}
       <section ref={hero} className={`${styles.tape} ${styles.hero}`} onPointerMove={tilt}>
+        {theme === 'crt' && <><Background name="CRTWarp" /><span className={styles.scrim} aria-hidden="true" /></>}
         <p className={styles.osdTop} aria-hidden="true">
           <Osd>PLAY ▶</Osd><Osd>{`SP  ${dia(now).toUpperCase()}  ${hora(now)}`}</Osd>
         </p>
@@ -191,7 +214,7 @@ export default function LandingPage() {
           <span className={styles.glow} />
           {FAN.map((f, i) => (
             <span key={i} className={`${styles.fanCard} vhs-exempt`} style={{ '--r': `${f.r}deg`, '--x': f.x, '--d': f.d, '--i': i } as CSSProperties}>
-              <Art card={card(i)} />
+              <Art card={chase(HAND[i]!)} eager />
             </span>
           ))}
         </div>
@@ -209,24 +232,35 @@ export default function LandingPage() {
             <p className={styles.problem}>Hoy coleccionar en Colombia es mirar precios en dólares en una página, convertirlos a mano, preguntar en grupos de WhatsApp y llevar la colección en una hoja de cálculo.</p>
             <p className={styles.answer}>TEZG lo junta en una sola pantalla, en pesos.</p>
           </div>
-          <div className={`${styles.browser} vhs-exempt`} aria-hidden="true">
-            <div className={styles.tabStrip}>
-              {TABS.map((tab, i) => <span key={tab} className={styles.tab} style={{ '--k': i } as CSSProperties}><i />{tab}</span>)}
-              <span className={styles.tezgTab}><Wordmark label={null} className={styles.tabMark} /> Todo en pesos</span>
+          {/* The four places a collector checks today, around one card; as the scene plays they fold into it and TEZG's
+              answer takes their place. Above the VHS layer, so it is the sharpest thing on screen. */}
+          <div className={`${styles.merge} vhs-exempt`} aria-hidden="true">
+            <span className={styles.mergeGlow} />
+            <Art card={STATEMENT_CARD} className={styles.mergeCard} />
+            <div className={`${styles.bit} ${styles.sticker}`} style={{ '--k': 0 } as CSSProperties}>
+              <b>US$</b><span>¿y en pesos?</span>
             </div>
-            <div className={styles.browserBody}>
-              <div className={styles.chaos}>
-                {TABS.map((tab, i) => <span key={tab} className={styles.note} style={{ '--k': i } as CSSProperties}>{tab}</span>)}
-              </div>
-              <div className={styles.calm}>
-                <Art card={card(2)} className={styles.calmCard} />
-                <div className={styles.calmLines}>
-                  <strong>{card(2)?.name ?? 'Tu carta'}</strong>
-                  <span>Precio de referencia en pesos</span>
-                  <span>Con la TRM del día y su fecha</span>
-                  <span>En tu carpeta, a un clic</span>
-                </div>
-              </div>
+            <div className={`${styles.bit} ${styles.calc}`} style={{ '--k': 1 } as CSSProperties}>
+              <span className={styles.lcd}><small>USD × TRM</small>= ?</span>
+              <span className={styles.keys}>{['7', '8', '9', '×'].map((k) => <i key={k}>{k}</i>)}</span>
+            </div>
+            <div className={`${styles.bit} ${styles.chat}`} style={{ '--k': 2 } as CSSProperties}>
+              <span data-me>¿En cuánto la dejas?</span>
+              <span>Escríbeme al privado</span>
+            </div>
+            <div className={`${styles.bit} ${styles.sheet}`} style={{ '--k': 3 } as CSSProperties}>
+              {['', 'A', 'B', 'C'].map((h) => <i key={h || '0'} data-head>{h}</i>)}
+              {[1, 2, 3].map((r) => [<i key={`r${r}`} data-head>{r}</i>, <i key={`a${r}`}><u /></i>, <i key={`b${r}`}><u /></i>, <i key={`c${r}`}>{r === 2 ? '=B2*TRM' : <u />}</i>])}
+            </div>
+            <div className={styles.answerTag}>
+              <Wordmark label={null} className={styles.tagMark} />
+              <strong>{STATEMENT_CARD.name}</strong>
+              <span className={styles.tagSet}>{STATEMENT_CARD.set}</span>
+              <ul>
+                <li>Precio de referencia en pesos</li>
+                <li>Con la TRM del día y su fecha</li>
+                <li>Guardada en tu carpeta</li>
+              </ul>
             </div>
           </div>
         </div>
@@ -239,7 +273,7 @@ export default function LandingPage() {
           <div className={styles.pillarText}>
             {PILLARS.map((p, i) => (
               <article key={p.title} ref={blockRef(i)} data-block={i} className={styles.pillar} data-on={active === i || undefined}>
-                <div className={`${styles.pillarInline} ${styles.tapeScreen}`} aria-hidden="true"><PillarScene i={i} cards={card} /></div>
+                <div className={`${styles.pillarInline} ${styles.tapeScreen}`} aria-hidden="true"><PillarScene i={i} /></div>
                 <h3>{p.title}</h3>
                 <p>{p.text}</p>
                 <Link to={p.to} className={styles.rowLink}>{p.cta}</Link>
@@ -249,7 +283,7 @@ export default function LandingPage() {
           <div className={styles.pillarStageWrap}>
             <div className={`${styles.pillarStage} ${styles.tapeScreen} vhs-exempt`} aria-hidden="true">
               {PILLARS.map((p, i) => (
-                <div key={p.title} className={styles.scene} data-on={active === i || undefined}><PillarScene i={i} cards={card} /></div>
+                <div key={p.title} className={styles.scene} data-on={active === i || undefined}><PillarScene i={i} /></div>
               ))}
               <p className={styles.channel}>CH {String(active + 1).padStart(2, '0')}</p>
             </div>

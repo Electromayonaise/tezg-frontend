@@ -70,7 +70,10 @@ export function Shell() {
               {t.nav.signOut}
             </Button>
           ) : (
-            <Link className={styles.headerLink} to="/ingresar">{t.nav.signIn}</Link>
+            <>
+              <Link className={styles.headerLink} to="/ingresar">{t.nav.signIn}</Link>
+              <Link className={`${styles.headerLink} ${styles.headerCta}`} to="/registrarse">{t.nav.signUp}</Link>
+            </>
           )}
         </div>
       </header>

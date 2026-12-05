@@ -76,6 +76,9 @@
   .nav a:hover,
   .rail a:hover,
   .headerLink:hover { background: var(--accent-soft); color: var(--ink-primary); }
+  /* Sign-up: the one filled action in the header, for a visitor who is not signed in. */
+  .headerCta { font-weight: 600; color: var(--ink-on-accent); background: var(--accent); }
+  .headerCta:hover { color: var(--ink-on-accent); background: var(--accent-pressed); }
 
   /* The active tab indicator is a mint mark (THEMES.md §3: mint marks what is special). */
   .active {
@@ -110,7 +113,13 @@
     .nav ul::-webkit-scrollbar { display: none; }
     .nav li { flex: none; }
     .nav a, .headerLink { padding: 0 var(--space-2); white-space: nowrap; }
+    /* Signed out, the logo, the look switch, Ingresar and Crear cuenta share the first row down to 360 px. */
+    .brand { padding-right: 0; }
+    .headerEnd { font-size: 0.8125rem; }
+    .headerEnd .headerLink { padding-inline: 6px; }
+    .headerEnd .headerCta { padding-inline: var(--space-2); margin-left: var(--space-1); }
   }
+  @media (max-width: 389px) { .wordmark { height: 0.9375rem; } .headerEnd { font-size: 0.75rem; } }
 
   /* In CRT/VHS the header carries its own fine scanlines, under its links. */
   :root[data-theme='crt'] .header::before {
