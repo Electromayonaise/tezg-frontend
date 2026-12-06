@@ -7,6 +7,10 @@
     <meta name="color-scheme" content="light dark" />
     <title>TEZG</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The cascade layer order, ahead of every stylesheet Vite injects: a production build links a shared chunk's
+         CSS (only @layer components) before index.css, and the minifier drops base.css's own statement, so without
+         this line base would beat every component rule. scripts/check-bundle.mjs checks it stays first. -->
+    <style>@layer tokens, base, components;</style>
     <script>
       // Sets the look before first paint, so the wrong one never flashes (THEMES.md §1). Kept in step
       // with src/theme/preferences.ts, whose tests pin the same rules: ?theme= wins, then the stored

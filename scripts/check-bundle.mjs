@@ -20,6 +20,11 @@ const chunks = fs.readdirSync(path.join(DIST, 'assets')).filter((f) => f.endsWit
 const over = chunks.filter((c) => c.kb > CHUNK_KB);
 
 const problems = [];
+// The cascade layer order must be declared before the first stylesheet (see index.html), or a chunk that opens
+// `@layer components` first puts components under base.
+const order = html.search(/@layer\s*tokens\s*,\s*base\s*,\s*components\s*;/);
+const firstCss = html.search(/<link rel="stylesheet"/);
+if (order < 0 || (firstCss >= 0 && order > firstCss)) problems.push('index.html must declare "@layer tokens, base, components;" before the first stylesheet');
 if (initialKb > INITIAL_KB) problems.push(`initial load ${initialKb.toFixed(1)} KB gzipped > ${INITIAL_KB} KB (${initial.length} files)`);
 for (const c of over) problems.push(`${c.f} ${c.kb.toFixed(1)} KB gzipped > ${CHUNK_KB} KB`);
 if (problems.length) {
