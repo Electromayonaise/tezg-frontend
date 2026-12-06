@@ -169,8 +169,8 @@ export default function CardDetailPage() {
               {last ? (
                 <>
                   <p><Price value={last.cop} size="lg" suffix={last.usdCents !== null} /></p>
-                  <p className={styles.meta}>{sourceLabel(last.source)}{lastScope ? ` (${lastScope})` : ''} · {dia(last.observedAt)}</p>
-                  {p.freshness === 'stale' && <Banner tone="notice"><p>{tr('Precio del {0}: la fuente no se actualiza desde entonces.', dia(last.observedAt))}</p></Banner>}
+                  <p className={styles.meta}>{sourceLabel(last.source)}{lastScope ? ` (${lastScope})` : ''} · {dia(last.confirmedAt ?? last.observedAt)}</p>
+                  {p.freshness === 'stale' && <Banner tone="notice"><p>{tr('Precio del {0}: la fuente no se actualiza desde entonces.', dia(last.confirmedAt ?? last.observedAt))}</p></Banner>}
                 </>
               ) : (
                 <p>{tr('Aún no hay precio de referencia.')}</p>

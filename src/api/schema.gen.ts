@@ -2822,6 +2822,8 @@ export type components = {
             cop: number;
             /** Format: date-time */
             observedAt: string;
+            /** Format: date-time */
+            confirmedAt?: string;
             source: string;
             copDerivation: components["schemas"]["CopDerivation"];
             fxRateDate: string | null;
