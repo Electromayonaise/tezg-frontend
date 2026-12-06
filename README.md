@@ -91,7 +91,9 @@ browser ──► https://tezg.example ──┬── /*      the built app (st
 - The proxy must not cache `/api/*`: session answers and signed document URLs are per person.
 - A cross-origin deployment is possible later, but it needs backend code: `trustedOrigins`, CORS headers and `SameSite=None; Secure` cookies.
 
-The three places that implement this topology are `vite.config.ts` (dev and `npm run preview`), `nginx.conf` (the image) and the backend repository's `docker-compose.yml`, which builds this repository's `Dockerfile`.
+The four places that implement this topology are `vite.config.ts` (dev and `npm run preview`), `nginx.conf` (the image), the backend repository's `docker-compose.yml`, which builds this repository's `Dockerfile`, and `vercel.json` (the hosted frontend).
+
+**On Vercel.** `vercel.json` builds the app, falls back to `index.html` for client routes and rewrites `/api/*` to the backend, its own Vercel project (`https://tezg-backend.vercel.app`; change the destination if the project gets another name or a custom domain). Vercel proxies the rewrite, so cookies stay first-party. Uploads never pass through it: the browser PUTs straight to the presigned R2 URL. The whole setup, backend side included, is in the backend repository's `backend/docs/DEPLOY.md`.
 
 ## Scripts
 
