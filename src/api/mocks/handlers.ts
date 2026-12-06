@@ -66,6 +66,8 @@ export const accessHandlers = [
         canBuy: current.emailVerified, canListAsIndividual: current.sellerKind === 'individual', canListAsBusiness: live,
         isVerifiedBusiness: current.verification === 'Approved', canReceiveInAppMessages: live, canModerate: current.isAdmin,
       },
+      // The server's defaults (DEFAULT_PREFERENCES in the backend's idn.v2.ts) until the caller saves their own.
+      preferences: { uiLanguage: 'es', setNameLanguage: 'en' },
     };
   }),
 ];
