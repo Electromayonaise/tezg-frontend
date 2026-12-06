@@ -82,6 +82,8 @@
   .submit > div { margin-bottom: 0; }
   .submitRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); }
   .submitRow p { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
+  /* CRT's accent is near-white, so the box's tint lifts the background and the secondary ink falls to 4.07:1. */
+  :root[data-theme='crt'] .submitRow p { color: var(--ink-primary); }
 
   /* ------------------------------------------------------------ status */
   .status { width: min(100%, 60rem); margin-inline: auto; display: grid; gap: var(--space-8); }
