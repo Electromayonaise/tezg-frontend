@@ -19,9 +19,10 @@ import { TextField } from '../../ui/primitives/TextField';
 import { spineColor } from './spine';
 import styles from './collections.module.css';
 
+import { tr } from '../../i18n/tr';
 export const COLLECTION_TABS = [
-  { to: '/coleccion', label: 'Carpetas' },
-  { to: '/coleccion/deseos', label: 'Lista de deseos' },
+  { to: '/coleccion', label: tr('Carpetas') },
+  { to: '/coleccion/deseos', label: tr('Lista de deseos') },
 ];
 
 type Row = { collectionId: string; name: string; entryCount: number };
@@ -47,8 +48,8 @@ function Cover({ c }: { c: Row }) {
   // With fewer than three, the cards sit in the middle slots.
   const slots = arts.length === 1 ? [1] : arts.length === 2 ? [0, 2] : [0, 1, 2];
 
-  const rename = useAction('collections.rename', { invalidates: ['collections.list'], success: 'Cambiaste el nombre de la carpeta.', what: 'el cambio de nombre' });
-  const remove = useAction('collections.delete', { invalidates: ['collections.list'], success: `Eliminaste «${c.name}».`, what: 'la eliminación' });
+  const rename = useAction('collections.rename', { invalidates: ['collections.list'], success: tr('Cambiaste el nombre de la carpeta.'), what: tr('el cambio de nombre') });
+  const remove = useAction('collections.delete', { invalidates: ['collections.list'], success: tr('Eliminaste «{0}».', c.name), what: tr('la eliminación') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (await rename.run({ collectionId: c.collectionId, name: name.trim() })) setRenaming(false);
@@ -66,24 +67,24 @@ function Cover({ c }: { c: Row }) {
       <div className={styles.cover}>
         {renaming ? (
           <form onSubmit={submit} className={styles.renameForm}>
-            <TextField label="Nuevo nombre" value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
+            <TextField label={tr('Nuevo nombre')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
               error={rename.issues.find((i) => i.field === 'name')?.issue} />
             <div className={styles.row}>
-              <Button type="submit" variant="primary" pending={rename.pending}>Guardar</Button>
-              <Button onClick={() => { setRenaming(false); setName(c.name); }}>Cancelar</Button>
+              <Button type="submit" variant="primary" pending={rename.pending}>{tr('Guardar')}</Button>
+              <Button onClick={() => { setRenaming(false); setName(c.name); }}>{tr('Cancelar')}</Button>
             </div>
           </form>
         ) : (
           <>
             <h2 className={styles.name}><Link className={styles.open} to={`/coleccion/${c.collectionId}`}>{c.name}</Link></h2>
-            <p className={styles.count}>{c.entryCount === 0 ? 'Vacía' : c.entryCount === 1 ? '1 carta' : `${c.entryCount} cartas`}</p>
+            <p className={styles.count}>{c.entryCount === 0 ? tr('Vacía') : c.entryCount === 1 ? tr('1 carta') : tr('{0} cartas', c.entryCount)}</p>
             <div className={styles.tools}>
-              <Link className={styles.toolLink} to={`/coleccion/${c.collectionId}/valor`}>Ver valor</Link>
+              <Link className={styles.toolLink} to={`/coleccion/${c.collectionId}/valor`}>{tr('Ver valor')}</Link>
               <details className={styles.menu}>
-                <summary aria-label={`Opciones de «${c.name}»`}><span aria-hidden="true">•••</span></summary>
+                <summary aria-label={tr('Opciones de «{0}»', c.name)}><span aria-hidden="true">•••</span></summary>
                 <div className={styles.menuList}>
-                  <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setRenaming(true); }}>Cambiar nombre</button>
-                  <button type="button" data-tone="destructive" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setConfirming(true); }}>Eliminar carpeta</button>
+                  <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setRenaming(true); }}>{tr('Cambiar nombre')}</button>
+                  <button type="button" data-tone="destructive" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setConfirming(true); }}>{tr('Eliminar carpeta')}</button>
                 </div>
               </details>
             </div>
@@ -93,10 +94,10 @@ function Cover({ c }: { c: Row }) {
       {rename.refusal && <ExplainabilityBanner focusOnMount decision={rename.refusal} />}
       {remove.refusal && <ExplainabilityBanner focusOnMount decision={remove.refusal} />}
       {rename.issues.length > 0 && !rename.issues.some((i) => i.field === 'name') && <Banner tone="refusal"><p>{rename.issues.map((i) => i.issue).join(' ')}</p></Banner>}
-      <ConfirmDialog open={confirming} title={`¿Eliminar «${c.name}»?`} confirmLabel="Eliminar carpeta" pending={remove.pending}
+      <ConfirmDialog open={confirming} title={tr('¿Eliminar «{0}»?', c.name)} confirmLabel={tr('Eliminar carpeta')} pending={remove.pending}
         onCancel={() => setConfirming(false)}
         onConfirm={async () => { if (await remove.run({ collectionId: c.collectionId, confirm: true })) setConfirming(false); }}>
-        <p>Se eliminará «{c.name}» y {c.entryCount === 1 ? 'su carta' : `sus ${c.entryCount} cartas`}. Esto no se puede deshacer.</p>
+        <p>{tr('Se eliminará «{0}» y', c.name)}{' '}{c.entryCount === 1 ? tr('su carta') : tr('sus {0} cartas', c.entryCount)}{tr('. Esto no se puede deshacer.')}</p>
       </ConfirmDialog>
     </li>
   );
@@ -104,18 +105,18 @@ function Cover({ c }: { c: Row }) {
 
 function NewBinder() {
   const [name, setName] = useState('');
-  const create = useAction('collections.create', { invalidates: ['collections.list'], success: (o) => `Creaste la carpeta «${o.name}».`, what: 'la carpeta' });
+  const create = useAction('collections.create', { invalidates: ['collections.list'], success: (o) => tr('Creaste la carpeta «{0}».', o.name), what: tr('la carpeta') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (await create.run({ name: name.trim() })) setName('');
   };
   return (
     <li className={`${styles.item} ${styles.newItem}`}>
-      <form className={styles.newCover} onSubmit={submit} aria-label="Crear carpeta">
+      <form className={styles.newCover} onSubmit={submit} aria-label={tr('Crear carpeta')}>
         <span className={styles.plus} aria-hidden="true">+</span>
-        <TextField label="Nueva carpeta" hint="Hasta 60 caracteres. Ej.: Promos 2024" value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
+        <TextField label={tr('Nueva carpeta')} hint={tr('Hasta 60 caracteres. Ej.: Promos 2024')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
           error={create.issues.find((i) => i.field === 'name')?.issue} />
-        <Button type="submit" variant="primary" pending={create.pending}>Crear carpeta</Button>
+        <Button type="submit" variant="primary" pending={create.pending}>{tr('Crear carpeta')}</Button>
         {create.refusal && <ExplainabilityBanner focusOnMount decision={create.refusal} />}
       </form>
     </li>
@@ -128,23 +129,22 @@ export default function CollectionsPage() {
   return (
     <section className={styles.page}>
       <div className={styles.head}>
-        <PageHeading>Mi colección</PageHeading>
+        <PageHeading>{tr('Mi colección')}</PageHeading>
         {list.data && list.data.collections.length > 0 && (
           <p className={styles.summary}>
-            {list.data.collections.length === 1 ? '1 carpeta' : `${list.data.collections.length} carpetas`}, {total === 1 ? '1 carta' : `${total} cartas`}
+            {list.data.collections.length === 1 ? tr('1 carpeta') : tr('{0} carpetas', list.data.collections.length)}, {total === 1 ? tr('1 carta') : tr('{0} cartas', total)}
           </p>
         )}
       </div>
-      <TabNav label="Mi colección" tabs={COLLECTION_TABS} />
-      <QueryView query={list} what="tus carpetas">
+      <TabNav label={tr('Mi colección')} tabs={COLLECTION_TABS} />
+      <QueryView query={list} what={tr('tus carpetas')}>
         {(data) => (
           <>
             {data.collections.length === 0 && (
-              <EmptyState action={<Link className="button-link primary" to="/catalogo">Buscar cartas para agregar</Link>}>
-                Aún no tienes carpetas. Crea una aquí o agrega una carta desde el catálogo: te armamos «General».
-              </EmptyState>
+              <EmptyState action={<Link className="button-link primary" to="/catalogo">{tr('Buscar cartas para agregar')}</Link>}>
+                {tr('Aún no tienes carpetas. Crea una aquí o agrega una carta desde el catálogo: te armamos «General».')}</EmptyState>
             )}
-            <ul className={styles.shelf} aria-label="Tus carpetas">
+            <ul className={styles.shelf} aria-label={tr('Tus carpetas')}>
               {data.collections.map((c) => <Cover key={c.collectionId} c={c} />)}
               <NewBinder />
             </ul>

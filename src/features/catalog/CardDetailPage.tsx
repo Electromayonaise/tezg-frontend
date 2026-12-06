@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   cardAlt, cardTitle, conversionSteps, englishNameOf, isFullArt, KIND_LABEL, LANGUAGE_LABEL, priceChartingUrl, priceScope, quotedPrice,
-  sourceLabel, type CatalogEntry, type ObservedPrice,
+  setNameOf, sourceLabel, type CatalogEntry, type ObservedPrice,
 } from '../../api/catalog';
 import { call } from '../../api/client';
 import { procedureKey, useProcedure } from '../../api/query';
@@ -28,8 +28,9 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import { VisuallyHidden } from '../../ui/primitives/VisuallyHidden';
 import styles from '../../ui/patterns/page.module.css';
 
+import { tr } from '../../i18n/tr';
 // PriceCharting's windows (#57). The trend fact reads `catalog.provenance`, whose longest period is 90 days.
-const PERIODS = [{ value: '30', label: '30 días' }, { value: '90', label: '90 días' }, { value: '365', label: '1 año' }];
+const PERIODS = [{ value: '30', label: tr('30 días') }, { value: '90', label: tr('90 días') }, { value: '365', label: tr('1 año') }];
 const DAY = 86_400_000;
 
 function WishlistToggle({ catalogEntryId, name }: { catalogEntryId: string; name: string }) {
@@ -47,16 +48,16 @@ function WishlistToggle({ catalogEntryId, name }: { catalogEntryId: string; name
     try {
       if (next) await call('collections.wishlist.add', { catalogEntryId, maxPriceCop: null, note: null });
       else await call('collections.wishlist.remove', { catalogEntryId });
-      announce(next ? `Agregaste ${name} a tu lista de deseos` : `Quitaste ${name} de tu lista de deseos`);
+      announce(next ? tr('Agregaste {0} a tu lista de deseos', name) : tr('Quitaste {0} de tu lista de deseos', name));
     } catch {
       client.setQueryData(key, previous);
-      announce('No pudimos actualizar tu lista de deseos. Vuelve a intentarlo.', 'assertive');
+      announce(tr('No pudimos actualizar tu lista de deseos. Vuelve a intentarlo.'), 'assertive');
     } finally {
       void client.invalidateQueries({ queryKey: ['collections.wishlist.list'] });
     }
   };
   if (!wishlist.data) return null;
-  return <FxHeart pressed={listed} onToggle={(n) => void toggle(n)} label={listed ? 'En tu lista de deseos' : 'Agregar a lista de deseos'} />;
+  return <FxHeart pressed={listed} onToggle={(n) => void toggle(n)} label={listed ? tr('En tu lista de deseos') : tr('Agregar a lista de deseos')} />;
 }
 
 /**
@@ -68,25 +69,23 @@ function BorrowedImageNotice({ entry }: { entry: CatalogEntry }) {
   const borrowed = entry.imageSource === 'twin' || entry.imageSource === 'english';
   const missing = !entry.imageUrl && (entry.language === 'ja' || entry.language === 'es');
   if (!borrowed && !missing) return null;
-  const language = entry.language === 'ja' ? 'japonés' : 'español';
+  const language = entry.language === 'ja' ? tr('japonés') : tr('español');
   return (
     <Banner tone="notice">
       {borrowed ? (
         <p>
-          Aún no tenemos la imagen de esta carta en {language}. Mostramos la de su versión en inglés
-          {entry.imageSource === 'twin' ? ', que comparte la ilustración' : ''}; la impresión en {language} puede verse distinta.
-        </p>
+          {tr('Aún no tenemos la imagen de esta carta en {0}. Mostramos la de su versión en inglés', language)}{entry.imageSource === 'twin' ? tr(', que comparte la ilustración') : ''}{tr('; la impresión en {0} puede verse distinta.', language)}</p>
       ) : (
         <p>
-          Aún no tenemos la imagen de esta carta en {language}
+          {tr('Aún no tenemos la imagen de esta carta en {0}', language)}
           {entry.language === 'es' || entry.imageTwinEntryId
-            ? ', ni la de su versión en inglés, que comparte la ilustración.'
-            : ', y no encontramos una versión en inglés con la misma ilustración.'}
+            ? tr(', ni la de su versión en inglés, que comparte la ilustración.')
+            : tr(', y no encontramos una versión en inglés con la misma ilustración.')}
         </p>
       )}
       <p>
-        <a href={priceChartingUrl(entry)} target="_blank" rel="noopener noreferrer">Buscar la carta en PriceCharting<VisuallyHidden> (abre otra pestaña)</VisuallyHidden> ↗</a>
-        {entry.imageTwinEntryId && <> · <Link to={`/c/${entry.imageTwinEntryId}`}>Ver la versión en inglés</Link></>}
+        <a href={priceChartingUrl(entry)} target="_blank" rel="noopener noreferrer">{tr('Buscar la carta en PriceCharting')}<VisuallyHidden> {' '}{tr('(abre otra pestaña)')}</VisuallyHidden> ↗</a>
+        {entry.imageTwinEntryId && <> · <Link to={`/c/${entry.imageTwinEntryId}`}>{tr('Ver la versión en inglés')}</Link></>}
       </p>
     </Banner>
   );
@@ -100,16 +99,16 @@ function platformName(o: ObservedPrice, entry: CatalogEntry) {
 function PlatformTable({ rows, entry }: { rows: readonly ObservedPrice[]; entry: CatalogEntry }) {
   return (
     <DataTable
-      caption={`Precio de ${cardTitle(entry)} en cada plataforma`}
+      caption={tr('Precio de {0} en cada plataforma', cardTitle(entry))}
       rows={rows}
       rowKey={(o) => o.source}
-      empty={<p>Ninguna plataforma tiene precio de esta carta todavía.</p>}
+      empty={<p>{tr('Ninguna plataforma tiene precio de esta carta todavía.')}</p>}
       columns={[
-        { key: 'platform', header: 'Plataforma', cell: (o) => platformName(o, entry) },
-        { key: 'quoted', header: 'Precio publicado', cell: quotedPrice, numeric: true },
-        { key: 'cop', header: 'En pesos', cell: (o) => <strong>{cop(o.cop)}</strong>, numeric: true },
-        { key: 'how', header: 'Cómo se calcula', cell: (o) => <ol className={styles.steps}>{conversionSteps(o).map((s) => <li key={s}>{s}</li>)}</ol> },
-        { key: 'day', header: 'Fecha', cell: (o) => dia(o.observedAt) },
+        { key: 'platform', header: tr('Plataforma'), cell: (o) => platformName(o, entry) },
+        { key: 'quoted', header: tr('Precio publicado'), cell: quotedPrice, numeric: true },
+        { key: 'cop', header: tr('En pesos'), cell: (o) => <strong>{cop(o.cop)}</strong>, numeric: true },
+        { key: 'how', header: tr('Cómo se calcula'), cell: (o) => <ol className={styles.steps}>{conversionSteps(o).map((s) => <li key={s}>{s}</li>)}</ol> },
+        { key: 'day', header: tr('Fecha'), cell: (o) => dia(o.observedAt) },
       ]}
     />
   );
@@ -120,15 +119,15 @@ const CHART_SLOT: Record<string, number> = { tcgplayer: 0, cardmarket: 1 };
 function PriceHistory({ catalogEntryId, days, title }: { catalogEntryId: string; days: 30 | 90 | 365; title: string }) {
   const [now] = useState(() => Date.now());
   const history = useProcedure('catalog.history', { catalogEntryId, days }, { placeholderData: (previous) => previous });
-  if (!history.data) return <p className={styles.meta}>{history.isError ? 'No pudimos cargar el historial de precios.' : 'Cargando el historial…'}</p>;
+  if (!history.data) return <p className={styles.meta}>{history.isError ? tr('No pudimos cargar el historial de precios.') : tr('Cargando el historial…')}</p>;
   const bySource = new Map<string, PriceSeries['points'][number][]>();
   for (const o of history.data.observations) bySource.set(o.source, [...(bySource.get(o.source) ?? []), { at: o.observedAt, cop: o.cop }]);
   // Each platform keeps its colour (decision log Impl-2 #66): TCGplayer the first, Cardmarket the second, even alone.
   const series = [...bySource]
     .map(([source, points]) => ({ label: sourceLabel(source), slot: CHART_SLOT[source] ?? 0, points }))
     .sort((a, b) => a.slot - b.slot);
-  if (series.length === 0) return <EmptyState>Aún no hay precios de esta carta en este período.</EmptyState>;
-  return <PriceHistoryChart series={series} from={new Date(now - days * DAY).toISOString()} to={new Date(now).toISOString()} label={`Precio de ${title} en pesos`} />;
+  if (series.length === 0) return <EmptyState>{tr('Aún no hay precios de esta carta en este período.')}</EmptyState>;
+  return <PriceHistoryChart series={series} from={new Date(now - days * DAY).toISOString()} to={new Date(now).toISOString()} label={tr('Precio de {0} en pesos', title)} />;
 }
 
 export default function CardDetailPage() {
@@ -141,7 +140,7 @@ export default function CardDetailPage() {
   const provenance = useProcedure('catalog.provenance', { catalogEntryIds: [catalogEntryId], period: days === 30 ? 30 : 90 }, { enabled: Boolean(detail.data) });
 
   return (
-    <QueryView query={detail} what="esta carta" notAvailable={{ message: 'No encontramos esta carta en el catálogo.', back: { to: '/catalogo', label: 'Volver al catálogo' } }}>
+    <QueryView query={detail} what={tr('esta carta')} notAvailable={{ message: tr('No encontramos esta carta en el catálogo.'), back: { to: '/catalogo', label: tr('Volver al catálogo') } }}>
       {(d) => {
         const entry = d.entry;
         const title = cardTitle(entry);
@@ -159,47 +158,47 @@ export default function CardDetailPage() {
             <div>
               <PageHeading>{title}</PageHeading>
               {englishNameOf(entry) && <p className={styles.nameEn} lang="en">{englishNameOf(entry)}</p>}
-              <p className={styles.meta}>{entry.setName ?? 'Colección'}{entry.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</p>
-              <ul className={styles.tags} aria-label="Datos de la carta">
+              <p className={styles.meta}>{setNameOf(entry) ?? tr('Colección')}{entry.kind === 'sealedProduct' ? ` · ${KIND_LABEL.sealedProduct}` : ''}</p>
+              <ul className={styles.tags} aria-label={tr('Datos de la carta')}>
                 {entry.language && <li className={styles.tag} data-tone="accent">{LANGUAGE_LABEL[entry.language]}</li>}
                 {entry.rarity && entry.rarity.toLowerCase() !== 'none' && <li className={styles.tag}>{entry.rarity}</li>}
               </ul>
               {viewer.data && <WishlistToggle catalogEntryId={catalogEntryId} name={title} />}
 
-              <SectionHeader title="Precio de referencia" />
+              <SectionHeader title={tr('Precio de referencia')} />
               {last ? (
                 <>
                   <p><Price value={last.cop} size="lg" suffix={last.usdCents !== null} /></p>
                   <p className={styles.meta}>{sourceLabel(last.source)}{lastScope ? ` (${lastScope})` : ''} · {dia(last.observedAt)}</p>
-                  {p.freshness === 'stale' && <Banner tone="notice"><p>Precio del {dia(last.observedAt)}: la fuente no se actualiza desde entonces.</p></Banner>}
+                  {p.freshness === 'stale' && <Banner tone="notice"><p>{tr('Precio del {0}: la fuente no se actualiza desde entonces.', dia(last.observedAt))}</p></Banner>}
                 </>
               ) : (
-                <p>Aún no hay precio de referencia.</p>
+                <p>{tr('Aún no hay precio de referencia.')}</p>
               )}
 
-              <SectionHeader title="Precio en cada plataforma" />
+              <SectionHeader title={tr('Precio en cada plataforma')} />
               <PlatformTable rows={platforms} entry={entry} />
 
-              <SectionHeader title="Historial de precios" />
-              <FxSegment label="Período" value={String(days)} onChange={(v) => set({ periodo: v === '30' ? null : v }, { keepPage: true })} options={PERIODS} />
+              <SectionHeader title={tr('Historial de precios')} />
+              <FxSegment label={tr('Período')} value={String(days)} onChange={(v) => set({ periodo: v === '30' ? null : v }, { keepPage: true })} options={PERIODS} />
               <PriceHistory catalogEntryId={catalogEntryId} days={days} title={title} />
               <Facts items={[
-                { label: `Tendencia ${p.trend.period} días`, value: <Trend hundredths={p.trend.changePercentHundredths} /> },
-                { label: 'Precio al inicio', value: p.trend.referencePriceAtStart ? cop(p.trend.referencePriceAtStart.cop) : 'Sin precio al inicio del período' },
-                ...(d.listingPriceCop !== null ? [{ label: 'Publicación más barata', value: <Price value={d.listingPriceCop} size="sm" /> }] : []),
-                ...(entry.artist ? [{ label: 'Ilustración', value: entry.artist }] : []),
+                { label: tr('Tendencia {0} días', p.trend.period), value: <Trend hundredths={p.trend.changePercentHundredths} /> },
+                { label: tr('Precio al inicio'), value: p.trend.referencePriceAtStart ? cop(p.trend.referencePriceAtStart.cop) : tr('Sin precio al inicio del período') },
+                ...(d.listingPriceCop !== null ? [{ label: tr('Publicación más barata'), value: <Price value={d.listingPriceCop} size="sm" /> }] : []),
+                ...(entry.artist ? [{ label: tr('Ilustración'), value: entry.artist }] : []),
               ]} />
 
-              <SectionHeader title="Publicaciones" />
+              <SectionHeader title={tr('Publicaciones')} />
               {d.listings.length === 0 ? (
-                <EmptyState>Nadie la está vendiendo ahora. Puedes agregarla a tu lista de deseos.</EmptyState>
+                <EmptyState>{tr('Nadie la está vendiendo ahora. Puedes agregarla a tu lista de deseos.')}</EmptyState>
               ) : (
                 <>
-                  <p><StateIndicator state="confirmed">{d.listings.length === 1 ? '1 publicación activa' : `${d.listings.length} publicaciones activas`}</StateIndicator></p>
-                  <ListingList rows={d.listings} label={`Publicaciones de ${title}`} />
+                  <p><StateIndicator state="confirmed">{d.listings.length === 1 ? tr('1 publicación activa') : tr('{0} publicaciones activas', d.listings.length)}</StateIndicator></p>
+                  <ListingList rows={d.listings} label={tr('Publicaciones de {0}', title)} />
                 </>
               )}
-              {d.excluded.unusableLocation > 0 && <p className={styles.meta}>{d.excluded.unusableLocation} publicaciones no aparecen porque no tienen una ubicación válida.</p>}
+              {d.excluded.unusableLocation > 0 && <p className={styles.meta}>{tr('{0} publicaciones no aparecen porque no tienen una ubicación válida.', d.excluded.unusableLocation)}</p>}
             </div>
           </article>
         );

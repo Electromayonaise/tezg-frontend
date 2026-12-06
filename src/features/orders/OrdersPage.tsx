@@ -11,26 +11,27 @@ import { Pager } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 
+import { tr } from '../../i18n/tr';
 export default function OrdersPage() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const cursor = cursors[cursors.length - 1] ?? null;
   const orders = useProcedure('orders.mine', { cursor }, { poll: true, placeholderData: (p) => p });
   return (
     <section>
-      <PageHeading>Actividad</PageHeading>
+      <PageHeading>{tr('Actividad')}</PageHeading>
       <ActivityNav />
-      <QueryView query={orders} what="tus pedidos">
+      <QueryView query={orders} what={tr('tus pedidos')}>
         {(data) => data.items.length === 0 ? (
-          <EmptyState action={<Link className="button-link primary" to="/cerca">Buscar cartas para comprar</Link>}>Aún no has comprado nada en TEZG.</EmptyState>
+          <EmptyState action={<Link className="button-link primary" to="/cerca">{tr('Buscar cartas para comprar')}</Link>}>{tr('Aún no has comprado nada en TEZG.')}</EmptyState>
         ) : (
           <>
-            <ul className={styles.rowList} aria-label="Tus pedidos">
+            <ul className={styles.rowList} aria-label={tr('Tus pedidos')}>
               {data.items.map((o) => (
                 <li key={o.orderId} className={styles.rowItem}>
                   <div>
                     <h3><Link to={`/pedidos/${o.orderId}`}>{o.listingTitle}{o.qty > 1 ? ` ×${o.qty}` : ''}</Link></h3>
                     <StateIndicator state={ORDER_STATUS[o.status].cls}>{ORDER_STATUS[o.status].label}</StateIndicator>
-                    {o.status === 'AwaitingPayment' && <p className={styles.meta}>Paga antes del {fecha(o.expiresAt)}</p>}
+                    {o.status === 'AwaitingPayment' && <p className={styles.meta}>{tr('Paga antes del {0}', fecha(o.expiresAt))}</p>}
                   </div>
                   <Price value={o.totalCop} />
                 </li>

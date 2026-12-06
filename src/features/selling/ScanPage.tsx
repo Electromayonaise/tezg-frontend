@@ -27,8 +27,9 @@ import {
 } from './scan';
 import styles from './scan.module.css';
 
+import { tr } from '../../i18n/tr';
 const CONDITIONS: Condition[] = ['NM', 'LP', 'MP', 'HP', 'DMG'];
-const UPLOAD_FAILED = 'No pudimos subir la foto. Revisa tu conexión y vuelve a intentarlo; si sigue fallando, el almacenamiento de archivos puede no estar disponible en este entorno.';
+const UPLOAD_FAILED = tr('No pudimos subir la foto. Revisa tu conexión y vuelve a intentarlo; si sigue fallando, el almacenamiento de archivos puede no estar disponible en este entorno.');
 
 type Batch = OutputOf<'inventory.createBatch'>;
 type Step =
@@ -50,8 +51,8 @@ export function ScanPage() {
   // A new attempt remounts the camera, which a successful shot or upload switched off.
   const [attempt, setAttempt] = useState(0);
 
-  const ticket = useAction('inventory.scan.createUpload', { what: 'la foto' });
-  const recognize = useAction('inventory.scan.recognize', { what: 'la foto' });
+  const ticket = useAction('inventory.scan.createUpload', { what: tr('la foto') });
+  const recognize = useAction('inventory.scan.recognize', { what: tr('la foto') });
 
   // The photo is shown from memory while the seller reviews it; its URL is released when it is replaced or left.
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
@@ -94,20 +95,20 @@ export function ScanPage() {
 
   return (
     <section>
-      <PageHeading>Escanear cartas</PageHeading>
-      <TabNav label="Vender" tabs={SELL_TABS} />
+      <PageHeading>{tr('Escanear cartas')}</PageHeading>
+      <TabNav label={tr('Vender')} tabs={SELL_TABS} />
       {step.kind === 'capture' && (
         <>
-          <p>Toma una foto de una página de hasta 4 × 4 cartas y publícalas todas de una vez. Revisarás cada carta antes de publicar.</p>
-          <Select label="¿Cómo está organizada la página?" value={`${grid.rows}x${grid.cols}`}
+          <p>{tr('Toma una foto de una página de hasta 4 × 4 cartas y publícalas todas de una vez. Revisarás cada carta antes de publicar.')}</p>
+          <Select label={tr('¿Cómo está organizada la página?')} value={`${grid.rows}x${grid.cols}`}
             onChange={(e) => { const [rows, cols] = e.target.value.split('x').map(Number); setGrid({ rows: rows!, cols: cols! }); }}
             options={GRID_PRESETS.map((g) => ({ value: `${g.rows}x${g.cols}`, label: g.label }))} />
           <CameraCapture key={attempt} grid={grid} onPhoto={(photo) => void scan(photo)} disabled={uploading} />
-          {uploading && <p role="status">Subiendo y revisando la foto…</p>}
+          {uploading && <p role="status">{tr('Subiendo y revisando la foto…')}</p>}
           {refusal && <ExplainabilityBanner focusOnMount decision={refusal}
-            action={refusal.reasonCode === 'IndividualSellerProfileIncomplete' ? <Link className="button-link" to="/vender/perfil">Completar perfil</Link> : undefined} />}
+            action={refusal.reasonCode === 'IndividualSellerProfileIncomplete' ? <Link className="button-link" to="/vender/perfil">{tr('Completar perfil')}</Link> : undefined} />}
           {failure && <Banner focusOnMount tone="refusal"><p>{failure}</p></Banner>}
-          {(refusal || failure) && photoUrl && <Button onClick={restart}>Tomar otra foto</Button>}
+          {(refusal || failure) && photoUrl && <Button onClick={restart}>{tr('Tomar otra foto')}</Button>}
         </>
       )}
       {step.kind === 'review' && photoUrl && (
@@ -128,7 +129,7 @@ function Review({ grid, photoUrl, drafts, setDrafts, decision, individual, onRet
   const [openToTrade, setOpenToTrade] = useState(false);
   const [showProblems, setShowProblems] = useState(false);
   const [picked, setPicked] = useState<Map<string, CatalogEntry>>(new Map());
-  const publish = useAction('inventory.createBatch', { invalidates: ['inventory.mine'], success: (out) => out.decision.humanMessage, what: 'tus cartas' });
+  const publish = useAction('inventory.createBatch', { invalidates: ['inventory.mine'], success: (out) => out.decision.humanMessage, what: tr('tus cartas') });
 
   const ids = useMemo(() => drafts.flatMap((d) => [...d.candidates.map((c) => c.catalogEntryId), ...(d.catalogEntryId ? [d.catalogEntryId] : [])]), [drafts]);
   const fetched = useCardEntries(ids);
@@ -152,28 +153,28 @@ function Review({ grid, photoUrl, drafts, setDrafts, decision, individual, onRet
     <>
       <div className={page.split}>
         <div>
-          <img src={photoUrl} alt="La foto de la página que tomaste" className={styles.photo} />
-          <Button onClick={onRetake}>Tomar otra foto</Button>
+          <img src={photoUrl} alt={tr('La foto de la página que tomaste')} className={styles.photo} />
+          <Button onClick={onRetake}>{tr('Tomar otra foto')}</Button>
         </div>
         <div>
           <ExplainabilityBanner decision={decision} />
           <div className={page.card}>
-            <h2>Para toda la página</h2>
+            <h2>{tr('Para toda la página')}</h2>
             <div className={styles.bulk}>
-              <Select label="Estado" value={bulkCondition} onChange={(e) => setBulkCondition(e.target.value as Condition)}
+              <Select label={tr('Estado')} value={bulkCondition} onChange={(e) => setBulkCondition(e.target.value as Condition)}
                 options={CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABEL[c] ?? c }))} />
-              <TextField label="Precio por carta" hint="Entre $1.000 y $100.000.000" inputMode="numeric" value={bulkPrice} onChange={(e) => setBulkPrice(e.target.value)} />
-              <Button onClick={applyToAll}>Aplicar a todas</Button>
+              <TextField label={tr('Precio por carta')} hint={tr('Entre $1.000 y $100.000.000')} inputMode="numeric" value={bulkPrice} onChange={(e) => setBulkPrice(e.target.value)} />
+              <Button onClick={applyToAll}>{tr('Aplicar a todas')}</Button>
             </div>
-            {individual && <Checkbox label="Abiertas a intercambios" checked={openToTrade} onChange={(e) => setOpenToTrade(e.target.checked)} />}
-            <p className={page.meta}>Se publican en tu punto de encuentro{individual ? ' del perfil' : ' de la tienda'}. Puedes cambiar cada carta abajo.</p>
+            {individual && <Checkbox label={tr('Abiertas a intercambios')} checked={openToTrade} onChange={(e) => setOpenToTrade(e.target.checked)} />}
+            <p className={page.meta}>{tr('Se publican en tu punto de encuentro')}{individual ? tr(' del perfil') : tr(' de la tienda')}{tr('. Puedes cambiar cada carta abajo.')}</p>
           </div>
         </div>
       </div>
 
       {showProblems && <ErrorSummary items={problems.map(({ d, problem }) => ({ fieldId: `pocket-${pocketKey(d)}`, message: `${pocketName(d)}: ${problem}` }))} />}
 
-      <ol className={styles.pockets} aria-label="Cartas de la página">
+      <ol className={styles.pockets} aria-label={tr('Cartas de la página')}>
         {drafts.map((d) => (
           <Pocket key={pocketKey(d)} d={d} grid={grid} photoUrl={photoUrl} entryOf={entryOf} problem={showProblems ? pocketProblem(d) : null}
             onChange={(change) => update(pocketKey(d), change)}
@@ -182,12 +183,12 @@ function Review({ grid, photoUrl, drafts, setDrafts, decision, individual, onRet
       </ol>
 
       {publish.refusal && <ExplainabilityBanner focusOnMount decision={publish.refusal}
-        action={publish.refusal.reasonCode === 'IndividualSellerProfileIncomplete' ? <Link className="button-link" to="/vender/perfil">Completar perfil</Link> : undefined} />}
+        action={publish.refusal.reasonCode === 'IndividualSellerProfileIncomplete' ? <Link className="button-link" to="/vender/perfil">{tr('Completar perfil')}</Link> : undefined} />}
       {publish.failure && <Banner focusOnMount tone="refusal"><p>{publish.failure}</p></Banner>}
       <div className={styles.publishBar}>
-        <span>{ready.length} de {included.length} cartas listas para publicar</span>
-        <Button variant="primary" pending={publish.pending} pendingLabel="Publicando…" onClick={() => void submit()}>
-          {ready.length === 1 ? 'Publicar 1 carta' : `Publicar ${ready.length} cartas`}
+        <span>{tr('{0} de {1} cartas listas para publicar', ready.length, included.length)}</span>
+        <Button variant="primary" pending={publish.pending} pendingLabel={tr('Publicando…')} onClick={() => void submit()}>
+          {ready.length === 1 ? tr('Publicar 1 carta') : tr('Publicar {0} cartas', ready.length)}
         </Button>
       </div>
     </>
@@ -206,21 +207,21 @@ function Pocket({ d, grid, photoUrl, entryOf, problem, onChange, onPick }: {
   return (
     <li className={styles.pocket} data-included={d.include} data-problem={problem !== null}>
       <h3>{name}</h3>
-      <div className={styles.crop} role="img" aria-label={`${name} de tu foto`} style={pocketStyle(photoUrl, grid, d)} />
-      <Checkbox id={`pocket-${key}`} label="Publicar esta carta" checked={d.include} onChange={(e) => onChange({ include: e.target.checked })}
+      <div className={styles.crop} role="img" aria-label={tr('{0} de tu foto', name)} style={pocketStyle(photoUrl, grid, d)} />
+      <Checkbox id={`pocket-${key}`} label={tr('Publicar esta carta')} checked={d.include} onChange={(e) => onChange({ include: e.target.checked })}
         error={problem ?? undefined} />
       {d.include && (
         <>
           {d.candidates.length > 0 && (
             <fieldset className={styles.candidates}>
-              <legend>¿Cuál es?</legend>
+              <legend>{tr('¿Cuál es?')}</legend>
               {d.candidates.map((c) => {
                 const entry = entryOf(c.catalogEntryId);
                 return (
                   <label key={c.catalogEntryId} className={styles.candidate}>
                     <input type="radio" name={`candidate-${key}`} checked={d.catalogEntryId === c.catalogEntryId}
                       onChange={() => onChange({ catalogEntryId: c.catalogEntryId, pickedByHand: false })} />
-                    {entry ? `${entry.name} · ${setAndNumber(entry)}` : 'Cargando carta…'} <span className={page.meta}>({confidenceLabel(c.confidence)})</span>
+                    {entry ? `${entry.name} · ${setAndNumber(entry)}` : tr('Cargando carta…')} <span className={page.meta}>({confidenceLabel(c.confidence)})</span>
                   </label>
                 );
               })}
@@ -229,17 +230,17 @@ function Pocket({ d, grid, photoUrl, entryOf, problem, onChange, onPick }: {
           {chosen ? (
             <p><CardArt src={chosen.imageUrl} alt={cardAlt(chosen)} size="sm" /> <strong>{chosen.name}</strong> · {setAndNumber(chosen)}</p>
           ) : (
-            <p className={page.meta}>{d.candidates.length > 0 ? 'Elige una de las sugerencias o busca la carta.' : 'Busca qué carta es.'}</p>
+            <p className={page.meta}>{d.candidates.length > 0 ? tr('Elige una de las sugerencias o busca la carta.') : tr('Busca qué carta es.')}</p>
           )}
-          <Button onClick={() => setChoosing((v) => !v)} aria-expanded={choosing}>{choosing ? 'Cerrar búsqueda' : chosen ? 'Cambiar carta' : 'Buscar carta'}</Button>
-          {choosing && <CardPicker label={`Carta de ${name.toLowerCase()}`} chosen={chosen ?? null} onPick={(entry) => { onPick(entry); setChoosing(false); }} />}
+          <Button onClick={() => setChoosing((v) => !v)} aria-expanded={choosing}>{choosing ? tr('Cerrar búsqueda') : chosen ? tr('Cambiar carta') : tr('Buscar carta')}</Button>
+          {choosing && <CardPicker label={tr('Carta de {0}', name.toLowerCase())} chosen={chosen ?? null} onPick={(entry) => { onPick(entry); setChoosing(false); }} />}
           <div className={styles.fields}>
             {!sealed && (
-              <Select label="Estado" value={d.condition} onChange={(e) => onChange({ condition: e.target.value as Condition })}
+              <Select label={tr('Estado')} value={d.condition} onChange={(e) => onChange({ condition: e.target.value as Condition })}
                 options={CONDITIONS.map((c) => ({ value: c, label: CONDITION_LABEL[c] ?? c }))} />
             )}
-            <TextField label="Precio" inputMode="numeric" value={d.price} onChange={(e) => onChange({ price: e.target.value })} />
-            <TextField label="Unidades" type="number" min={1} max={999} value={d.quantity} onChange={(e) => onChange({ quantity: e.target.value })} />
+            <TextField label={tr('Precio')} inputMode="numeric" value={d.price} onChange={(e) => onChange({ price: e.target.value })} />
+            <TextField label={tr('Unidades')} type="number" min={1} max={999} value={d.quantity} onChange={(e) => onChange({ quantity: e.target.value })} />
           </div>
         </>
       )}
@@ -251,22 +252,22 @@ function Results({ batch, pockets, onAgain }: { batch: Batch; pockets: PocketDra
   return (
     <>
       <ExplainabilityBanner focusOnMount decision={batch.decision} />
-      <ol className={page.rowList} aria-label="Resultado de cada carta">
+      <ol className={page.rowList} aria-label={tr('Resultado de cada carta')}>
         {batch.results.map((r) => {
           const pocket = pockets[r.index];
           return (
             <li key={r.index} className={page.rowItem}>
-              <span>{pocket ? pocketName(pocket) : `Carta ${r.index + 1}`}</span>
+              <span>{pocket ? pocketName(pocket) : tr('Carta {0}', r.index + 1)}</span>
               {r.ok && r.listingId
-                ? <Link to={`/publicacion/${r.listingId}`}>Ver publicación</Link>
+                ? <Link to={`/publicacion/${r.listingId}`}>{tr('Ver publicación')}</Link>
                 : r.decision && <ExplainabilityBanner decision={r.decision} />}
             </li>
           );
         })}
       </ol>
       <div className={page.actions}>
-        <Button variant="primary" onClick={onAgain}>Escanear otra página</Button>
-        <Link className="button-link" to="/vender/publicaciones">Ver mis publicaciones</Link>
+        <Button variant="primary" onClick={onAgain}>{tr('Escanear otra página')}</Button>
+        <Link className="button-link" to="/vender/publicaciones">{tr('Ver mis publicaciones')}</Link>
       </div>
     </>
   );

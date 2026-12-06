@@ -52,6 +52,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/trpc/access.setPreferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** IDN-3.preferences setPreferences (contracts.md §1) */
+        post: operations["access_setPreferences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trpc/verification.submit": {
         parameters: {
             query?: never;
@@ -2535,6 +2552,7 @@ export type components = {
             capabilities: {
                 [key: string]: boolean;
             };
+            preferences: components["schemas"]["UserPreferences"];
         };
         GetMyApplicationStatusResponse: {
             status: components["schemas"]["ApplicationStatus"] | "none";
@@ -3067,6 +3085,11 @@ export type components = {
             muted: boolean;
             decision: components["schemas"]["ExplanationDTO"];
         };
+        /** @enum {string} */
+        SetNameLanguage: "en" | "es";
+        SetPreferencesResponse: {
+            preferences: components["schemas"]["UserPreferences"];
+        };
         SetRejectionReasonActiveResponse: {
             code: string;
             active: boolean;
@@ -3132,6 +3155,8 @@ export type components = {
             /** @constant */
             requestedQty: 1;
         };
+        /** @enum {string} */
+        UiLanguage: "es" | "en";
         UnhideReviewResponse: components["schemas"]["HideReviewResponse"];
         UpdatePaymentInstructionsResponse: {
             /** Format: date-time */
@@ -3152,6 +3177,10 @@ export type components = {
         UpsertRejectionReasonResponse: {
             code: string;
             changed: boolean;
+        };
+        UserPreferences: {
+            uiLanguage: components["schemas"]["UiLanguage"];
+            setNameLanguage: components["schemas"]["SetNameLanguage"];
         };
         ValuationHistoryResponse: {
             points: {
@@ -3436,6 +3465,70 @@ export interface operations {
                     "application/json": {
                         result: {
                             data: components["schemas"]["GetMeResponse"];
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: RequestValidationFailed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "RequestValidationFailed";
+                            /** @constant */
+                            httpStatus?: 400;
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: NotAuthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "NotAuthenticated";
+                            /** @constant */
+                            httpStatus?: 401;
+                        };
+                    };
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    access_setPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    uiLanguage: components["schemas"]["UiLanguage"];
+                    setNameLanguage: components["schemas"]["SetNameLanguage"];
+                };
+            };
+        };
+        responses: {
+            /** @description Success: the tRPC result envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        result: {
+                            data: components["schemas"]["SetPreferencesResponse"];
                         };
                     };
                 };
@@ -13221,6 +13314,7 @@ export interface operations {
 export const PROCEDURES = {
   "access.completeIndividualProfile": { kind: "mutation", access: "authed" },
   "access.me": { kind: "query", access: "authed" },
+  "access.setPreferences": { kind: "mutation", access: "authed" },
   "access.traceCapabilities": { kind: "mutation", access: "admin" },
   "admin.events.deliveries": { kind: "query", access: "admin" },
   "admin.events.deliveryHealth": { kind: "query", access: "admin" },
@@ -13343,6 +13437,7 @@ type Data<Op> = Op extends { responses: { 200: { content: { "application/json": 
 export interface ProcedureTypes {
   "access.completeIndividualProfile": { input: Body<operations["access_completeIndividualProfile"]>; output: Data<operations["access_completeIndividualProfile"]> };
   "access.me": { input: Body<operations["access_me"]>; output: Data<operations["access_me"]> };
+  "access.setPreferences": { input: Body<operations["access_setPreferences"]>; output: Data<operations["access_setPreferences"]> };
   "access.traceCapabilities": { input: Body<operations["access_traceCapabilities"]>; output: Data<operations["access_traceCapabilities"]> };
   "admin.events.deliveries": { input: Body<operations["admin_events_deliveries"]>; output: Data<operations["admin_events_deliveries"]> };
   "admin.events.deliveryHealth": { input: Body<operations["admin_events_deliveryHealth"]>; output: Data<operations["admin_events_deliveryHealth"]> };

@@ -7,6 +7,7 @@ import { Osd } from '../ui/primitives/Osd';
 import { PageHeading } from '../ui/primitives/PageHeading';
 import styles from './auth.module.css';
 
+import { tr } from '../i18n/tr';
 const CARDS = ['pikachu-surging', 'umbreon-prismatic', 'rayquaza', 'mega-gardevoir', 'charizard-151', 'giratina', 'sunbreon', 'mega-gengar', 'magikarp'];
 
 export function AuthFrame({ title, intro, children, binder }: {
@@ -34,7 +35,7 @@ export function AuthFrame({ title, intro, children, binder }: {
             </span>
           ))}
         </div>
-        <p className={styles.caption}>{binder === 'start' ? 'Tu carpeta empieza con una carta.' : 'Tu carpeta sigue donde la dejaste.'}</p>
+        <p className={styles.caption}>{binder === 'start' ? tr('Tu carpeta empieza con una carta.') : tr('Tu carpeta sigue donde la dejaste.')}</p>
       </div>
     </section>
   );

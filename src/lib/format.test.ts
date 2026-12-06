@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { setUiLanguageForTest } from '../i18n/language';
 import { cop, dia, distance, fecha, hora, percent, relative, usd } from './format';
 
 // Spaces in the output are non-breaking; compare with plain spaces.
@@ -59,5 +60,28 @@ describe('dates, in Bogotá time whatever the device zone', () => {
     expect(relative(now - 2 * 3600_000, now)).toBe('hace 2 horas');
     expect(relative(now - 30_000, now)).toBe('ahora');
     expect(relative(now - 86_400_000, now)).toBe('ayer');
+  });
+});
+
+describe('the English interface (decision log Impl-2 #67)', () => {
+  beforeEach(() => setUiLanguageForTest('en'));
+  afterEach(() => setUiLanguageForTest('es'));
+
+  it('writes money with en-US separators', () => {
+    expect(cop(1310500)).toBe('$1,310,500');
+    expect(usd(12.34, '2026-09-29T15:00:00Z')).toBe('US$12.34 · FX rate as of Sep 29, 2026');
+    expect(plain(percent(-3.2))).toBe('\u22123.20 %');
+  });
+
+  it('writes dates and times in English, still in Bogotá time', () => {
+    expect(dia('2026-10-07T03:00:00Z')).toBe('Oct 6, 2026');
+    expect(plain(fecha('2026-09-29T20:00:00Z'))).toBe('Sep 29, 2026, 3:00 PM');
+    expect(plain(hora('2026-10-01T05:00:00Z'))).toBe('12:00 AM');
+  });
+
+  it('writes relative times in English', () => {
+    const now = Date.parse('2026-11-18T12:00:00Z');
+    expect(relative(now - 2 * 3600_000, now)).toBe('2 hours ago');
+    expect(relative(now - 86_400_000, now)).toBe('yesterday');
   });
 });

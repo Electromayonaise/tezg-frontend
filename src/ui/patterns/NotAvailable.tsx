@@ -7,10 +7,11 @@ import { Osd } from '../primitives/Osd';
 import { PageHeading } from '../primitives/PageHeading';
 import styles from './patterns.module.css';
 
+import { tr } from '../../i18n/tr';
 export function NotAvailable({ message = t.notAvailable.page, back }: { message?: string; back?: { to: string; label: string } }) {
   return (
     <section className={styles.notAvailable}>
-      <Osd>SIN SEÑAL</Osd>
+      <Osd>{tr('SIN SEÑAL')}</Osd>
       <PageHeading>{t.notAvailable.title}</PageHeading>
       <p>{message}</p>
       <p><Link to={back?.to ?? '/'}>{back?.label ?? t.notAvailable.home}</Link></p>

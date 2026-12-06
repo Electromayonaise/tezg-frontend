@@ -9,7 +9,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import { Link, useParams } from 'react-router';
-import { useCardEntries } from '../../api/catalog';
+import { setNameOf, useCardEntries } from '../../api/catalog';
 import { useProcedure } from '../../api/query';
 import { dia } from '../../lib/format';
 import { useMediaQuery } from '../../lib/media';
@@ -26,12 +26,13 @@ import { spineColor } from './spine';
 import { moveTo, useDragReorder } from './useDragReorder';
 import styles from './binder.module.css';
 
+import { tr } from '../../i18n/tr';
 const SORTS = [
-  { value: 'manual', label: 'Mi orden' },
-  { value: 'setNumber', label: 'Colección y número' },
-  { value: 'name', label: 'Nombre' },
-  { value: 'acquiredAt', label: 'Fecha en que la conseguí' },
-  { value: 'acquiredPriceCop', label: 'Precio que pagué' },
+  { value: 'manual', label: tr('Mi orden') },
+  { value: 'setNumber', label: tr('Colección y número') },
+  { value: 'name', label: tr('Nombre') },
+  { value: 'acquiredAt', label: tr('Fecha en que la conseguí') },
+  { value: 'acquiredPriceCop', label: tr('Precio que pagué') },
 ] as const;
 type Sort = (typeof SORTS)[number]['value'];
 
@@ -63,10 +64,10 @@ export default function BinderPage() {
   const [lifted, setLifted] = useState<{ id: string; startOrder: string[] } | null>(null);
   const focusAfter = useRef<string | null>(null);
 
-  const reorder = useAction('collections.reorder', { invalidates: ['collections.binder'], success: 'Guardamos el nuevo orden de tu carpeta.', what: 'el orden' });
-  const layout = useAction('collections.setLayout', { invalidates: ['collections.binder'], success: 'Cambiaste el tamaño de las páginas.', what: 'el tamaño de página' });
-  const move = useAction('collections.moveEntry', { invalidates: ['collections.binder', 'collections.list'], success: 'Moviste la carta a otra carpeta.', what: 'el movimiento' });
-  const copy = useAction('collections.copyEntry', { invalidates: ['collections.list'], success: 'Copiaste la carta a otra carpeta.', what: 'la copia' });
+  const reorder = useAction('collections.reorder', { invalidates: ['collections.binder'], success: tr('Guardamos el nuevo orden de tu carpeta.'), what: tr('el orden') });
+  const layout = useAction('collections.setLayout', { invalidates: ['collections.binder'], success: tr('Cambiaste el tamaño de las páginas.'), what: tr('el tamaño de página') });
+  const move = useAction('collections.moveEntry', { invalidates: ['collections.binder', 'collections.list'], success: tr('Moviste la carta a otra carpeta.'), what: tr('el movimiento') });
+  const copy = useAction('collections.copyEntry', { invalidates: ['collections.list'], success: tr('Copiaste la carta a otra carpeta.'), what: tr('la copia') });
 
   const rows = b?.rows ?? 3;
   const cols = b?.cols ?? 3;
@@ -76,10 +77,10 @@ export default function BinderPage() {
   const spreads = Math.max(1, Math.ceil(pageCount / perSpread));
   const spread = Math.min(page, spreads);
   const binders = list.data?.collections ?? [];
-  const name = binders.find((c) => c.collectionId === collectionId)?.name ?? 'Carpeta';
+  const name = binders.find((c) => c.collectionId === collectionId)?.name ?? tr('Carpeta');
   const others = binders.filter((c) => c.collectionId !== collectionId);
 
-  const titleOf = (id: string) => byId.get(id)?.title ?? 'Carta';
+  const titleOf = (id: string) => byId.get(id)?.title ?? tr('Carta');
   const imageOf = (id: string) => {
     const e = byId.get(id);
     return e?.imageUrl ?? (e?.catalogEntryId ? entries.get(e.catalogEntryId)?.imageUrl : null) ?? null;
@@ -99,11 +100,11 @@ export default function BinderPage() {
       if (binder && binder !== collectionId) {
         const target = binders.find((c) => c.collectionId === binder);
         setLocalOrder(next.filter((x) => x !== id));
-        void move.run({ entryId: id, targetCollectionId: binder }).then((ok) => { if (ok && target) announce(`${titleOf(id)} ahora está en «${target.name}».`); });
+        void move.run({ entryId: id, targetCollectionId: binder }).then((ok) => { if (ok && target) announce(tr('{0} ahora está en «{1}».', titleOf(id), target.name)); });
         return;
       }
       if (moved) {
-        announce(`${titleOf(id)} quedó en la posición ${next.indexOf(id) + 1} de ${next.length}.`);
+        announce(tr('{0} quedó en la posición {1} de {2}.', titleOf(id), next.indexOf(id) + 1, next.length));
         save(next);
       }
     },
@@ -117,11 +118,11 @@ export default function BinderPage() {
       if (!lifted) {
         toManual();
         setLifted({ id, startOrder: order });
-        announce(`Levantaste ${titleOf(id)}, posición ${order.indexOf(id) + 1}. Usa las flechas para moverla y Espacio para soltarla.`);
+        announce(tr('Levantaste {0}, posición {1}. Usa las flechas para moverla y Espacio para soltarla.', titleOf(id), order.indexOf(id) + 1));
       } else {
         const changed = order.some((x, i) => x !== lifted.startOrder[i]);
         setLifted(null);
-        announce(`Soltaste ${titleOf(id)} en la posición ${order.indexOf(id) + 1}.`);
+        announce(tr('Soltaste {0} en la posición {1}.', titleOf(id), order.indexOf(id) + 1));
         if (changed) save(order);
       }
       return;
@@ -130,7 +131,7 @@ export default function BinderPage() {
       e.preventDefault();
       setLocalOrder(lifted.startOrder);
       setLifted(null);
-      announce('Dejaste la carta donde estaba.');
+      announce(tr('Dejaste la carta donde estaba.'));
       return;
     }
     if (!lifted || lifted.id !== id) return;
@@ -143,7 +144,7 @@ export default function BinderPage() {
     setLocalOrder(moveTo(order, id, to));
     focusAfter.current = id;
     if (spreadOf(to) !== spread) setPage(spreadOf(to));
-    announce(`${titleOf(id)}, posición ${to + 1} de ${order.length}.`);
+    announce(tr('{0}, posición {1} de {2}.', titleOf(id), to + 1, order.length));
   };
 
   // Keep focus on the lifted card after it moves (its element may be re-created on another page).
@@ -158,14 +159,14 @@ export default function BinderPage() {
   const dragged = drag ? byId.get(drag.id) : undefined;
   const draggedArt = drag ? imageOf(drag.id) : null;
   const sets = new Map<string, string>();
-  for (const e of b?.entries ?? []) { const card = e.catalogEntryId ? entries.get(e.catalogEntryId) : undefined; if (card) sets.set(card.setId, card.setName ?? 'Colección'); }
+  for (const e of b?.entries ?? []) { const card = e.catalogEntryId ? entries.get(e.catalogEntryId) : undefined; if (card) sets.set(card.setId, setNameOf(card) ?? tr('Colección')); }
   const firstPage = (spread - 1) * perSpread;
   const spreadPages = Array.from({ length: perSpread }, (_, i) => firstPage + i);
 
   return (
     <div className={styles.layout} data-dragging={drag ? '' : undefined}>
-      <aside className={styles.rail} aria-label="Tus carpetas">
-        <p className={styles.railTitle}>Tus carpetas</p>
+      <aside className={styles.rail} aria-label={tr('Tus carpetas')}>
+        <p className={styles.railTitle}>{tr('Tus carpetas')}</p>
         <ul>
           {binders.map((c) => {
             const current = c.collectionId === collectionId;
@@ -175,51 +176,51 @@ export default function BinderPage() {
                   data-binder-drop={current ? undefined : c.collectionId} data-over={drag?.overBinder === c.collectionId || undefined}
                   style={{ '--spine': spineColor(c.collectionId) } as CSSProperties}>
                   <span className={styles.spineName}>{c.name}</span>
-                  <span className={styles.spineCount}>{drag && !current ? 'Soltar aquí' : c.entryCount}</span>
+                  <span className={styles.spineCount}>{drag && !current ? tr('Soltar aquí') : c.entryCount}</span>
                 </Link>
               </li>
             );
           })}
         </ul>
-        <Link to="/coleccion" className={styles.railAll}>Ver todas mis carpetas</Link>
+        <Link to="/coleccion" className={styles.railAll}>{tr('Ver todas mis carpetas')}</Link>
       </aside>
 
       <section className={styles.main}>
         <header className={styles.head}>
           <div>
             <PageHeading>{name}</PageHeading>
-            <p className={styles.sub}>{order.length === 1 ? '1 carta' : `${order.length} cartas`}, {pageCount === 1 ? '1 página' : `${pageCount} páginas`}</p>
+            <p className={styles.sub}>{order.length === 1 ? tr('1 carta') : tr('{0} cartas', order.length)}, {pageCount === 1 ? tr('1 página') : tr('{0} páginas', pageCount)}</p>
           </div>
           <div className={styles.headActions}>
-            <Link className="button-link" to={`/coleccion/${collectionId}/valor`}>Ver valor</Link>
-            <Link className="button-link primary" to={`/coleccion/${collectionId}/agregar`}>Agregar carta</Link>
+            <Link className="button-link" to={`/coleccion/${collectionId}/valor`}>{tr('Ver valor')}</Link>
+            <Link className="button-link primary" to={`/coleccion/${collectionId}/agregar`}>{tr('Agregar carta')}</Link>
           </div>
         </header>
 
         <div className={styles.toolbar}>
-          <Select label="Ordenar por" value={sort} onChange={(e) => { setLocalOrder(null); set({ orden: e.target.value === 'manual' ? null : e.target.value }); }} options={SORTS} />
-          <Select label="Colección del catálogo" value={setId ?? ''} onChange={(e) => set({ set: e.target.value || null })}
-            options={[{ value: '', label: 'Todas' }, ...[...sets].map(([value, label]) => ({ value, label }))]} />
-          <Select label="Bolsillos por página" value={`${rows}x${cols}`}
+          <Select label={tr('Ordenar por')} value={sort} onChange={(e) => { setLocalOrder(null); set({ orden: e.target.value === 'manual' ? null : e.target.value }); }} options={SORTS} />
+          <Select label={tr('Colección del catálogo')} value={setId ?? ''} onChange={(e) => set({ set: e.target.value || null })}
+            options={[{ value: '', label: tr('Todas') }, ...[...sets].map(([value, label]) => ({ value, label }))]} />
+          <Select label={tr('Bolsillos por página')} value={`${rows}x${cols}`}
             onChange={(e) => { const [r, c] = e.target.value.split('x').map(Number); void layout.run({ collectionId, rows: r!, cols: c! }); }}
             options={['2x2', '3x3', '3x4', '4x4', '5x5'].map((v) => ({ value: v, label: v.replace('x', ' × ') }))} />
         </div>
 
         {b?.completion && (
           <div className={styles.completion}>
-            <p>Tienes {b.completion.ownedDistinct} de {b.completion.cardEntryCount} cartas de esta colección{b.completion.completionPercent !== null ? ` (${b.completion.completionPercent} %)` : ''}</p>
+            <p>{tr('Tienes {0} de {1} cartas de esta colección', b.completion.ownedDistinct, b.completion.cardEntryCount)}{b.completion.completionPercent !== null ? ` (${b.completion.completionPercent} %)` : ''}</p>
             <div className={styles.bar} aria-hidden="true"><span style={{ width: `${b.completion.completionPercent ?? 0}%` }} /></div>
           </div>
         )}
         {[reorder, layout, move, copy].map((a, i) => a.refusal ? <ExplainabilityBanner key={i} focusOnMount decision={a.refusal} /> : null)}
 
-        <QueryView query={view} what="tu carpeta" notAvailable={{ message: 'No encontramos esta carpeta en tu cuenta.', back: { to: '/coleccion', label: 'Volver a Mi colección' } }}>
+        <QueryView query={view} what={tr('tu carpeta')} notAvailable={{ message: tr('No encontramos esta carpeta en tu cuenta.'), back: { to: '/coleccion', label: tr('Volver a Mi colección') } }}>
           {() => (
             <>
               <p id={hintId} className={styles.hint}>
                 {order.length > 0
-                  ? 'Arrastra una carta para cambiarla de lugar, o suéltala sobre otra carpeta para moverla allí. Con el teclado, Espacio la levanta, las flechas la mueven y Espacio la suelta.'
-                  : 'Esta carpeta está vacía. Agrega tu primera carta desde el catálogo o a mano.'}
+                  ? tr('Arrastra una carta para cambiarla de lugar, o suéltala sobre otra carpeta para moverla allí. Con el teclado, Espacio la levanta, las flechas la mueven y Espacio la suelta.')
+                  : tr('Esta carpeta está vacía. Agrega tu primera carta desde el catálogo o a mano.')}
               </p>
               <div className={styles.binder} data-spread={perSpread} style={{ '--spine': spineColor(collectionId) } as CSSProperties}>
                 {drag && spread > 1 && <div className={styles.flip} data-flip="-1" data-side="prev" aria-hidden="true">◀</div>}
@@ -230,13 +231,13 @@ export default function BinderPage() {
                   return (
                     <div key={p} className={styles.pageWrap} data-side={k === 0 ? 'left' : 'right'}>
                       <ol className={styles.page} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} start={p * perPage + 1}
-                        aria-label={`Página ${p + 1} de ${pageCount}`}>
+                        aria-label={tr('Página {0} de {1}', p + 1, pageCount)}>
                         {ids.map((id, i) => {
                           const e = byId.get(id)!;
                           const card = e.catalogEntryId ? entries.get(e.catalogEntryId) : undefined;
                           const src = imageOf(id);
                           const position = p * perPage + i + 1;
-                          const label = `Posición ${position}: ${e.title}${card ? `, ${card.setName ?? ''} #${card.number}` : ''}${e.qty > 1 ? `, ${e.qty} copias` : ''}`;
+                          const label = tr('Posición {0}: {1}{2}{3}', position, e.title, card ? `, ${setNameOf(card) ?? ''} #${card.number}` : '', e.qty > 1 ? tr(', {0} copias', e.qty) : '');
                           return (
                             <motion.li key={id} layout={animate ? 'position' : false} transition={{ type: 'spring', stiffness: 520, damping: 40 }}
                               {...bind(id)} tabIndex={0} aria-label={label} aria-describedby={hintId}
@@ -251,7 +252,7 @@ export default function BinderPage() {
                         {Array.from({ length: empty }, (_, i) => (
                           <li key={`empty-${i}`} className={styles.sleeve} aria-hidden={p * perPage + ids.length + i !== order.length || undefined}>
                             {p * perPage + ids.length + i === order.length && !drag && (
-                              <Link to={`/coleccion/${collectionId}/agregar`} className={styles.addPocket}><span aria-hidden="true">+</span>Agregar carta</Link>
+                              <Link to={`/coleccion/${collectionId}/agregar`} className={styles.addPocket}><span aria-hidden="true">+</span>{tr('Agregar carta')}</Link>
                             )}
                           </li>
                         ))}
@@ -261,10 +262,10 @@ export default function BinderPage() {
                 })}
               </div>
               {spreads > 1 && (
-                <nav className={styles.pager} aria-label="Páginas de la carpeta">
-                  {spread > 1 ? <Button onClick={() => setPage(spread - 1)}>Anterior</Button> : <span />}
-                  <span>{perSpread === 2 ? `Páginas ${firstPage + 1} y ${Math.min(firstPage + 2, pageCount)} de ${pageCount}` : `Página ${spread} de ${pageCount}`}</span>
-                  {spread < spreads ? <Button onClick={() => setPage(spread + 1)}>Siguiente</Button> : <span />}
+                <nav className={styles.pager} aria-label={tr('Páginas de la carpeta')}>
+                  {spread > 1 ? <Button onClick={() => setPage(spread - 1)}>{tr('Anterior')}</Button> : <span />}
+                  <span>{perSpread === 2 ? tr('Páginas {0} y {1} de {2}', firstPage + 1, Math.min(firstPage + 2, pageCount), pageCount) : tr('Página {0} de {1}', spread, pageCount)}</span>
+                  {spread < spreads ? <Button onClick={() => setPage(spread + 1)}>{tr('Siguiente')}</Button> : <span />}
                 </nav>
               )}
             </>
@@ -282,7 +283,7 @@ export default function BinderPage() {
       {openedEntry && (
         <CardPanel key={openedEntry.entryId} onClose={() => setOpened(null)}
           title={openedEntry.title} qty={openedEntry.qty} acquiredAt={openedEntry.acquiredAt} source={openedEntry.source}
-          imageUrl={imageOf(openedEntry.entryId)} subtitle={openedCard ? `${openedCard.setName ?? ''} #${openedCard.number}` : null}
+          imageUrl={imageOf(openedEntry.entryId)} subtitle={openedCard ? `${setNameOf(openedCard) ?? ''} #${openedCard.number}` : null}
           cardHref={openedEntry.cardKind === 'catalog' && openedEntry.catalogEntryId ? `/c/${openedEntry.catalogEntryId}` : null}
           externalUrl={openedEntry.cardKind === 'external' ? openedEntry.externalUrl : null}
           others={others} movePending={move.pending} copyPending={copy.pending}
@@ -326,25 +327,25 @@ function CardPanel(props: CardPanelProps) {
   }, []);
   return (
     <aside className={styles.panel} role="dialog" aria-labelledby={titleId}>
-      <button type="button" className={styles.panelClose} onClick={props.onClose} aria-label="Cerrar">×</button>
+      <button type="button" className={styles.panelClose} onClick={props.onClose} aria-label={tr('Cerrar')}>×</button>
       {props.imageUrl && <img className={`${styles.panelArt} vhs-exempt`} src={props.imageUrl} alt="" referrerPolicy="no-referrer" />}
       <h2 id={titleId} ref={headingRef} tabIndex={-1}>{props.title}{props.qty > 1 ? ` ×${props.qty}` : ''}</h2>
       {props.subtitle && <p className={styles.sub}>{props.subtitle}</p>}
       <dl className={styles.panelFacts}>
-        <div><dt>La conseguiste</dt><dd>{dia(`${props.acquiredAt}T12:00:00Z`)}</dd></div>
-        <div><dt>Origen</dt><dd>{props.source === 'PlatformPurchase' ? 'Comprada en TEZG' : 'Agregada a mano'}</dd></div>
+        <div><dt>{tr('La conseguiste')}</dt><dd>{dia(`${props.acquiredAt}T12:00:00Z`)}</dd></div>
+        <div><dt>{tr('Origen')}</dt><dd>{props.source === 'PlatformPurchase' ? tr('Comprada en TEZG') : tr('Agregada a mano')}</dd></div>
       </dl>
       <div className={styles.panelLinks}>
-        {props.cardHref && <Link className="button-link" to={props.cardHref}>Ver carta y precio</Link>}
-        {props.externalUrl && <a className="button-link" href={props.externalUrl} target="_blank" rel="noopener noreferrer">Abrir enlace</a>}
+        {props.cardHref && <Link className="button-link" to={props.cardHref}>{tr('Ver carta y precio')}</Link>}
+        {props.externalUrl && <a className="button-link" href={props.externalUrl} target="_blank" rel="noopener noreferrer">{tr('Abrir enlace')}</a>}
       </div>
       {props.others.length > 0 && (
         <div className={styles.panelMove}>
-          <Select label="Llevar a otra carpeta" value={target} onChange={(e) => setTarget(e.target.value)}
+          <Select label={tr('Llevar a otra carpeta')} value={target} onChange={(e) => setTarget(e.target.value)}
             options={props.others.map((c) => ({ value: c.collectionId, label: c.name }))} />
           <div className={styles.panelButtons}>
-            <Button variant="primary" pending={props.movePending} onClick={() => props.onMove(target)}>Mover allí</Button>
-            <Button pending={props.copyPending} onClick={() => props.onCopy(target)}>Copiar allí</Button>
+            <Button variant="primary" pending={props.movePending} onClick={() => props.onMove(target)}>{tr('Mover allí')}</Button>
+            <Button pending={props.copyPending} onClick={() => props.onCopy(target)}>{tr('Copiar allí')}</Button>
           </div>
         </div>
       )}

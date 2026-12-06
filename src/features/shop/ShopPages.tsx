@@ -24,21 +24,22 @@ import { TextField } from '../../ui/primitives/TextField';
 import styles from '../../ui/patterns/page.module.css';
 import shop from './shop.module.css';
 
+import { tr } from '../../i18n/tr';
 const MINUS = '−';
 
 // ------------------------------------------------------------------ 5.2 status (usted)
 
 type StepState = 'done' | 'current' | 'refused' | 'todo';
-const STEP_WORD: Record<StepState, string> = { done: 'Hecho', current: 'En curso', refused: 'No aprobada', todo: 'Pendiente' };
+const STEP_WORD: Record<StepState, string> = { done: tr('Hecho'), current: tr('En curso'), refused: tr('No aprobada'), todo: tr('Pendiente') };
 
 function Track({ states }: { states: readonly [StepState, StepState, StepState] }) {
   const steps = [
-    { title: 'Envía la solicitud', text: 'Los datos de la tienda, sus documentos y la cuenta donde le pagan.' },
-    { title: 'La revisamos', text: 'Una persona del equipo revisa los documentos. Mientras tanto ya puede publicar.' },
-    { title: 'Vende con la insignia', text: 'Sus publicaciones se pueden comprar y muestran la insignia de verificación.' },
+    { title: tr('Envía la solicitud'), text: tr('Los datos de la tienda, sus documentos y la cuenta donde le pagan.') },
+    { title: tr('La revisamos'), text: tr('Una persona del equipo revisa los documentos. Mientras tanto ya puede publicar.') },
+    { title: tr('Vende con la insignia'), text: tr('Sus publicaciones se pueden comprar y muestran la insignia de verificación.') },
   ];
   return (
-    <ol className={shop.track} aria-label="Pasos de la verificación">
+    <ol className={shop.track} aria-label={tr('Pasos de la verificación')}>
       {steps.map((st, i) => (
         <li key={st.title} className={shop.step} data-state={states[i]}>
           <span className={shop.stepState}>{STEP_WORD[states[i]!]}</span>
@@ -65,17 +66,17 @@ export function ApplicationStatusPage() {
   const [now] = useState(() => Date.now());
   return (
     <section className={shop.status}>
-      <PageHeading>Estado de su solicitud</PageHeading>
-      <QueryView query={status} what="el estado de su solicitud">
+      <PageHeading>{tr('Estado de su solicitud')}</PageHeading>
+      <QueryView query={status} what={tr('el estado de su solicitud')}>
         {(s) => s.status === 'none' ? (
           <>
             <div className={shop.statusHero}>
               <div>
-                <h2>Aún no ha solicitado la verificación</h2>
-                <p>Verifique su tienda para que sus publicaciones muestren la insignia y los compradores le paguen dentro de TEZG. Toma unos minutos y puede publicar desde que la envíe.</p>
-                <Link className="button-link primary" to="/tienda/solicitud">Solicitar verificación</Link>
+                <h2>{tr('Aún no ha solicitado la verificación')}</h2>
+                <p>{tr('Verifique su tienda para que sus publicaciones muestren la insignia y los compradores le paguen dentro de TEZG. Toma unos minutos y puede publicar desde que la envíe.')}</p>
+                <Link className="button-link primary" to="/tienda/solicitud">{tr('Solicitar verificación')}</Link>
               </div>
-              <Stamp dim word="Sin verificar" />
+              <Stamp dim word={tr('Sin verificar')} />
             </div>
             <Track states={['current', 'todo', 'todo']} />
           </>
@@ -83,11 +84,11 @@ export function ApplicationStatusPage() {
           <>
             <div className={shop.statusHero}>
               <div>
-                <h2>Estamos revisando su tienda</h2>
-                <p>Ya puede publicar. Sus publicaciones se verán sin la insignia de verificación y aún no se podrán comprar. Los compradores pueden escribirle dentro de TEZG con un aviso de «tienda aún no verificada».</p>
-                <Link className="button-link primary" to="/vender/nueva">Publicar una carta</Link>
+                <h2>{tr('Estamos revisando su tienda')}</h2>
+                <p>{tr('Ya puede publicar. Sus publicaciones se verán sin la insignia de verificación y aún no se podrán comprar. Los compradores pueden escribirle dentro de TEZG con un aviso de «tienda aún no verificada».')}</p>
+                <Link className="button-link primary" to="/vender/nueva">{tr('Publicar una carta')}</Link>
               </div>
-              <Stamp dim word="En revisión" />
+              <Stamp dim word={tr('En revisión')} />
             </div>
             <Track states={['done', 'current', 'todo']} />
           </>
@@ -95,11 +96,11 @@ export function ApplicationStatusPage() {
           <>
             <div className={shop.statusHero}>
               <div>
-                <h2>Su tienda está verificada</h2>
-                <p>Sus publicaciones ya muestran la insignia de verificación. Recargue su saldo de comisión para empezar a vender.</p>
-                <Link className="button-link primary" to="/tienda/saldo">Recargar saldo</Link>
+                <h2>{tr('Su tienda está verificada')}</h2>
+                <p>{tr('Sus publicaciones ya muestran la insignia de verificación. Recargue su saldo de comisión para empezar a vender.')}</p>
+                <Link className="button-link primary" to="/tienda/saldo">{tr('Recargar saldo')}</Link>
               </div>
-              <Stamp word="Verificada" />
+              <Stamp word={tr('Verificada')} />
             </div>
             <Track states={['done', 'done', 'done']} />
           </>
@@ -107,10 +108,10 @@ export function ApplicationStatusPage() {
           <>
             <div className={shop.statusHero}>
               <div>
-                <h2>No pudimos verificar su tienda</h2>
+                <h2>{tr('No pudimos verificar su tienda')}</h2>
                 <ExplainabilityBanner decision={s.decision} />
-                <p>{s.barred ? 'Esta decisión es definitiva para esta cuenta.' : s.reapplyNotBefore ? `Puede volver a solicitar desde el ${fecha(s.reapplyNotBefore)}.` : 'Puede volver a solicitar ahora.'}</p>
-                {!s.barred && (!s.reapplyNotBefore || Date.parse(s.reapplyNotBefore) <= now) && <Link className="button-link primary" to="/tienda/solicitud">Volver a solicitar</Link>}
+                <p>{s.barred ? tr('Esta decisión es definitiva para esta cuenta.') : s.reapplyNotBefore ? tr('Puede volver a solicitar desde el {0}.', fecha(s.reapplyNotBefore)) : tr('Puede volver a solicitar ahora.')}</p>
+                {!s.barred && (!s.reapplyNotBefore || Date.parse(s.reapplyNotBefore) <= now) && <Link className="button-link primary" to="/tienda/solicitud">{tr('Volver a solicitar')}</Link>}
               </div>
             </div>
             <Track states={['done', 'refused', 'todo']} />
@@ -128,23 +129,23 @@ export function PaymentInstructionsPage() {
   const [type, setType] = useState<'savings' | 'checking'>('savings');
   const [number, setNumber] = useState('');
   const [holder, setHolder] = useState('');
-  const update = useAction('verification.updatePaymentInstructions', { success: 'Guardó sus datos de pago. Los pedidos nuevos los mostrarán.', what: 'sus datos de pago' });
+  const update = useAction('verification.updatePaymentInstructions', { success: tr('Guardó sus datos de pago. Los pedidos nuevos los mostrarán.'), what: tr('sus datos de pago') });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void update.run({ instructions: { bankName: bank.trim(), accountType: type, accountNumber: number.replace(/\D/g, ''), holderName: holder.trim(), qrUploadKey: null } });
   };
   return (
     <section className={styles.narrow}>
-      <PageHeading>Datos de pago</PageHeading>
-      <p>Los compradores verán estos datos para transferirle. Los pedidos ya creados conservan los datos que tenían.</p>
-      <form className={styles.card} onSubmit={submit} aria-label="Datos de pago">
-        <TextField label="Banco" value={bank} onChange={(e) => setBank(e.target.value)} />
-        <Select label="Tipo de cuenta" value={type} onChange={(e) => setType(e.target.value as typeof type)} options={[{ value: 'savings', label: 'Ahorros' }, { value: 'checking', label: 'Corriente' }]} />
-        <TextField label="Número de cuenta" hint="Solo dígitos, entre 6 y 20" inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} error={update.issues.find((i) => i.field.includes('accountNumber'))?.issue} />
-        <TextField label="Titular" hint="Entre 2 y 80 caracteres" value={holder} onChange={(e) => setHolder(e.target.value)} />
+      <PageHeading>{tr('Datos de pago')}</PageHeading>
+      <p>{tr('Los compradores verán estos datos para transferirle. Los pedidos ya creados conservan los datos que tenían.')}</p>
+      <form className={styles.card} onSubmit={submit} aria-label={tr('Datos de pago')}>
+        <TextField label={tr('Banco')} value={bank} onChange={(e) => setBank(e.target.value)} />
+        <Select label={tr('Tipo de cuenta')} value={type} onChange={(e) => setType(e.target.value as typeof type)} options={[{ value: 'savings', label: tr('Ahorros') }, { value: 'checking', label: tr('Corriente') }]} />
+        <TextField label={tr('Número de cuenta')} hint={tr('Solo dígitos, entre 6 y 20')} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} error={update.issues.find((i) => i.field.includes('accountNumber'))?.issue} />
+        <TextField label={tr('Titular')} hint={tr('Entre 2 y 80 caracteres')} value={holder} onChange={(e) => setHolder(e.target.value)} />
         {update.refusal && <ExplainabilityBanner focusOnMount decision={update.refusal} />}
         {update.issues.length > 0 && <Banner tone="refusal"><p>{update.issues.map((i) => i.issue).join(' ')}</p></Banner>}
-        <Button type="submit" variant="primary" pending={update.pending}>Guardar</Button>
+        <Button type="submit" variant="primary" pending={update.pending}>{tr('Guardar')}</Button>
       </form>
     </section>
   );
@@ -157,19 +158,19 @@ export function OrderDeskPage() {
   const sales = useProcedure('orders.sales', { cursor: cursors[cursors.length - 1] ?? null }, { poll: true, placeholderData: (p) => p });
   return (
     <section>
-      <PageHeading>Pedidos</PageHeading>
-      <p className={styles.meta}>Aparecen aquí cuando el comprador confirma que pagó. Se actualiza cada 30 segundos.</p>
-      <QueryView query={sales} what="tus pedidos">
+      <PageHeading>{tr('Pedidos')}</PageHeading>
+      <p className={styles.meta}>{tr('Aparecen aquí cuando el comprador confirma que pagó. Se actualiza cada 30 segundos.')}</p>
+      <QueryView query={sales} what={tr('tus pedidos')}>
         {(data) => (
           <>
-            <DataTable caption="Pedidos pagados" rowKey={(o) => o.orderId}
-              empty={<EmptyState>Aún no tienes pedidos pagados.</EmptyState>}
+            <DataTable caption={tr('Pedidos pagados')} rowKey={(o) => o.orderId}
+              empty={<EmptyState>{tr('Aún no tienes pedidos pagados.')}</EmptyState>}
               rows={data.items}
               columns={[
-                { key: 'item', header: 'Publicación', cell: (o) => <Link to={`/tienda/pedidos/${o.orderId}`}>{o.listingTitle}{o.qty > 1 ? ` ×${o.qty}` : ''}</Link> },
-                { key: 'status', header: 'Estado', cell: (o) => <StateIndicator state={ORDER_STATUS[o.status].cls}>{ORDER_STATUS_BUSINESS[o.status] ?? ORDER_STATUS[o.status].label}</StateIndicator> },
-                { key: 'paid', header: 'Pagado', cell: (o) => (o.buyerPaidConfirmedAt ? fecha(o.buyerPaidConfirmedAt) : '—') },
-                { key: 'total', header: 'Total', numeric: true, cell: (o) => cop(o.totalCop) },
+                { key: 'item', header: tr('Publicación'), cell: (o) => <Link to={`/tienda/pedidos/${o.orderId}`}>{o.listingTitle}{o.qty > 1 ? ` ×${o.qty}` : ''}</Link> },
+                { key: 'status', header: tr('Estado'), cell: (o) => <StateIndicator state={ORDER_STATUS[o.status].cls}>{ORDER_STATUS_BUSINESS[o.status] ?? ORDER_STATUS[o.status].label}</StateIndicator> },
+                { key: 'paid', header: tr('Pagado'), cell: (o) => (o.buyerPaidConfirmedAt ? fecha(o.buyerPaidConfirmedAt) : '—') },
+                { key: 'total', header: tr('Total'), numeric: true, cell: (o) => cop(o.totalCop) },
               ]} />
             <Pager hasPrevious={cursors.length > 1} hasNext={data.nextCursor !== null} onPrevious={() => setCursors((c) => c.slice(0, -1))} onNext={() => setCursors((c) => [...c, data.nextCursor])} />
           </>
@@ -182,27 +183,27 @@ export function OrderDeskPage() {
 export function SalePage() {
   const { orderId = '' } = useParams();
   const order = useProcedure('orders.get', { orderId }, { poll: true });
-  const confirm = useAction('orders.confirmPaymentReceived', { invalidates: ['orders.get', 'orders.sales', 'commission.myAccount'], success: 'Confirmaste que recibiste el pago.', what: 'tu confirmación' });
+  const confirm = useAction('orders.confirmPaymentReceived', { invalidates: ['orders.get', 'orders.sales', 'commission.myAccount'], success: tr('Confirmaste que recibiste el pago.'), what: tr('tu confirmación') });
   const [viewing, setViewing] = useState(false);
   const comprobante = useProcedure('orders.comprobanteUrl', { orderId }, { enabled: viewing, staleTime: 0, gcTime: 0 });
   return (
-    <QueryView query={order} what="el pedido" notAvailable={{ message: 'No encontramos este pedido en tu tienda.', back: { to: '/tienda/pedidos', label: 'Volver a Pedidos' } }}>
+    <QueryView query={order} what={tr('el pedido')} notAvailable={{ message: tr('No encontramos este pedido en tu tienda.'), back: { to: '/tienda/pedidos', label: tr('Volver a Pedidos') } }}>
       {(o) => (
         <section className={styles.narrow}>
-          <PageHeading>Pedido</PageHeading>
+          <PageHeading>{tr('Pedido')}</PageHeading>
           <p>{o.listingTitle}{o.qty > 1 ? ` ×${o.qty}` : ''} · <Price value={o.totalCop} /></p>
           <OrderStatusRow order={o} />
           <ExplainabilityBanner decision={o.decision} />
           <div className={styles.card}>
-            <h2>Comprobante del comprador</h2>
-            {!viewing ? <Button onClick={() => setViewing(true)}>Ver comprobante</Button> : comprobante.data?.url ? (
+            <h2>{tr('Comprobante del comprador')}</h2>
+            {!viewing ? <Button onClick={() => setViewing(true)}>{tr('Ver comprobante')}</Button> : comprobante.data?.url ? (
               // A signed URL is never cached and regenerates on demand (FRONTEND_PLAN.md §10 → Security).
-              <p><a href={comprobante.data.url} target="_blank" rel="noopener noreferrer">Abrir el comprobante</a> · vence a las {comprobante.data.expiresAt ? fecha(comprobante.data.expiresAt) : '—'} · <button type="button" className="button-link" onClick={() => void comprobante.refetch()}>Volver a abrir</button></p>
-            ) : comprobante.isError ? <p>No pudimos abrir el comprobante. El almacenamiento de archivos puede no estar disponible en este entorno.</p> : <p>Cargando…</p>}
+              <p><a href={comprobante.data.url} target="_blank" rel="noopener noreferrer">{tr('Abrir el comprobante')}</a> {' '}{tr('· vence a las {0} ·', comprobante.data.expiresAt ? fecha(comprobante.data.expiresAt) : '—')}{' '}<button type="button" className="button-link" onClick={() => void comprobante.refetch()}>{tr('Volver a abrir')}</button></p>
+            ) : comprobante.isError ? <p>{tr('No pudimos abrir el comprobante. El almacenamiento de archivos puede no estar disponible en este entorno.')}</p> : <p>{tr('Cargando…')}</p>}
           </div>
           {o.status === 'Paid' && (
             <div className={styles.actions}>
-              <Button variant="primary" pending={confirm.pending} onClick={() => void confirm.run({ orderId })}>Confirmar que recibí el pago</Button>
+              <Button variant="primary" pending={confirm.pending} onClick={() => void confirm.run({ orderId })}>{tr('Confirmar que recibí el pago')}</Button>
             </div>
           )}
           {confirm.refusal && <ExplainabilityBanner focusOnMount decision={confirm.refusal} />}
@@ -214,7 +215,7 @@ export function SalePage() {
 
 // ------------------------------------------------------------------ 7.1 balance and top-ups (tú)
 
-const TOPUP: Record<string, { cls: StateClass; label: string }> = { Pending: { cls: 'pending', label: 'En revisión' }, Confirmed: { cls: 'confirmed', label: 'Confirmada' }, Rejected: { cls: 'error', label: 'Rechazada' } };
+const TOPUP: Record<string, { cls: StateClass; label: string }> = { Pending: { cls: 'pending', label: tr('En revisión') }, Confirmed: { cls: 'confirmed', label: tr('Confirmada') }, Rejected: { cls: 'error', label: tr('Rechazada') } };
 
 export function BalancePage() {
   const account = useProcedure('commission.myAccount', {});
@@ -222,7 +223,7 @@ export function BalancePage() {
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [uploadKey, setUploadKey] = useState<string | null>(null);
-  const request = useAction('commission.requestTopUp', { invalidates: ['commission.myTopUps'], success: 'Enviaste tu recarga. Te avisamos aquí cuando la revisemos.', what: 'tu recarga' });
+  const request = useAction('commission.requestTopUp', { invalidates: ['commission.myTopUps'], success: tr('Enviaste tu recarga. Te avisamos aquí cuando la revisemos.'), what: tr('tu recarga') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!uploadKey) return;
@@ -230,43 +231,43 @@ export function BalancePage() {
   };
   return (
     <section>
-      <PageHeading>Saldo de comisiones</PageHeading>
-      <QueryView query={account} what="tu saldo">
+      <PageHeading>{tr('Saldo de comisiones')}</PageHeading>
+      <QueryView query={account} what={tr('tu saldo')}>
         {(a) => a.account === null ? (
-          <Banner tone="notice"><p>Tu cuenta de comisiones se abre cuando aprobamos tu tienda.</p></Banner>
+          <Banner tone="notice"><p>{tr('Tu cuenta de comisiones se abre cuando aprobamos tu tienda.')}</p></Banner>
         ) : (
           <>
             <p className={styles.card} style={{ fontSize: '2rem', fontWeight: 600 }}>
               <FxCountUp value={a.account.balanceCop} format={(n) => cop(n)} prefix={a.account.balanceCop < 0 ? `${MINUS}$` : '$'} />
             </p>
             <p><StateIndicator state={a.account.state === 'Funded' ? (a.account.lowBalance ? 'pending' : 'confirmed') : 'error'}>
-              {a.account.state === 'Funded' ? (a.account.lowBalance ? 'Saldo bajo' : 'Con saldo') : `Sin saldo: tus publicaciones están pausadas${a.account.neededToResumeCop ? `. Recarga al menos ${cop(a.account.neededToResumeCop)} para reanudar` : ''}`}
+              {a.account.state === 'Funded' ? (a.account.lowBalance ? tr('Saldo bajo') : tr('Con saldo')) : tr('Sin saldo: tus publicaciones están pausadas{0}', a.account.neededToResumeCop ? `. Recarga al menos ${cop(a.account.neededToResumeCop)} para reanudar` : '')}
             </StateIndicator></p>
-            <p><Link to="/tienda/movimientos">Ver movimientos</Link></p>
+            <p><Link to="/tienda/movimientos">{tr('Ver movimientos')}</Link></p>
           </>
         )}
       </QueryView>
 
-      <h2>Recargar</h2>
-      <form className={styles.card} onSubmit={submit} aria-label="Recargar saldo">
-        <TextField label="Valor transferido" hint="Entre $20.000 y $10.000.000" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <TextField label="Referencia de la transferencia" hint="Entre 4 y 40 caracteres, como aparece en tu banco" value={reference} onChange={(e) => setReference(e.target.value)} />
-        <UploadDropzone label="Comprobante de la transferencia" getTicket={() => call('commission.createTopUpProofUpload', {})} onUploaded={setUploadKey} />
+      <h2>{tr('Recargar')}</h2>
+      <form className={styles.card} onSubmit={submit} aria-label={tr('Recargar saldo')}>
+        <TextField label={tr('Valor transferido')} hint={tr('Entre $20.000 y $10.000.000')} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <TextField label={tr('Referencia de la transferencia')} hint={tr('Entre 4 y 40 caracteres, como aparece en tu banco')} value={reference} onChange={(e) => setReference(e.target.value)} />
+        <UploadDropzone label={tr('Comprobante de la transferencia')} getTicket={() => call('commission.createTopUpProofUpload', {})} onUploaded={setUploadKey} />
         {request.refusal && <ExplainabilityBanner focusOnMount decision={request.refusal} />}
         {request.issues.length > 0 && <Banner tone="refusal"><p>{request.issues.map((i) => i.issue).join(' ')}</p></Banner>}
         {request.failure && <Banner focusOnMount tone="refusal"><p>{request.failure}</p></Banner>}
-        {uploadKey ? <Button type="submit" variant="primary" pending={request.pending}>Enviar recarga</Button> : <p className={styles.meta}>Sube el comprobante para poder enviar la recarga.</p>}
+        {uploadKey ? <Button type="submit" variant="primary" pending={request.pending}>{tr('Enviar recarga')}</Button> : <p className={styles.meta}>{tr('Sube el comprobante para poder enviar la recarga.')}</p>}
       </form>
 
-      <h2>Tus recargas</h2>
-      <QueryView query={topUps} what="tus recargas">
+      <h2>{tr('Tus recargas')}</h2>
+      <QueryView query={topUps} what={tr('tus recargas')}>
         {(t) => (
-          <DataTable caption="Recargas" rowKey={(r) => r.topUpRequestId} rows={t.rows} empty={<EmptyState>Aún no has enviado recargas.</EmptyState>}
+          <DataTable caption={tr('Recargas')} rowKey={(r) => r.topUpRequestId} rows={t.rows} empty={<EmptyState>{tr('Aún no has enviado recargas.')}</EmptyState>}
             columns={[
-              { key: 'when', header: 'Enviada', cell: (r) => fecha(r.submittedAt) },
-              { key: 'ref', header: 'Referencia', cell: (r) => r.transferReference },
-              { key: 'status', header: 'Estado', cell: (r) => <>{<StateIndicator state={TOPUP[r.status]!.cls}>{TOPUP[r.status]!.label}</StateIndicator>}{r.rejectionReason ? <p className={styles.meta}>{r.rejectionReason}</p> : null}</> },
-              { key: 'amount', header: 'Valor', numeric: true, cell: (r) => cop(r.amountCop) },
+              { key: 'when', header: tr('Enviada'), cell: (r) => fecha(r.submittedAt) },
+              { key: 'ref', header: tr('Referencia'), cell: (r) => r.transferReference },
+              { key: 'status', header: tr('Estado'), cell: (r) => <>{<StateIndicator state={TOPUP[r.status]!.cls}>{TOPUP[r.status]!.label}</StateIndicator>}{r.rejectionReason ? <p className={styles.meta}>{r.rejectionReason}</p> : null}</> },
+              { key: 'amount', header: tr('Valor'), numeric: true, cell: (r) => cop(r.amountCop) },
             ]} />
         )}
       </QueryView>
@@ -280,18 +281,18 @@ export function LedgerPage() {
   const account = useProcedure('commission.myAccount', {});
   return (
     <section>
-      <PageHeading>Movimientos</PageHeading>
-      <p><Link to="/tienda/saldo">Volver al saldo</Link></p>
-      <QueryView query={account} what="tus movimientos">
+      <PageHeading>{tr('Movimientos')}</PageHeading>
+      <p><Link to="/tienda/saldo">{tr('Volver al saldo')}</Link></p>
+      <QueryView query={account} what={tr('tus movimientos')}>
         {(a) => (
           <>
-            {a.account && <Facts items={[{ label: 'Saldo actual', value: cop(a.account.balanceCop) }]} />}
-            <DataTable caption="Movimientos de comisiones" rowKey={(l) => String(l.seq)} rows={a.ledger} empty={<EmptyState>Aún no hay movimientos.</EmptyState>}
+            {a.account && <Facts items={[{ label: tr('Saldo actual'), value: cop(a.account.balanceCop) }]} />}
+            <DataTable caption={tr('Movimientos de comisiones')} rowKey={(l) => String(l.seq)} rows={a.ledger} empty={<EmptyState>{tr('Aún no hay movimientos.')}</EmptyState>}
               columns={[
-                { key: 'when', header: 'Fecha', cell: (l) => fecha(l.at) },
-                { key: 'what', header: 'Movimiento', cell: (l) => l.kind === 'TopUp' ? 'Recarga confirmada' : <>Comisión de un pedido{l.orderId ? <> · <Link to={`/tienda/pedidos/${l.orderId}`}>ver pedido</Link></> : null}</> },
-                { key: 'amount', header: 'Valor', numeric: true, cell: (l) => `${l.kind === 'TopUp' ? '+' : MINUS}${cop(l.amountCop)}` },
-                { key: 'after', header: 'Saldo después', numeric: true, cell: (l) => cop(l.balanceAfter) },
+                { key: 'when', header: tr('Fecha'), cell: (l) => fecha(l.at) },
+                { key: 'what', header: tr('Movimiento'), cell: (l) => l.kind === 'TopUp' ? tr('Recarga confirmada') : <>{tr('Comisión de un pedido')}{l.orderId ? <> · <Link to={`/tienda/pedidos/${l.orderId}`}>{tr('ver pedido')}</Link></> : null}</> },
+                { key: 'amount', header: tr('Valor'), numeric: true, cell: (l) => `${l.kind === 'TopUp' ? '+' : MINUS}${cop(l.amountCop)}` },
+                { key: 'after', header: tr('Saldo después'), numeric: true, cell: (l) => cop(l.balanceAfter) },
               ]} />
           </>
         )}

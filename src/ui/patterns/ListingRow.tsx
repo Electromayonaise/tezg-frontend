@@ -9,12 +9,13 @@ import { Price, StateIndicator } from './basics';
 import { CardArt } from './CardArt';
 import styles from './listing.module.css';
 
+import { tr } from '../../i18n/tr';
 export type SearchRow = OutputOf<'discovery.search'>['results'][number];
 
 export function ListingRow({ row, entries, explain = true }: { row: SearchRow; entries: Map<string, CatalogEntry>; explain?: boolean }) {
   const cards = row.catalogEntryIds.map((id) => entries.get(id)).filter((e): e is CatalogEntry => Boolean(e));
   const first = cards[0];
-  const title = cards.length > 1 ? `Lote de ${cards.length} cartas` : first?.name ?? 'Publicación';
+  const title = cards.length > 1 ? tr('Lote de {0} cartas', cards.length) : first?.name ?? tr('Publicación');
   return (
     <li className={styles.row}>
       <CardArt src={first?.imageUrl ?? null} alt={first ? cardAlt(first) : title} size="sm" />
@@ -23,13 +24,13 @@ export function ListingRow({ row, entries, explain = true }: { row: SearchRow; e
         {first && cards.length === 1 && <p className={styles.meta}>{setAndNumber(first)}</p>}
         {cards.length > 1 && <p className={styles.meta}>{cards.map((c) => c.name).join(' · ')}</p>}
         <p className={styles.facts}>
-          <Tag>{row.sellerKind === 'business' ? 'Tienda' : 'Vendedor individual'}</Tag>
-          {row.verified && <Tag special>Tienda verificada</Tag>}
-          {row.distanceKm !== null && <span>a {distance(row.distanceKm)}</span>}
+          <Tag>{row.sellerKind === 'business' ? tr('Tienda') : tr('Vendedor individual')}</Tag>
+          {row.verified && <Tag special>{tr('Tienda verificada')}</Tag>}
+          {row.distanceKm !== null && <span>{tr('a {0}', distance(row.distanceKm))}</span>}
         </p>
         <p className={styles.explanation}>
           <StateIndicator state={row.purchasable ? 'confirmed' : row.sellerKind === 'business' ? 'inert' : 'pending'}>
-            {row.purchasable ? 'Se puede comprar en TEZG' : row.sellerKind === 'business' ? 'Aún no se puede comprar' : 'Se acuerda con el vendedor'}
+            {row.purchasable ? tr('Se puede comprar en TEZG') : row.sellerKind === 'business' ? tr('Aún no se puede comprar') : tr('Se acuerda con el vendedor')}
           </StateIndicator>
         </p>
         {explain && <p className={styles.meta}>{row.explanation.humanMessage}</p>}

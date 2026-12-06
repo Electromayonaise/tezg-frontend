@@ -10,12 +10,13 @@ import { NotAvailablePage } from '../pages/NotAvailablePage';
 import { DelayedLoader } from '../ui/patterns/DelayedLoader';
 import { TransportErrorPanel } from '../ui/patterns/TransportErrorPanel';
 
+import { tr } from '../i18n/tr';
 function Gate({ allow }: { allow: (viewer: Viewer) => boolean }) {
   const viewer = useViewer();
   const location = useLocation();
   if (viewer.isPending) return <DelayedLoader />;
   if (viewer.isError) {
-    return <TransportErrorPanel error={viewer.error} what="tu sesión" onRetry={() => void viewer.refetch()} retrying={viewer.isFetching} />;
+    return <TransportErrorPanel error={viewer.error} what={tr('tu sesión')} onRetry={() => void viewer.refetch()} retrying={viewer.isFetching} />;
   }
   if (viewer.data === null) return <Navigate replace to={signInPath(`${location.pathname}${location.search}${location.hash}`)} />;
   return allow(viewer.data) ? <Outlet /> : <NotAvailablePage />;

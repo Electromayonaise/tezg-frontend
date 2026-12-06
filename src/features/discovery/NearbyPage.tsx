@@ -17,6 +17,7 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
 import styles from '../../ui/patterns/page.module.css';
 
+import { tr } from '../../i18n/tr';
 export const CITIES = {
   bogota: { label: 'Bogotá', lat: 4.6533, lng: -74.0836 },
   medellin: { label: 'Medellín', lat: 6.2442, lng: -75.5812 },
@@ -28,7 +29,7 @@ export const CITIES = {
 type CityKey = keyof typeof CITIES;
 
 const RADII = ['5', '10', '25', '50', '100', '300'];
-const CONDITIONS = [['NM', 'NM'], ['LP', 'LP'], ['MP', 'MP'], ['HP', 'HP'], ['DMG', 'DMG'], ['Sealed', 'Sellado']] as const;
+const CONDITIONS = [['NM', 'NM'], ['LP', 'LP'], ['MP', 'MP'], ['HP', 'HP'], ['DMG', 'DMG'], ['Sealed', tr('Sellado')]] as const;
 
 export default function NearbyPage() {
   const { get, set, page, setPage } = useUrlState();
@@ -71,23 +72,23 @@ export default function NearbyPage() {
     <section>
       <div className={`${styles.hero} ${styles.heroBand}`}>
         <Background name={search.isFetching ? 'GridScan' : 'Topography'} />
-        <PageHeading>Cerca de ti</PageHeading>
-        <p>Publicaciones ordenadas por distancia {get('lat') ? 'desde tu ubicación' : `desde ${CITIES[city].label}`}.</p>
+        <PageHeading>{tr('Cerca de ti')}</PageHeading>
+        <p>{tr('Publicaciones ordenadas por distancia')}{' '}{get('lat') ? tr('desde tu ubicación') : tr('desde {0}', CITIES[city].label)}.</p>
       </div>
 
       <div className={styles.filterRow}>
-        <Select label="Ciudad" value={get('lat') ? '' : city} onChange={(e) => set({ ciudad: e.target.value || null, lat: null, lng: null })}
-          options={[...(get('lat') ? [{ value: '', label: 'Mi ubicación' }] : []), ...Object.entries(CITIES).map(([value, c]) => ({ value, label: c.label }))]} />
-        <Button onClick={useMyLocation} pending={locating === 'busy'} pendingLabel="Ubicando…">Usar mi ubicación</Button>
-        <Select label="Distancia máxima" value={String(radiusKm)} onChange={(e) => set({ radio: e.target.value === '25' ? null : e.target.value })}
+        <Select label={tr('Ciudad')} value={get('lat') ? '' : city} onChange={(e) => set({ ciudad: e.target.value || null, lat: null, lng: null })}
+          options={[...(get('lat') ? [{ value: '', label: tr('Mi ubicación') }] : []), ...Object.entries(CITIES).map(([value, c]) => ({ value, label: c.label }))]} />
+        <Button onClick={useMyLocation} pending={locating === 'busy'} pendingLabel={tr('Ubicando…')}>{tr('Usar mi ubicación')}</Button>
+        <Select label={tr('Distancia máxima')} value={String(radiusKm)} onChange={(e) => set({ radio: e.target.value === '25' ? null : e.target.value })}
           options={RADII.map((r) => ({ value: r, label: `${r} km` }))} />
       </div>
-      {locating === 'denied' && <p className={styles.meta}>No pudimos usar tu ubicación. Elige tu ciudad en la lista.</p>}
+      {locating === 'denied' && <p className={styles.meta}>{tr('No pudimos usar tu ubicación. Elige tu ciudad en la lista.')}</p>}
 
       <details className={styles.card}>
-        <summary>Más filtros</summary>
+        <summary>{tr('Más filtros')}</summary>
         <fieldset style={{ border: 0, padding: 0, marginTop: 'var(--space-3)' }}>
-          <legend>Estado de la carta</legend>
+          <legend>{tr('Estado de la carta')}</legend>
           <div className={styles.actions}>
             {CONDITIONS.map(([value, label]) => (
               <Checkbox key={value} label={label} checked={conditions.includes(value)} onChange={(e) => toggleCondition(value, e.target.checked)} />
@@ -95,24 +96,23 @@ export default function NearbyPage() {
           </div>
         </fieldset>
         <form className={styles.filters} onSubmit={(e) => { e.preventDefault(); set({ max: maxDraft.replace(/\D/g, '') || null }); }}>
-          <TextField label="Precio máximo (COP)" hint="Sin puntos ni decimales" inputMode="numeric" value={maxDraft} onChange={(e) => setMaxDraft(e.target.value)} />
-          <Button type="submit">Aplicar precio</Button>
+          <TextField label={tr('Precio máximo (COP)')} hint={tr('Sin puntos ni decimales')} inputMode="numeric" value={maxDraft} onChange={(e) => setMaxDraft(e.target.value)} />
+          <Button type="submit">{tr('Aplicar precio')}</Button>
         </form>
-        <Checkbox label="Solo las que se pueden comprar en TEZG" checked={purchasableOnly} onChange={(e) => set({ comprables: e.target.checked ? '1' : null })} />
+        <Checkbox label={tr('Solo las que se pueden comprar en TEZG')} checked={purchasableOnly} onChange={(e) => set({ comprables: e.target.checked ? '1' : null })} />
       </details>
 
-      <QueryView query={search} what="las publicaciones cercanas">
+      <QueryView query={search} what={tr('las publicaciones cercanas')}>
         {(data) => (
           <>
             {data.results.length === 0 ? (
-              <EmptyState action={<Button onClick={() => set({ radio: String(Math.min(300, radiusKm * 2)) })}>Ampliar a {Math.min(300, radiusKm * 2)} km</Button>}>
-                Ninguna publicación coincide con estos filtros dentro de {radiusKm} km.
-              </EmptyState>
+              <EmptyState action={<Button onClick={() => set({ radio: String(Math.min(300, radiusKm * 2)) })}>{tr('Ampliar a {0} km', Math.min(300, radiusKm * 2))}</Button>}>
+                {tr('Ninguna publicación coincide con estos filtros dentro de {0} km.', radiusKm)}</EmptyState>
             ) : (
-              <ListingList rows={data.results} label="Publicaciones cercanas" />
+              <ListingList rows={data.results} label={tr('Publicaciones cercanas')} />
             )}
-            {data.excluded.unusableLocation > 0 && <Meta>{data.excluded.unusableLocation} publicaciones no aparecen porque no tienen una ubicación válida.</Meta>}
-            <Pager hasPrevious={page > 1} hasNext={data.results.length === 24} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} status={`Página ${page}`} />
+            {data.excluded.unusableLocation > 0 && <Meta>{tr('{0} publicaciones no aparecen porque no tienen una ubicación válida.', data.excluded.unusableLocation)}</Meta>}
+            <Pager hasPrevious={page > 1} hasNext={data.results.length === 24} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} status={tr('Página {0}', page)} />
           </>
         )}
       </QueryView>

@@ -6,6 +6,7 @@ import { VisuallyHidden } from '../primitives/VisuallyHidden';
 import { useEffectsLevel } from './effects';
 import styles from './fx.module.css';
 
+import { tr } from '../../i18n/tr';
 const CountUpRB = lazy(() => import('../reactbits/CountUp'));
 const FadeContentRB = lazy(() => import('../reactbits/FadeContent'));
 const PulseHeartRB = lazy(() => import('../reactbits/PulseHeart'));
@@ -86,7 +87,7 @@ export function FxSegment({ label, options, value, onChange }: { label: string; 
 /** PeekRating as the rating input of a review (plan component 38). */
 export function FxRating({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
   const { decorate } = useEffectsLevel();
-  const words = ['Muy mala', 'Mala', 'Regular', 'Buena', 'Excelente'];
+  const words = [tr('Muy mala'), tr('Mala'), tr('Regular'), tr('Buena'), tr('Excelente')];
   if (!decorate) {
     return (
       <fieldset className={styles.segment}>
@@ -135,7 +136,7 @@ export function FxHolo({ image, alt, fallback }: { image: string; alt: string; f
 export function FxLoader({ label }: { label: string }) {
   const { decorate, theme } = useEffectsLevel();
   if (theme === 'crt') {
-    return <div role="status" className={styles.tracking}><span aria-hidden="true">TRACKING ▮▮▮▮▯▯▯</span> {label}</div>;
+    return <div role="status" className={styles.tracking}><span aria-hidden="true">{tr('TRACKING ▮▮▮▮▯▯▯')}</span> {label}</div>;
   }
   if (!decorate) return <div role="status">{label}</div>;
   return <Suspense fallback={<div role="status">{label}</div>}><LatticeLoaderRB label={label} color="var(--accent)" /></Suspense>;

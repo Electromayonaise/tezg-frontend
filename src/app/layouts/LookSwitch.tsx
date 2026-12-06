@@ -1,12 +1,48 @@
-// The look switch in the header (THEMES.md §1): style, mode (Classic only) and effects. Native radios in a
-// native disclosure, so it works by keyboard and screen reader with no script beyond the change handler.
+// The look switch in the header (THEMES.md §1): style, mode (Classic only), effects, and the two languages
+// (decision log Impl-2 #67). Native radios in a native disclosure, so it works by keyboard and screen reader with
+// no script beyond the change handler.
+import { useQueryClient } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
+import { saveToAccount } from '../../api/preferences';
+import { SESSION_KEY, useViewer, type Viewer } from '../../api/session';
 import { useTheme } from '../../theme/ThemeProvider';
 import { t } from '../../i18n/es-CO';
+import {
+  chooseSetNameLanguage, chooseUiLanguage, preferences, setNameLanguage, subscribeSetNameLanguage, uiLanguage,
+  type Preferences,
+} from '../../i18n/language';
+import { tr } from '../../i18n/tr';
 import styles from './layouts.module.css';
 
 export function LookSwitch() {
   const { look, stored, choose } = useTheme();
   const modeChoice = stored.mode ?? 'system';
+  const viewer = useViewer();
+  const client = useQueryClient();
+  const setNames = useSyncExternalStore(subscribeSetNameLanguage, setNameLanguage);
+
+  // The browser takes the choice at once; a signed-in account saves it too, so another device adopts it at sign-in.
+  // If the account cannot be reached the browser still keeps the choice.
+  async function saveForAccount(next: Preferences) {
+    const signedIn: Viewer | null | undefined = viewer.data;
+    if (!signedIn) return;
+    try {
+      const saved = await saveToAccount(next);
+      client.setQueryData<Viewer | null>(SESSION_KEY, (v) => (v ? { ...v, preferences: saved } : v));
+    } catch {
+      // kept in this browser only
+    }
+  }
+  const pickSetNames = (language: Preferences['setNameLanguage']) => {
+    chooseSetNameLanguage(language);
+    void saveForAccount(preferences());
+  };
+  const pickUi = async (language: Preferences['uiLanguage']) => {
+    await saveForAccount({ ...preferences(), uiLanguage: language });
+    // Every text is built when its module loads, so another interface language needs a fresh page.
+    if (chooseUiLanguage(language)) globalThis.location.reload();
+  };
+
   return (
     <details className={styles.lookSwitch}>
       <summary>
@@ -33,14 +69,25 @@ export function LookSwitch() {
           <Radio name="look-effects" value="reduced" label={t.look.effectsReduced} checked={look.effects === 'reduced'} onSelect={() => choose({ effects: 'reduced' })} />
           <Radio name="look-effects" value="off" label={t.look.effectsOff} checked={look.effects === 'off'} onSelect={() => choose({ effects: 'off' })} />
         </fieldset>
+        <fieldset>
+          <legend>{t.look.language}</legend>
+          {/* Each language is named in itself, so a reader lost in the other one still finds theirs. */}
+          <Radio name="look-language" value="es" lang="es" label="Español" checked={uiLanguage() === 'es'} onSelect={() => void pickUi('es')} />
+          <Radio name="look-language" value="en" lang="en" label="English" checked={uiLanguage() === 'en'} onSelect={() => void pickUi('en')} />
+        </fieldset>
+        <fieldset>
+          <legend>{t.look.setNames}</legend>
+          <Radio name="look-set-names" value="en" label={tr('Inglés')} checked={setNames === 'en'} onSelect={() => pickSetNames('en')} />
+          <Radio name="look-set-names" value="es" label={tr('Español')} checked={setNames === 'es'} onSelect={() => pickSetNames('es')} />
+        </fieldset>
       </div>
     </details>
   );
 }
 
-function Radio({ name, value, label, checked, onSelect }: { name: string; value: string; label: string; checked: boolean; onSelect: () => void }) {
+function Radio({ name, value, label, lang, checked, onSelect }: { name: string; value: string; label: string; lang?: string; checked: boolean; onSelect: () => void }) {
   return (
-    <label className={styles.radio}>
+    <label className={styles.radio} lang={lang}>
       <input type="radio" name={name} value={value} checked={checked} onChange={onSelect} />
       {label}
     </label>

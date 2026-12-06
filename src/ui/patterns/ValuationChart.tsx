@@ -7,6 +7,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { AsciiChart } from '../ascii/AsciiArt';
 import styles from './patterns.module.css';
 
+import { tr } from '../../i18n/tr';
 export interface ChartPoint {
   at: string;
   cop: number;
@@ -21,7 +22,7 @@ export function ValuationChart({ points, label }: { points: readonly ChartPoint[
   const first = points[0]!;
   const last = points[points.length - 1]!;
   const change = first.cop === 0 ? 0 : ((last.cop - first.cop) / first.cop) * 100;
-  const summary = `${label} entre el ${dia(first.at)} y el ${dia(last.at)}: de ${cop(first.cop)} a ${cop(last.cop)}, ${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(2).replace('.', ',')} %`;
+  const summary = tr('{0} entre el {1} y el {2}: de {3} a {4}, {5}{6} %', label, dia(first.at), dia(last.at), cop(first.cop), cop(last.cop), change >= 0 ? '+' : '−', Math.abs(change).toFixed(2).replace('.', ','));
 
   const W = 640;
   const H = 200;
@@ -47,15 +48,15 @@ export function ValuationChart({ points, label }: { points: readonly ChartPoint[
       )}
       <p className={styles.meta}>{summary}</p>
       <button type="button" className={styles.linkButton} aria-expanded={table} aria-controls={tableId} onClick={() => setTable((v) => !v)}>
-        {table ? 'Ocultar tabla' : 'Ver como tabla'}
+        {table ? tr('Ocultar tabla') : tr('Ver como tabla')}
       </button>
       <div id={tableId} hidden={!table}>
         <table className={styles.table}>
           <caption className={styles.caption}>{label}</caption>
-          <thead><tr><th scope="col">Fecha</th><th scope="col" className={styles.num}>Valor</th><th scope="col">Nota</th></tr></thead>
+          <thead><tr><th scope="col">{tr('Fecha')}</th><th scope="col" className={styles.num}>{tr('Valor')}</th><th scope="col">{tr('Nota')}</th></tr></thead>
           <tbody>
             {points.map((p) => (
-              <tr key={p.at}><td>{dia(p.at)}</td><td className={styles.num}>{cop(p.cop)}</td><td>{p.stale ? 'precio desactualizado' : ''}</td></tr>
+              <tr key={p.at}><td>{dia(p.at)}</td><td className={styles.num}>{cop(p.cop)}</td><td>{p.stale ? tr('precio desactualizado') : ''}</td></tr>
             ))}
           </tbody>
         </table>

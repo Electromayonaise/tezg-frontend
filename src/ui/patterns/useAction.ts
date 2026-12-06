@@ -10,6 +10,7 @@ import { t } from '../../i18n/es-CO';
 import { useAnnouncer } from '../primitives/LiveRegion';
 import { transportMessage } from './TransportErrorPanel';
 
+import { tr } from '../../i18n/tr';
 export interface ActionState {
   pending: boolean;
   /** The refusal's Decision, for an ExplainabilityBanner above the control. */
@@ -52,7 +53,7 @@ export function useAction<P extends MutationName>(name: P, options: ActionOption
         setState({ pending: false, refusal: issues.length > 0 ? null : error.decision, failure: null, issues });
         announce(issues.length > 0 ? t.form.summary(issues.length) : error.decision.humanMessage, 'assertive');
       } else {
-        const failure = transportMessage(error, opts.what ?? 'esta acción').replace('No pudimos cargar', 'No pudimos completar');
+        const failure = transportMessage(error, opts.what ?? tr('esta acción')).replace(tr('No pudimos cargar'), tr('No pudimos completar'));
         setState({ pending: false, refusal: null, failure, issues: [] });
         announce(failure, 'assertive');
       }

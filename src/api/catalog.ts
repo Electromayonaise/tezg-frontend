@@ -5,7 +5,8 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { cop, dia, eur, rate, usdAmount } from '../lib/format';
 import { call, type OutputOf } from './client';
 import { procedureKey } from './query';
-
+import { setNameLanguage } from '../i18n/language';
+import { tr } from '../i18n/tr';
 export type CardDetail = OutputOf<'discovery.cardDetail'>;
 export type CatalogEntry = CardDetail['entry'];
 
@@ -30,9 +31,19 @@ export function useCardEntries(ids: readonly string[]): Map<string, CatalogEntry
   return map;
 }
 
+type SetNamed = { setName?: string | undefined; setNameEs?: string | null | undefined };
+
+/**
+ * The set's name in the reader's set-name language (decision log Impl-2 #67): the Spanish one when chosen and the
+ * catalog has it, otherwise the English one. Screens re-render on a change because the shell remounts the page.
+ */
+export function setNameOf(entry: SetNamed): string | undefined {
+  return (setNameLanguage() === 'es' && entry.setNameEs) || entry.setName;
+}
+
 /** "Escarlata y Púrpura—151 · #006". */
-export function setAndNumber(entry: Pick<CatalogEntry, 'number'> & { setName?: string | undefined }): string {
-  return `${entry.setName ?? 'Colección'} · #${entry.number}`;
+export function setAndNumber(entry: Pick<CatalogEntry, 'number'> & SetNamed): string {
+  return `${setNameOf(entry) ?? tr('Colección')} · #${entry.number}`;
 }
 
 /**
@@ -44,9 +55,9 @@ export function englishNameOf(entry: Pick<CatalogEntry, 'name'> & { language?: C
 }
 
 /** The accessible name of a card's picture: "Charizard ex, Escarlata y Púrpura—151 #006"; a Japanese one adds its English name. */
-export function cardAlt(entry: Pick<CatalogEntry, 'name' | 'number'> & { language?: CatalogEntry['language'] | undefined; setName?: string | undefined; nameEn?: string | null | undefined }): string {
+export function cardAlt(entry: Pick<CatalogEntry, 'name' | 'number'> & { language?: CatalogEntry['language'] | undefined; nameEn?: string | null | undefined } & SetNamed): string {
   const english = englishNameOf(entry);
-  return `${entry.name}${english ? ` (${english})` : ''}, ${entry.setName ?? 'colección'} #${entry.number}`;
+  return `${entry.name}${english ? ` (${english})` : ''}, ${setNameOf(entry) ?? tr('colección')} #${entry.number}`;
 }
 
 /** "Charizard ex #006": how PriceCharting and the pair name a card. A sealed product keeps its bare name. */
@@ -55,7 +66,7 @@ export function cardTitle(entry: Pick<CatalogEntry, 'name' | 'number' | 'kind'>)
 }
 
 export type CardLanguage = NonNullable<CatalogEntry['language']>;
-export const LANGUAGE_LABEL: Record<CardLanguage, string> = { en: 'Inglés', es: 'Español', ja: 'Japonés' };
+export const LANGUAGE_LABEL: Record<CardLanguage, string> = { en: tr('Inglés'), es: tr('Español'), ja: tr('Japonés') };
 export const LANGUAGES: readonly CardLanguage[] = ['en', 'es', 'ja'];
 
 // The full-art rarities of decision log Impl-2 #56, in the English wording every language stores (#53). Only these
@@ -79,8 +90,8 @@ export const sourceLabel = (source: string) => SOURCE_LABEL[source] ?? source;
  */
 export function priceScope(source: string, language: CardLanguage | undefined): string | null {
   if (language !== 'es') return null;
-  if (source === 'cardmarket') return 'todos los idiomas';
-  if (source === 'tcgplayer') return 'versión en inglés';
+  if (source === 'cardmarket') return tr('todos los idiomas');
+  if (source === 'tcgplayer') return tr('versión en inglés');
   return null;
 }
 
@@ -99,7 +110,7 @@ const atNoon = (isoDate: string) => `${isoDate}T17:00:00Z`;
  * US$8,09", then "US$8,09 × 3.912,45 COP/USD (TRM, 5 dic 2026) = $31.650". Every figure comes with the observation.
  */
 export function conversionSteps(o: ObservedPrice): string[] {
-  if (o.copDerivation === 'sourceNative' || o.usdCents === null) return [`Precio en pesos de la fuente: ${cop(o.cop)}`];
+  if (o.copDerivation === 'sourceNative' || o.usdCents === null) return [tr('Precio en pesos de la fuente: {0}', cop(o.cop))];
   const steps: string[] = [];
   const dollars = usdAmount(o.usdCents / 100);
   if (o.eurCents != null && o.usdPerEurMicros != null) {
@@ -107,7 +118,7 @@ export function conversionSteps(o: ObservedPrice): string[] {
     steps.push(`${eur(o.eurCents / 100)} × ${rate(o.usdPerEurMicros / 1e6)} USD/EUR${ecb} = ${dollars}`);
   }
   const trm = o.fxRateDate ? ` (TRM, ${dia(atNoon(o.fxRateDate))})` : ' (TRM)';
-  const factor = o.copPerUsdCentavos != null ? `${rate(o.copPerUsdCentavos / 100, 2)} COP/USD` : 'la TRM';
+  const factor = o.copPerUsdCentavos != null ? `${rate(o.copPerUsdCentavos / 100, 2)} COP/USD` : tr('la TRM');
   steps.push(`${dollars} × ${factor}${trm} = ${cop(o.cop)}`);
   return steps;
 }
@@ -119,8 +130,8 @@ export function quotedPrice(o: ObservedPrice): string {
   return cop(o.cop);
 }
 
-export const KIND_LABEL: Record<CatalogEntry['kind'], string> = { card: 'Carta', sealedProduct: 'Producto sellado' };
+export const KIND_LABEL: Record<CatalogEntry['kind'], string> = { card: tr('Carta'), sealedProduct: tr('Producto sellado') };
 
 export const CONDITION_LABEL: Record<string, string> = {
-  NM: 'Casi nueva (NM)', LP: 'Poco jugada (LP)', MP: 'Jugada (MP)', HP: 'Muy jugada (HP)', DMG: 'Dañada (DMG)', Sealed: 'Sellado',
+  NM: tr('Casi nueva (NM)'), LP: tr('Poco jugada (LP)'), MP: tr('Jugada (MP)'), HP: tr('Muy jugada (HP)'), DMG: tr('Dañada (DMG)'), Sealed: tr('Sellado'),
 };

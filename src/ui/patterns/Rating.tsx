@@ -3,21 +3,22 @@
 import { dia } from '../../lib/format';
 import styles from './patterns.module.css';
 
+import { tr } from '../../i18n/tr';
 export function Stars({ value, label }: { value: number; label?: string }) {
   const rounded = Math.round(value);
   return (
-    <span className={styles.stars} role="img" aria-label={label ?? `${value.toString().replace('.', ',')} de 5`}>
+    <span className={styles.stars} role="img" aria-label={label ?? tr('{0} de 5', value.toString().replace('.', ','))}>
       {'★'.repeat(rounded)}<span className={styles.starsOff}>{'★'.repeat(5 - rounded)}</span>
     </span>
   );
 }
 
 export function RatingSummary({ averageTenths, count }: { averageTenths: number | null; count: number }) {
-  if (averageTenths === null || count === 0) return <p className={styles.meta}>Todavía no tiene reseñas.</p>;
+  if (averageTenths === null || count === 0) return <p className={styles.meta}>{tr('Todavía no tiene reseñas.')}</p>;
   const avg = averageTenths / 10;
   return (
     <p className={styles.rating}>
-      <Stars value={avg} /> <strong>{avg.toFixed(1).replace('.', ',')}</strong> de 5 · {count === 1 ? '1 reseña' : `${count} reseñas`}
+      <Stars value={avg} /> <strong>{avg.toFixed(1).replace('.', ',')}</strong> {' '}{tr('de 5 ·')}{' '}{count === 1 ? tr('1 reseña') : tr('{0} reseñas', count)}
     </p>
   );
 }
@@ -25,7 +26,7 @@ export function RatingSummary({ averageTenths, count }: { averageTenths: number 
 export function ReviewCard({ rating, text, createdAt, editedAt, purchaseVerified }: { rating: number; text: string; createdAt: string; editedAt: string | null; purchaseVerified: boolean }) {
   return (
     <article className={styles.review}>
-      <p><Stars value={rating} /> <span className={styles.meta}>{dia(createdAt)}{editedAt ? ' · editada' : ''}{purchaseVerified ? ' · compra verificada' : ''}</span></p>
+      <p><Stars value={rating} /> <span className={styles.meta}>{dia(createdAt)}{editedAt ? tr(' · editada') : ''}{purchaseVerified ? tr(' · compra verificada') : ''}</span></p>
       {text && <p>{text}</p>}
     </article>
   );

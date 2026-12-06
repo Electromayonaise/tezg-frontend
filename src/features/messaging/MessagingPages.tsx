@@ -20,28 +20,29 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 import chat from './chat.module.css';
 
+import { tr } from '../../i18n/tr';
 const newClientId = () => `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export function InboxPage() {
   const inbox = useProcedure('messaging.inbox', { cursor: null }, { poll: true });
   return (
     <section>
-      <PageHeading>Actividad</PageHeading>
+      <PageHeading>{tr('Actividad')}</PageHeading>
       <ActivityNav />
-      <QueryView query={inbox} what="tus mensajes">
+      <QueryView query={inbox} what={tr('tus mensajes')}>
         {(data) => data.rows.length === 0 ? (
-          <EmptyState>No tienes conversaciones. Desde la publicación de una tienda puedes escribirle.</EmptyState>
+          <EmptyState>{tr('No tienes conversaciones. Desde la publicación de una tienda puedes escribirle.')}</EmptyState>
         ) : (
-          <ul className={styles.rowList} aria-label="Conversaciones">
+          <ul className={styles.rowList} aria-label={tr('Conversaciones')}>
             {data.rows.map((r) => (
               <li key={r.conversationId} className={styles.rowItem}>
                 <div>
                   <h3><Link to={`/mensajes/${r.conversationId}`}>{r.counterpartName}</Link></h3>
-                  {r.lastMessageAt && <p className={styles.meta} title={fecha(r.lastMessageAt)} aria-label={`Último mensaje ${fecha(r.lastMessageAt)}`}>{relative(r.lastMessageAt)}</p>}
+                  {r.lastMessageAt && <p className={styles.meta} title={fecha(r.lastMessageAt)} aria-label={tr('Último mensaje {0}', fecha(r.lastMessageAt))}>{relative(r.lastMessageAt)}</p>}
                 </div>
                 <p>
-                  {r.muted && <span className={styles.meta}>Silenciada · </span>}
-                  {r.unread > 0 && <strong className={chat.unread}>{r.unread === 1 ? '1 sin leer' : `${r.unread} sin leer`}</strong>}
+                  {r.muted && <span className={styles.meta}>{tr('Silenciada ·')}{' '}</span>}
+                  {r.unread > 0 && <strong className={chat.unread}>{r.unread === 1 ? tr('1 sin leer') : tr('{0} sin leer', r.unread)}</strong>}
                 </p>
               </li>
             ))}
@@ -60,10 +61,10 @@ function Composer({ onSend, pending, failed }: { onSend: (body: string) => Promi
     if (await onSend(body.trim())) setBody('');
   };
   return (
-    <form className={chat.composer} onSubmit={submit} aria-label="Escribir mensaje">
-      <Textarea label="Mensaje" maxLength={2000} rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
-      {failed && body && <p className={styles.meta}>Tu texto sigue aquí para que lo envíes de nuevo o lo copies.</p>}
-      <Button type="submit" variant="primary" pending={pending} pendingLabel="Enviando…">Enviar</Button>
+    <form className={chat.composer} onSubmit={submit} aria-label={tr('Escribir mensaje')}>
+      <Textarea label={tr('Mensaje')} maxLength={2000} rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
+      {failed && body && <p className={styles.meta}>{tr('Tu texto sigue aquí para que lo envíes de nuevo o lo copies.')}</p>}
+      <Button type="submit" variant="primary" pending={pending} pendingLabel={tr('Enviando…')}>{tr('Enviar')}</Button>
     </form>
   );
 }
@@ -73,8 +74,8 @@ export function ThreadPage() {
   const inbox = useProcedure('messaging.inbox', { cursor: null });
   const thread = useProcedure('messaging.thread', { conversationId, afterSeq: 0 }, { poll: true });
   const row = inbox.data?.rows.find((r) => r.conversationId === conversationId);
-  const send = useAction('messaging.send', { invalidates: ['messaging.thread', 'messaging.inbox'], what: 'tu mensaje' });
-  const mute = useAction('messaging.setMuted', { invalidates: ['messaging.inbox'], what: 'el cambio' });
+  const send = useAction('messaging.send', { invalidates: ['messaging.thread', 'messaging.inbox'], what: tr('tu mensaje') });
+  const mute = useAction('messaging.setMuted', { invalidates: ['messaging.inbox'], what: tr('el cambio') });
   const read = useRef(0);
   const end = useRef<HTMLDivElement>(null);
 
@@ -88,19 +89,19 @@ export function ThreadPage() {
   }, [thread.data?.lastSeq, conversationId]);
 
   return (
-    <QueryView query={thread} what="la conversación" notAvailable={{ message: 'No encontramos esta conversación en tu cuenta.', back: { to: '/mensajes', label: 'Volver a Mensajes' } }}>
+    <QueryView query={thread} what={tr('la conversación')} notAvailable={{ message: tr('No encontramos esta conversación en tu cuenta.'), back: { to: '/mensajes', label: tr('Volver a Mensajes') } }}>
       {(t) => (
         <section className={styles.narrow}>
-          <PageHeading>{row?.counterpartName ?? 'Conversación'}</PageHeading>
+          <PageHeading>{row?.counterpartName ?? tr('Conversación')}</PageHeading>
           <div className={styles.actions}>
-            <Link to="/mensajes">Volver a Mensajes</Link>
-            {row && <FxBell pressed={!row.muted} label="Avisos de esta conversación" offText="Silenciada" onText="Con avisos" onToggle={(on) => void mute.run({ conversationId, muted: !on })} />}
+            <Link to="/mensajes">{tr('Volver a Mensajes')}</Link>
+            {row && <FxBell pressed={!row.muted} label={tr('Avisos de esta conversación')} offText={tr('Silenciada')} onText={tr('Con avisos')} onToggle={(on) => void mute.run({ conversationId, muted: !on })} />}
           </div>
-          <ol className={chat.thread} aria-label="Mensajes">
+          <ol className={chat.thread} aria-label={tr('Mensajes')}>
             {t.messages.map((m) => (
               <li key={m.messageId} className={m.mine ? chat.mine : chat.theirs}>
                 <p>{m.body}</p>
-                <time className={chat.time} dateTime={m.at} title={fecha(m.at)}>{m.mine ? 'Tú' : row?.counterpartName ?? 'Tienda'} · {hora(m.at)}</time>
+                <time className={chat.time} dateTime={m.at} title={fecha(m.at)}>{m.mine ? tr('Tú') : row?.counterpartName ?? tr('Tienda')} · {hora(m.at)}</time>
               </li>
             ))}
           </ol>
@@ -119,11 +120,11 @@ export function NewConversationPage() {
   const { recipientId = '' } = useParams();
   const navigate = useNavigate();
   const profile = useProcedure('reputation.profile', { userId: recipientId, page: 1 });
-  const send = useAction('messaging.send', { invalidates: ['messaging.inbox'], what: 'tu mensaje' });
-  const name = profile.data?.seller.displayName ?? 'la tienda';
+  const send = useAction('messaging.send', { invalidates: ['messaging.inbox'], what: tr('tu mensaje') });
+  const name = profile.data?.seller.displayName ?? tr('la tienda');
   return (
     <section className={styles.narrow}>
-      <PageHeading>Escribir a {name}</PageHeading>
+      <PageHeading>{tr('Escribir a {0}', name)}</PageHeading>
       {send.refusal && <ExplainabilityBanner focusOnMount decision={send.refusal} />}
       {send.failure && <Banner focusOnMount tone="refusal"><p>{send.failure}</p></Banner>}
       <Composer pending={send.pending} failed={Boolean(send.refusal || send.failure)} onSend={async (body) => {

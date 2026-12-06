@@ -7,6 +7,7 @@ import { Osd } from '../primitives/Osd';
 import { Button } from '../primitives/Button';
 import styles from './patterns.module.css';
 
+import { tr } from '../../i18n/tr';
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'application/pdf'] as const;
 export const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -16,8 +17,8 @@ type Stage = { kind: 'idle' } | { kind: 'selected'; file: File } | { kind: 'uplo
 
 /** The client-side check, in the words of microcopy-es-CO.md (InvalidDocumentFile / ComprobanteInvalidFile). */
 export function checkFile(file: File): string | null {
-  if (!(ACCEPTED_TYPES as readonly string[]).includes(file.type)) return 'Este archivo no es un PDF ni una imagen JPG o PNG. Sube tu archivo en uno de esos formatos.';
-  if (file.size > MAX_BYTES) return `El archivo pesa ${(file.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB y el máximo es 5 MB. Sube una versión más liviana.`;
+  if (!(ACCEPTED_TYPES as readonly string[]).includes(file.type)) return tr('Este archivo no es un PDF ni una imagen JPG o PNG. Sube tu archivo en uno de esos formatos.');
+  if (file.size > MAX_BYTES) return tr('El archivo pesa {0} MB y el máximo es 5 MB. Sube una versión más liviana.', (file.size / 1024 / 1024).toFixed(1).replace('.', ','));
   return null;
 }
 
@@ -50,7 +51,7 @@ export function UploadDropzone({ label, getTicket, onUploaded, disabled = false 
       setStage({ kind: 'uploaded', file, uploadKey: ticket.uploadKey });
       onUploaded(ticket.uploadKey);
     } catch {
-      setStage({ kind: 'error', message: 'No pudimos subir el archivo. Revisa tu conexión y vuelve a intentarlo; si sigue fallando, el almacenamiento de archivos puede no estar disponible en este entorno.' });
+      setStage({ kind: 'error', message: tr('No pudimos subir el archivo. Revisa tu conexión y vuelve a intentarlo; si sigue fallando, el almacenamiento de archivos puede no estar disponible en este entorno.') });
     }
   };
 
@@ -62,14 +63,14 @@ export function UploadDropzone({ label, getTicket, onUploaded, disabled = false 
       onDragOver={(e) => { e.preventDefault(); }}
       onDrop={(e) => { e.preventDefault(); if (!disabled) choose(e.dataTransfer.files[0]); }}>
       <label htmlFor={id} className={styles.dropLabel}>{label}</label>
-      <p className={styles.meta}>PDF, JPG o PNG, máximo 5 MB.</p>
+      <p className={styles.meta}>{tr('PDF, JPG o PNG, máximo 5 MB.')}</p>
       <input ref={input} id={id} type="file" accept={ACCEPTED_TYPES.join(',')} disabled={disabled || stage.kind === 'uploading'}
         onChange={(e) => choose(e.target.files?.[0])} />
       {stage.kind === 'selected' && (
-        <p>{stage.file.name} <Button variant="primary" onClick={() => void upload(stage.file)}>Subir archivo</Button></p>
+        <p>{stage.file.name} <Button variant="primary" onClick={() => void upload(stage.file)}>{tr('Subir archivo')}</Button></p>
       )}
-      {stage.kind === 'uploading' && <p role="status"><Osd>REC ●</Osd> Subiendo {stage.file.name}…</p>}
-      {stage.kind === 'uploaded' && <p role="status">Subido: {stage.file.name}. <button type="button" className={styles.linkButton} onClick={() => { setStage({ kind: 'idle' }); input.current?.click(); }}>Reemplazar</button></p>}
+      {stage.kind === 'uploading' && <p role="status"><Osd>{tr('REC ●')}</Osd> {' '}{tr('Subiendo {0}…', stage.file.name)}</p>}
+      {stage.kind === 'uploaded' && <p role="status">{tr('Subido: {0}.', stage.file.name)}{' '}<button type="button" className={styles.linkButton} onClick={() => { setStage({ kind: 'idle' }); input.current?.click(); }}>{tr('Reemplazar')}</button></p>}
       {stage.kind === 'error' && <p className={styles.errorText} role="alert">{stage.message}</p>}
     </div>
   );

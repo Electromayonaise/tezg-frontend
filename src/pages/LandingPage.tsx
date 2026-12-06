@@ -21,27 +21,29 @@ import { Wordmark } from '../ui/primitives/Wordmark';
 import { useCountOnce, useScrollScene } from './useScrollScene';
 import styles from './landing.module.css';
 
+import { localeTag } from '../i18n/language';
+import { tr } from '../i18n/tr';
 const PILLARS = [
-  { title: 'Colección', text: 'Tus cartas en carpetas como las de verdad, con su valor en pesos y cuánto cambió en 30 días. Las ordenas arrastrándolas, bolsillo por bolsillo.', to: '/coleccion', cta: 'Abrir mi carpeta' },
-  { title: 'Mercado', text: 'Compra a tiendas verificadas con transferencia y comprobante. Sin pasarelas de pago: el dinero va directo a la tienda.', to: '/catalogo', cta: 'Ver el catálogo' },
-  { title: 'Intercambios', text: 'Ofrece cartas por cartas a coleccionistas cerca de ti, con contraofertas por turnos y entrega en persona.', to: '/cerca', cta: 'Ver quién está cerca' },
-  { title: 'Comunidad', text: 'Solo quien compró puede reseñar a una tienda, y cada vendedor tiene un perfil público con su historial.', to: '/catalogo', cta: 'Explorar' },
+  { title: tr('Colección'), text: tr('Tus cartas en carpetas como las de verdad, con su valor en pesos y cuánto cambió en 30 días. Las ordenas arrastrándolas, bolsillo por bolsillo.'), to: '/coleccion', cta: tr('Abrir mi carpeta') },
+  { title: tr('Mercado'), text: tr('Compra a tiendas verificadas con transferencia y comprobante. Sin pasarelas de pago: el dinero va directo a la tienda.'), to: '/catalogo', cta: tr('Ver el catálogo') },
+  { title: tr('Intercambios'), text: tr('Ofrece cartas por cartas a coleccionistas cerca de ti, con contraofertas por turnos y entrega en persona.'), to: '/cerca', cta: tr('Ver quién está cerca') },
+  { title: tr('Comunidad'), text: tr('Solo quien compró puede reseñar a una tienda, y cada vendedor tiene un perfil público con su historial.'), to: '/catalogo', cta: tr('Explorar') },
 ];
 
 const STEPS = [
-  { title: 'Arma tu carpeta', text: 'Agrega tus cartas desde el catálogo y mira cuánto vale tu colección hoy y hace 30 días.' },
-  { title: 'Compra con comprobante', text: 'Reservas la carta, transfieres a la tienda, subes el comprobante y sigues el pedido en tres pasos.' },
-  { title: 'Intercambia en persona', text: 'Ofreces tus cartas, negocian por turnos y, cuando aceptan, reciben los datos para encontrarse.' },
+  { title: tr('Arma tu carpeta'), text: tr('Agrega tus cartas desde el catálogo y mira cuánto vale tu colección hoy y hace 30 días.') },
+  { title: tr('Compra con comprobante'), text: tr('Reservas la carta, transfieres a la tienda, subes el comprobante y sigues el pedido en tres pasos.') },
+  { title: tr('Intercambia en persona'), text: tr('Ofreces tus cartas, negocian por turnos y, cuando aceptan, reciben los datos para encontrarse.') },
 ];
 
 const FAQ = [
-  ['¿TEZG cobra por comprar?', 'No. Pagas a la tienda por transferencia, como siempre; las tiendas pagan una comisión por cada venta.'],
-  ['¿Cómo sé que una tienda es confiable?', 'Las tiendas verificadas mostraron sus documentos a TEZG. Además, solo quien compró puede reseñar una tienda.'],
-  ['¿De dónde salen los precios?', 'De un precio de referencia del mercado convertido a pesos con la TRM del día, y te decimos de qué fecha es.'],
-  ['¿Puedo vender si no tengo tienda?', 'Sí. Completa tu perfil de vendedor y publica; los compradores te contactan para acordar la entrega.'],
+  [tr('¿TEZG cobra por comprar?'), tr('No. Pagas a la tienda por transferencia, como siempre; las tiendas pagan una comisión por cada venta.')],
+  [tr('¿Cómo sé que una tienda es confiable?'), tr('Las tiendas verificadas mostraron sus documentos a TEZG. Además, solo quien compró puede reseñar una tienda.')],
+  [tr('¿De dónde salen los precios?'), tr('De un precio de referencia del mercado convertido a pesos con la TRM del día, y te decimos de qué fecha es.')],
+  [tr('¿Puedo vender si no tengo tienda?'), tr('Sí. Completa tu perfil de vendedor y publica; los compradores te contactan para acordar la entrega.')],
 ];
 
-const STATEMENT = 'Cuatro lugares para una sola carta.'.split(' ');
+const STATEMENT = tr('Cuatro lugares para una sola carta.').split(' ');
 
 type Card = { key: string; name: string; set: string; imageUrl: string };
 
@@ -72,7 +74,7 @@ const STATEMENT_CARD = chase('charizard151');
 const TRUST_DECISION = {
   outcome: 'rejected' as const,
   reasonCode: 'InsufficientQuantity',
-  humanMessage: 'Solo quedan 2 unidades y pediste 3. Ajusta la cantidad.',
+  humanMessage: tr('Solo quedan 2 unidades y pediste 3. Ajusta la cantidad.'),
   citations: [{ rule: 'FR-ORD-1', inputs: { requestedQty: 3, available: 2 } }],
   occurredAt: new Date().toISOString(),
 };
@@ -118,7 +120,7 @@ function TapeCounter({ animate }: { animate: boolean }) {
     window.addEventListener('resize', schedule);
     return () => { window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); if (frame) cancelAnimationFrame(frame); };
   }, [animate]);
-  return <span ref={ref} className={`osd ${styles.counter}`} aria-hidden="true">PLAY ▶  00:00:00:00</span>;
+  return <span ref={ref} className={`osd ${styles.counter}`} aria-hidden="true">{tr('PLAY ▶ 00:00:00:00')}</span>;
 }
 
 /** What each pillar looks like inside TEZG, drawn with real cards. Decorative: the text beside it says the same. */
@@ -135,11 +137,11 @@ function PillarScene({ i }: { i: number }) {
       <div className={styles.market}>
         <Art card={chase('umbreonPrismatic')} className={styles.marketCard} />
         <div className={styles.marketSide}>
-          <span className={styles.seal}><span aria-hidden="true">✓</span> Tienda verificada</span>
+          <span className={styles.seal}><span aria-hidden="true">✓</span> {' '}{tr('Tienda verificada')}</span>
           <ol className={styles.order}>
-            <li data-state="done">Reservada</li>
-            <li data-state="done">Comprobante enviado</li>
-            <li data-state="current">En camino</li>
+            <li data-state="done">{tr('Reservada')}</li>
+            <li data-state="done">{tr('Comprobante enviado')}</li>
+            <li data-state="current">{tr('En camino')}</li>
           </ol>
         </div>
       </div>
@@ -148,18 +150,18 @@ function PillarScene({ i }: { i: number }) {
   if (i === 2) {
     return (
       <div className={styles.trade}>
-        <figure><Art card={chase('pikachuSurging')} /><figcaption>Tu carta</figcaption></figure>
+        <figure><Art card={chase('pikachuSurging')} /><figcaption>{tr('Tu carta')}</figcaption></figure>
         <span className={styles.swap} aria-hidden="true">⇄</span>
-        <figure><Art card={chase('megaGardevoir')} /><figcaption>La suya</figcaption></figure>
-        <p className={styles.turn}>Contraoferta, turno 2</p>
+        <figure><Art card={chase('megaGardevoir')} /><figcaption>{tr('La suya')}</figcaption></figure>
+        <p className={styles.turn}>{tr('Contraoferta, turno 2')}</p>
       </div>
     );
   }
   return (
     <div className={styles.review}>
       <p className={styles.stars} aria-hidden="true">★★★★★</p>
-      <p className={styles.reviewTag}>Compra verificada</p>
-      <p className={styles.reviewText}>«Así se ve una reseña: solo la puede escribir quien compró en esa tienda.»</p>
+      <p className={styles.reviewTag}>{tr('Compra verificada')}</p>
+      <p className={styles.reviewText}>{tr('«Así se ve una reseña: solo la puede escribir quien compró en esa tienda.»')}</p>
       <div className={styles.reviewCards}>{(['giratina', 'rayquaza', 'magikarp'] as const).map((id) => <Art key={id} card={chase(id)} />)}</div>
     </div>
   );
@@ -169,7 +171,7 @@ function PillarScene({ i }: { i: number }) {
  *  one span and not the page. */
 function CountFigure({ value, animate }: { value: number; animate: boolean }) {
   const [ref, shown] = useCountOnce<HTMLSpanElement>(value, animate);
-  return <span ref={ref} className={styles.figureNum}>{shown.toLocaleString('es-CO')}</span>;
+  return <span ref={ref} className={styles.figureNum}>{shown.toLocaleString(localeTag())}</span>;
 }
 
 /** The four pillars, one row each: the words on one side and their scene on the other, alternating, so each scene
@@ -177,7 +179,7 @@ function CountFigure({ value, animate }: { value: number; animate: boolean }) {
 function Pillars() {
   return (
     <section className={styles.pillars} aria-labelledby="pilares">
-      <h2 id="pilares" className={styles.sectionTitle}>Lo que puedes hacer</h2>
+      <h2 id="pilares" className={styles.sectionTitle}>{tr('Lo que puedes hacer')}</h2>
       <div className={styles.pillarList}>
         {PILLARS.map((p, i) => (
           <article key={p.title} className={styles.pillar}>
@@ -188,7 +190,7 @@ function Pillars() {
             </div>
             <div className={`${styles.pillarScreen} ${styles.tapeScreen} vhs-exempt`} aria-hidden="true">
               <div className={styles.pillarScene}><PillarScene i={i} /></div>
-              <p className={styles.channel}>CH {String(i + 1).padStart(2, '0')}</p>
+              <p className={styles.channel}>{tr('CH {0}', String(i + 1).padStart(2, '0'))}</p>
             </div>
           </article>
         ))}
@@ -230,10 +232,10 @@ export default function LandingPage() {
       <section ref={hero} className={`${styles.tape} ${styles.hero}`} onPointerMove={tilt}>
         {theme === 'crt' && <><Background name="CRTWarp" /><span className={styles.scrim} aria-hidden="true" /></>}
         <p className={styles.osdTop} aria-hidden="true">
-          <Osd>PLAY ▶</Osd><Osd>{`SP  ${dia(now).toUpperCase()}  ${hora(now)}`}</Osd>
+          <Osd>{tr('PLAY ▶')}</Osd><Osd>{`SP  ${dia(now).toUpperCase()}  ${hora(now)}`}</Osd>
         </p>
         <div className={styles.heroCopy}>
-          <PageHeading title="Inicio">{t.landing.title}</PageHeading>
+          <PageHeading title={tr('Inicio')}>{t.landing.title}</PageHeading>
           <p className={styles.lead}>{t.landing.lead}</p>
           <div className={styles.actions}>
             <Link className="button-link primary" to="/catalogo">{t.landing.explore}</Link>
@@ -248,7 +250,7 @@ export default function LandingPage() {
             </span>
           ))}
         </div>
-        <p className={styles.cue} aria-hidden="true"><Osd>▼ DESLIZA</Osd></p>
+        <p className={styles.cue} aria-hidden="true"><Osd>{tr('▼ DESLIZA')}</Osd></p>
         <span className={styles.stripe} aria-hidden="true" />
       </section>
 
@@ -259,8 +261,8 @@ export default function LandingPage() {
             <h2 className={styles.statementLine}>
               {STATEMENT.map((w, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{w} </span>)}
             </h2>
-            <p className={styles.problem}>Hoy coleccionar en Colombia es mirar precios en dólares en una página, convertirlos a mano, preguntar en grupos de WhatsApp y llevar la colección en una hoja de cálculo.</p>
-            <p className={styles.answer}>TEZG lo junta en una sola pantalla, en pesos.</p>
+            <p className={styles.problem}>{tr('Hoy coleccionar en Colombia es mirar precios en dólares en una página, convertirlos a mano, preguntar en grupos de WhatsApp y llevar la colección en una hoja de cálculo.')}</p>
+            <p className={styles.answer}>{tr('TEZG lo junta en una sola pantalla, en pesos.')}</p>
           </div>
           {/* The four places a collector checks today, around one card; as the scene plays they fold into it and TEZG's
               answer takes their place. Above the VHS layer, so it is the sharpest thing on screen. */}
@@ -268,15 +270,15 @@ export default function LandingPage() {
             <span className={styles.mergeGlow} />
             <Art card={STATEMENT_CARD} className={styles.mergeCard} />
             <div className={`${styles.bit} ${styles.sticker}`} style={{ '--k': 0 } as CSSProperties}>
-              <b>US$</b><span>¿y en pesos?</span>
+              <b>{tr('US$')}</b><span>{tr('¿y en pesos?')}</span>
             </div>
             <div className={`${styles.bit} ${styles.calc}`} style={{ '--k': 1 } as CSSProperties}>
-              <span className={styles.lcd}><small>USD × TRM</small>= ?</span>
+              <span className={styles.lcd}><small>{tr('USD × TRM')}</small>= ?</span>
               <span className={styles.keys}>{['7', '8', '9', '×'].map((k) => <i key={k}>{k}</i>)}</span>
             </div>
             <div className={`${styles.bit} ${styles.chat}`} style={{ '--k': 2 } as CSSProperties}>
-              <span data-me>¿En cuánto la dejas?</span>
-              <span>Escríbeme al privado</span>
+              <span data-me>{tr('¿En cuánto la dejas?')}</span>
+              <span>{tr('Escríbeme al privado')}</span>
             </div>
             <div className={`${styles.bit} ${styles.sheet}`} style={{ '--k': 3 } as CSSProperties}>
               {['', 'A', 'B', 'C'].map((h) => <i key={h || '0'} data-head>{h}</i>)}
@@ -287,9 +289,9 @@ export default function LandingPage() {
               <strong>{STATEMENT_CARD.name}</strong>
               <span className={styles.tagSet}>{STATEMENT_CARD.set}</span>
               <ul>
-                <li>Precio de referencia en pesos</li>
-                <li>Con la TRM del día y su fecha</li>
-                <li>Guardada en tu carpeta</li>
+                <li>{tr('Precio de referencia en pesos')}</li>
+                <li>{tr('Con la TRM del día y su fecha')}</li>
+                <li>{tr('Guardada en tu carpeta')}</li>
               </ul>
             </div>
           </div>
@@ -303,9 +305,9 @@ export default function LandingPage() {
       {cards.length > 0 && (
         <section ref={shelf} className={`${styles.tape} ${styles.shelf}`}>
           <div className={styles.shelfHead}>
-            <h2 className={styles.sectionTitle}>El catálogo, en vivo</h2>
-            <p className={styles.figure}><CountFigure value={sample.data?.total ?? 0} animate={animate} /> cartas para buscar, guardar y comprar en pesos.</p>
-            <Link to="/catalogo" className="button-link primary">Ver el catálogo</Link>
+            <h2 className={styles.sectionTitle}>{tr('El catálogo, en vivo')}</h2>
+            <p className={styles.figure}><CountFigure value={sample.data?.total ?? 0} animate={animate} /> {' '}{tr('cartas para buscar, guardar y comprar en pesos.')}</p>
+            <Link to="/catalogo" className="button-link primary">{tr('Ver el catálogo')}</Link>
           </div>
           <div className={styles.rows} aria-hidden="true">
             <div className={`${styles.row} vhs-exempt`} data-dir="left">
@@ -321,7 +323,7 @@ export default function LandingPage() {
 
       {/* ---------------------------------------------------------------- how it works: a real sequence */}
       <section ref={steps} className={styles.steps}>
-        <h2 className={styles.sectionTitle}>Cómo funciona</h2>
+        <h2 className={styles.sectionTitle}>{tr('Cómo funciona')}</h2>
         <ol className={styles.stepList}>
           {STEPS.map((s, i) => (
             <li key={s.title} style={{ '--i': i } as CSSProperties}>
@@ -336,36 +338,36 @@ export default function LandingPage() {
       {/* ---------------------------------------------------------------- trust, sellers, questions */}
       <section className={styles.trust}>
         <div className={styles.trustCopy}>
-          <h2 className={styles.sectionTitle}>Cada decisión te dice por qué</h2>
-          <p>Cuando algo no se puede hacer, TEZG te dice qué pasó, por qué y qué puedes hacer ahora.</p>
+          <h2 className={styles.sectionTitle}>{tr('Cada decisión te dice por qué')}</h2>
+          <p>{tr('Cuando algo no se puede hacer, TEZG te dice qué pasó, por qué y qué puedes hacer ahora.')}</p>
           <ul className={styles.ticks}>
-            <li>Sin pasarela de pagos: el dinero va directo a la tienda.</li>
-            <li>Tiendas verificadas con documentos.</li>
-            <li>Precios en pesos colombianos, con la fecha del precio.</li>
+            <li>{tr('Sin pasarela de pagos: el dinero va directo a la tienda.')}</li>
+            <li>{tr('Tiendas verificadas con documentos.')}</li>
+            <li>{tr('Precios en pesos colombianos, con la fecha del precio.')}</li>
           </ul>
         </div>
         <figure className={styles.specimen}>
-          <figcaption>Así se ve cuando algo no se puede</figcaption>
+          <figcaption>{tr('Así se ve cuando algo no se puede')}</figcaption>
           <ExplainabilityBanner decision={TRUST_DECISION} />
         </figure>
       </section>
 
       <section className={styles.sellers}>
-        <h2 className={styles.sectionTitle}>Para vendedores</h2>
+        <h2 className={styles.sectionTitle}>{tr('Para vendedores')}</h2>
         <article>
-          <h3>Vende lo que te sobra</h3>
-          <p>Completa tu perfil con un punto de encuentro, publica tus cartas y ábrelas a intercambios. Los compradores te escriben para acordar la entrega.</p>
-          <Link to="/vender/nueva" className={styles.rowLink}>Publicar una carta</Link>
+          <h3>{tr('Vende lo que te sobra')}</h3>
+          <p>{tr('Completa tu perfil con un punto de encuentro, publica tus cartas y ábrelas a intercambios. Los compradores te escriben para acordar la entrega.')}</p>
+          <Link to="/vender/nueva" className={styles.rowLink}>{tr('Publicar una carta')}</Link>
         </article>
         <article>
-          <h3>Vende con sello verificado</h3>
-          <p>Solicita la verificación con tus documentos, publica mientras la revisamos y vende dentro de TEZG con una comisión pequeña por venta, pagada con saldo prepagado.</p>
-          <Link to="/tienda/solicitud" className={styles.rowLink}>Verificar mi tienda</Link>
+          <h3>{tr('Vende con sello verificado')}</h3>
+          <p>{tr('Solicita la verificación con tus documentos, publica mientras la revisamos y vende dentro de TEZG con una comisión pequeña por venta, pagada con saldo prepagado.')}</p>
+          <Link to="/tienda/solicitud" className={styles.rowLink}>{tr('Verificar mi tienda')}</Link>
         </article>
       </section>
 
       <section className={styles.faqBand}>
-        <h2 className={styles.sectionTitle}>Preguntas frecuentes</h2>
+        <h2 className={styles.sectionTitle}>{tr('Preguntas frecuentes')}</h2>
         <div>
           {FAQ.map(([q, a]) => <details key={q} className={styles.faq}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
@@ -375,7 +377,7 @@ export default function LandingPage() {
       <section ref={close} className={`${styles.tape} ${styles.close}`}>
         <Wordmark spectrum label={null} className={styles.closeMark} />
         <div className={styles.closeBody}>
-          <p className={styles.closeLine}>Tu carpeta, en pesos, desde hoy.</p>
+          <p className={styles.closeLine}>{tr('Tu carpeta, en pesos, desde hoy.')}</p>
           <div className={styles.actions}>
             <Link className="button-link primary" to="/catalogo">{t.landing.explore}</Link>
             <Link className="button-link" to={startTo}>{t.landing.start}</Link>

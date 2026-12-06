@@ -9,6 +9,7 @@ import { DelayedLoader } from '../ui/patterns/DelayedLoader';
 import { PageHeading } from '../ui/primitives/PageHeading';
 import styles from '../ui/patterns/page.module.css';
 
+import { tr } from '../i18n/tr';
 export default function VerifyEmailPage() {
   const [params] = useSearchParams();
   const token = params.get('token');
@@ -27,14 +28,14 @@ export default function VerifyEmailPage() {
   const done = params.get('listo') === '1' || check.data === true;
   return (
     <section className={styles.narrow}>
-      <PageHeading>Confirmar correo</PageHeading>
-      {token && check.isPending ? <DelayedLoader label="Confirmando tu correo…" /> : done ? (
-        <Banner tone="done" action={<Link className="button-link primary" to="/catalogo">Explorar el catálogo</Link>}>
-          <p>Tu correo está confirmado. Ya puedes comprar, ofertar y escribir a vendedores.</p>
+      <PageHeading>{tr('Confirmar correo')}</PageHeading>
+      {token && check.isPending ? <DelayedLoader label={tr('Confirmando tu correo…')} /> : done ? (
+        <Banner tone="done" action={<Link className="button-link primary" to="/catalogo">{tr('Explorar el catálogo')}</Link>}>
+          <p>{tr('Tu correo está confirmado. Ya puedes comprar, ofertar y escribir a vendedores.')}</p>
         </Banner>
       ) : (
-        <Banner tone="refusal" action={<Link className="button-link" to="/cuenta">Ir a mi cuenta</Link>}>
-          <p>Este enlace ya no sirve: venció o ya se usó. Ingresa a tu cuenta para recibir uno nuevo.</p>
+        <Banner tone="refusal" action={<Link className="button-link" to="/cuenta">{tr('Ir a mi cuenta')}</Link>}>
+          <p>{tr('Este enlace ya no sirve: venció o ya se usó. Ingresa a tu cuenta para recibir uno nuevo.')}</p>
         </Banner>
       )}
     </section>

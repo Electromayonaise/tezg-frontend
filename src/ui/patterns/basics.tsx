@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { cop, percent } from '../../lib/format';
 import styles from './patterns.module.css';
 
+import { tr } from '../../i18n/tr';
 export type StateClass = 'confirmed' | 'pending' | 'error' | 'inert';
 
 /** {components.state-indicator}: colour never carries meaning alone; the label is always there. */
@@ -18,7 +19,7 @@ export function Price({ value, suffix = false, size = 'md' }: { value: number; s
 
 /** A trend: glyph, sign and words, never colour alone (EXPERIENCE.md → Accessibility Floor). */
 export function Trend({ hundredths }: { hundredths: number | null }) {
-  if (hundredths === null) return <span className={styles.meta}>Sin tendencia</span>;
+  if (hundredths === null) return <span className={styles.meta}>{tr('Sin tendencia')}</span>;
   const value = hundredths / 100;
   const glyph = value > 0 ? '▲' : value < 0 ? '▼' : '■';
   return (

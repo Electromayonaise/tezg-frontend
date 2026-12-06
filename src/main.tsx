@@ -8,8 +8,12 @@ import './theme/fonts';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { localeTag } from './i18n/language';
 
 async function start() {
+  // index.html says es-CO; the reader may have chosen English (decision log Impl-2 #67), and screen readers and
+  // hyphenation follow <html lang>.
+  document.documentElement.lang = localeTag();
   // `npm run dev:mock`: answer /api/* in the browser from src/api/mocks. The import is behind a DEV check,
   // so neither the handlers nor the worker reach a production build.
   if (import.meta.env.DEV && import.meta.env.MODE === 'mock') {

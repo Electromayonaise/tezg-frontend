@@ -13,13 +13,14 @@ import { Tag } from '../../ui/primitives/controls';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 
+import { tr } from '../../i18n/tr';
 const STATE: Record<string, { cls: StateClass; label: string }> = {
-  Active: { cls: 'confirmed', label: 'Activa' },
-  Unverified: { cls: 'pending', label: 'Tienda sin verificar · aún no se puede comprar' },
-  Paused: { cls: 'inert', label: 'Pausada: la tienda está recargando su saldo' },
-  Hidden: { cls: 'inert', label: 'Oculta por moderación' },
-  Withdrawn: { cls: 'inert', label: 'Retirada' },
-  Deactivated: { cls: 'inert', label: 'Desactivada por quien la publicó' },
+  Active: { cls: 'confirmed', label: tr('Activa') },
+  Unverified: { cls: 'pending', label: tr('Tienda sin verificar · aún no se puede comprar') },
+  Paused: { cls: 'inert', label: tr('Pausada: la tienda está recargando su saldo') },
+  Hidden: { cls: 'inert', label: tr('Oculta por moderación') },
+  Withdrawn: { cls: 'inert', label: tr('Retirada') },
+  Deactivated: { cls: 'inert', label: tr('Desactivada por quien la publicó') },
 };
 
 function SellerBlock({ sellerId }: { sellerId: string }) {
@@ -28,8 +29,8 @@ function SellerBlock({ sellerId }: { sellerId: string }) {
   const { seller, aggregate } = profile.data;
   return (
     <div className={styles.card}>
-      <h2>Vendedor</h2>
-      <p><Link to={`/perfil/${sellerId}`}>{seller.displayName ?? 'Vendedor'}</Link> <Tag>{seller.kind === 'business' ? 'Tienda' : 'Vendedor individual'}</Tag></p>
+      <h2>{tr('Vendedor')}</h2>
+      <p><Link to={`/perfil/${sellerId}`}>{seller.displayName ?? tr('Vendedor')}</Link> <Tag>{seller.kind === 'business' ? tr('Tienda') : tr('Vendedor individual')}</Tag></p>
       <RatingSummary averageTenths={aggregate.averageTenths} count={aggregate.count} />
     </div>
   );
@@ -40,7 +41,7 @@ export default function ListingPage() {
   const viewer = useViewer();
   const listing = useProcedure('inventory.get', { listingId });
   return (
-    <QueryView query={listing} what="esta publicación" notAvailable={{ message: 'Esta publicación ya no está disponible.', back: { to: '/cerca', label: 'Buscar otras publicaciones' } }}>
+    <QueryView query={listing} what={tr('esta publicación')} notAvailable={{ message: tr('Esta publicación ya no está disponible.'), back: { to: '/cerca', label: tr('Buscar otras publicaciones') } }}>
       {(l) => {
         const state = STATE[l.state] ?? { cls: 'inert' as const, label: l.state };
         const own = viewer.data?.userId === l.sellerId;
@@ -50,14 +51,14 @@ export default function ListingPage() {
             <ListingCard catalogEntryId={l.catalogEntryId ?? null} />
             <PageHeading>{l.title}</PageHeading>
             <p><Price value={l.priceCop} size="lg" /></p>
-            <p><StateIndicator state={l.availability > 0 ? state.cls : 'inert'}>{l.availability > 0 ? state.label : 'Agotada'}</StateIndicator></p>
+            <p><StateIndicator state={l.availability > 0 ? state.cls : 'inert'}>{l.availability > 0 ? state.label : tr('Agotada')}</StateIndicator></p>
             <Facts items={[
-              { label: 'Tipo', value: l.kind === 'bundle' ? 'Lote' : 'Carta o producto' },
-              { label: 'Disponibles', value: String(l.availability) },
-              ...(l.openToTrade ? [{ label: 'Intercambios', value: <Tag special>Abierta a intercambios</Tag> }] : []),
+              { label: tr('Tipo'), value: l.kind === 'bundle' ? tr('Lote') : tr('Carta o producto') },
+              { label: tr('Disponibles'), value: String(l.availability) },
+              ...(l.openToTrade ? [{ label: tr('Intercambios'), value: <Tag special>{tr('Abierta a intercambios')}</Tag> }] : []),
             ]} />
             {own ? (
-              <Banner tone="notice"><p>Esta es tu publicación. <Link to="/vender/publicaciones">Gestiónala desde Mis publicaciones</Link>.</p></Banner>
+              <Banner tone="notice"><p>{tr('Esta es tu publicación.')}{' '}<Link to="/vender/publicaciones">{tr('Gestiónala desde Mis publicaciones')}</Link>.</p></Banner>
             ) : live ? (
               <ListingActions listingId={listingId} sellerId={l.sellerId} openToTrade={l.openToTrade} />
             ) : null}
@@ -77,13 +78,13 @@ function ListingActions({ listingId, sellerId, openToTrade }: { listingId: strin
     <div className={styles.actions}>
       {business ? (
         <>
-          <Link className="button-link primary" to={`/comprar/${listingId}`}>Comprar</Link>
-          <Link className="button-link" to={`/mensajes/nueva/${sellerId}`}>Escribir a la tienda</Link>
+          <Link className="button-link primary" to={`/comprar/${listingId}`}>{tr('Comprar')}</Link>
+          <Link className="button-link" to={`/mensajes/nueva/${sellerId}`}>{tr('Escribir a la tienda')}</Link>
         </>
       ) : (
         <>
-          <Link className="button-link primary" to={`/contactar/${listingId}`}>Contactar al vendedor</Link>
-          {openToTrade && <Link className="button-link" to={`/ofertar/${listingId}`}>Ofrecer un intercambio</Link>}
+          <Link className="button-link primary" to={`/contactar/${listingId}`}>{tr('Contactar al vendedor')}</Link>
+          {openToTrade && <Link className="button-link" to={`/ofertar/${listingId}`}>{tr('Ofrecer un intercambio')}</Link>}
         </>
       )}
     </div>

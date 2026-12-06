@@ -5,6 +5,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSession, signIn, signOut } from './auth';
 import { call, type OutputOf } from './client';
+import { reconcileOnSignIn } from './preferences';
+import type { Preferences } from '../i18n/language';
 
 export const SESSION_KEY = ['auth', 'session'] as const;
 
@@ -27,6 +29,8 @@ export interface Viewer {
     canReceiveInAppMessages: boolean;
     canModerate: boolean;
   };
+  /** The account's interface and set-name languages (decision log Impl-2 #67). */
+  preferences: Preferences;
 }
 
 export function viewerFrom(email: string, me: Me): Viewer {
@@ -47,6 +51,7 @@ export function viewerFrom(email: string, me: Me): Viewer {
       canReceiveInAppMessages: cap('canReceiveInAppMessages'),
       canModerate: cap('canModerate'),
     },
+    preferences: { uiLanguage: me.preferences.uiLanguage, setNameLanguage: me.preferences.setNameLanguage },
   };
 }
 
@@ -65,14 +70,19 @@ export function useViewer() {
   });
 }
 
-/** Signs in and, on success, reloads the viewer before the caller navigates. */
+/**
+ * Signs in and, on success, reloads the viewer and adopts the account's languages before the caller navigates.
+ * `reload` tells the caller to load its next page fresh, because the interface language changed.
+ */
 export function useSignIn() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ email, password }: { email: string; password: string }) => {
       const result = await signIn(email, password);
-      if (result.ok) await client.fetchQuery({ queryKey: SESSION_KEY, queryFn: ({ signal }) => fetchViewer(signal), staleTime: 0 });
-      return result;
+      if (!result.ok) return result;
+      const viewer = await client.fetchQuery({ queryKey: SESSION_KEY, queryFn: ({ signal }) => fetchViewer(signal), staleTime: 0 });
+      const reload = viewer ? await reconcileOnSignIn(viewer.preferences) : false;
+      return { ...result, reload };
     },
   });
 }

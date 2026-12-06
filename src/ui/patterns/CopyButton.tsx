@@ -6,7 +6,8 @@ import { Button } from '../primitives/Button';
 import { useAnnouncer } from '../primitives/LiveRegion';
 import styles from './page.module.css';
 
-export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: string }) {
+import { tr } from '../../i18n/tr';
+export function CopyButton({ text, label = tr('Copiar') }: { text: string; label?: string }) {
   const { announce } = useAnnouncer();
   const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle');
   const field = useRef<HTMLTextAreaElement>(null);
@@ -14,7 +15,7 @@ export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: s
     try {
       await navigator.clipboard.writeText(text);
       setState('copied');
-      announce('Copiado');
+      announce(tr('Copiado'));
       setTimeout(() => setState('idle'), 3000);
     } catch {
       setState('manual');
@@ -23,10 +24,10 @@ export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: s
   };
   return (
     <span>
-      <Button onClick={() => void copy()}>{state === 'copied' ? 'Copiado' : label}</Button>
+      <Button onClick={() => void copy()}>{state === 'copied' ? tr('Copiado') : label}</Button>
       {state === 'manual' && (
         <>
-          <label className={styles.meta} htmlFor="copy-manual">Selecciona y copia el texto</label>
+          <label className={styles.meta} htmlFor="copy-manual">{tr('Selecciona y copia el texto')}</label>
           <textarea id="copy-manual" ref={field} readOnly value={text} className={styles.copyBox} rows={4} />
         </>
       )}

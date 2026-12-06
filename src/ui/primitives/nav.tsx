@@ -5,6 +5,7 @@ import { Osd } from './Osd';
 import { Button } from './Button';
 import styles from './controls.module.css';
 
+import { tr } from '../../i18n/tr';
 export function TabNav({ label, tabs }: { label: string; tabs: readonly { to: string; label: string; count?: number | undefined; end?: boolean }[] }) {
   return (
     <nav aria-label={label} className={styles.tabs}>
@@ -34,10 +35,10 @@ export interface PagerProps {
 export function Pager({ hasPrevious, hasNext, onPrevious, onNext, status }: PagerProps) {
   if (!hasPrevious && !hasNext) return null;
   return (
-    <nav aria-label="Paginación" className={styles.pager}>
-      {hasPrevious ? <Button onClick={onPrevious}><Osd>◀◀ REW</Osd> Anterior</Button> : <span />}
+    <nav aria-label={tr('Paginación')} className={styles.pager}>
+      {hasPrevious ? <Button onClick={onPrevious}><Osd>{tr('◀◀ REW')}</Osd> {' '}{tr('Anterior')}</Button> : <span />}
       {status && <span className={styles.pagerStatus}>{status}</span>}
-      {hasNext ? <Button onClick={onNext}>Siguiente <Osd>FF ▶▶</Osd></Button> : <span />}
+      {hasNext ? <Button onClick={onNext}>{tr('Siguiente')}{' '}<Osd>{tr('FF ▶▶')}</Osd></Button> : <span />}
     </nav>
   );
 }

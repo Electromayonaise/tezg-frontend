@@ -7,7 +7,8 @@ import { Facts, StateIndicator } from '../ui/patterns/basics';
 import { PageHeading } from '../ui/primitives/PageHeading';
 import styles from '../ui/patterns/page.module.css';
 
-const VERIFICATION: Record<string, string> = { Pending: 'Solicitud en revisión', Approved: 'Tienda verificada', Rejected: 'Solicitud rechazada', none: '' };
+import { tr } from '../i18n/tr';
+const VERIFICATION: Record<string, string> = { Pending: tr('Solicitud en revisión'), Approved: tr('Tienda verificada'), Rejected: tr('Solicitud rechazada'), none: '' };
 
 export default function AccountPage() {
   const { data: viewer } = useViewer();
@@ -18,35 +19,35 @@ export default function AccountPage() {
       <p>{t.account.greeting(viewer.displayName)}</p>
       <Facts items={[
         { label: t.account.email, value: <>{viewer.email} · <StateIndicator state={viewer.emailVerified ? 'confirmed' : 'pending'}>{viewer.emailVerified ? t.account.emailVerified : t.account.emailUnverified}</StateIndicator></> },
-        { label: 'Tipo de cuenta', value: viewer.isAdmin ? 'Administrador' : viewer.sellerKind === 'business' ? 'Tienda' : viewer.sellerKind === 'individual' ? 'Vendedor individual' : 'Coleccionista' },
-        ...(viewer.verification !== 'none' ? [{ label: 'Verificación', value: VERIFICATION[viewer.verification] ?? viewer.verification }] : []),
+        { label: tr('Tipo de cuenta'), value: viewer.isAdmin ? tr('Administrador') : viewer.sellerKind === 'business' ? tr('Tienda') : viewer.sellerKind === 'individual' ? tr('Vendedor individual') : tr('Coleccionista') },
+        ...(viewer.verification !== 'none' ? [{ label: tr('Verificación'), value: VERIFICATION[viewer.verification] ?? viewer.verification }] : []),
       ]} />
       {!viewer.emailVerified && <p className={styles.meta}>{t.account.emailUnverifiedHint}</p>}
 
-      <h2>Vender</h2>
+      <h2>{tr('Vender')}</h2>
       {viewer.sellerKind === 'business' ? (
         <div className={styles.actions}>
-          <Link className="button-link primary" to="/tienda/pedidos">Ir a Mi tienda</Link>
-          <Link className="button-link" to="/vender/nueva">Nueva publicación</Link>
-          <Link className="button-link" to="/tienda/estado">Estado de la solicitud</Link>
+          <Link className="button-link primary" to="/tienda/pedidos">{tr('Ir a Mi tienda')}</Link>
+          <Link className="button-link" to="/vender/nueva">{tr('Nueva publicación')}</Link>
+          <Link className="button-link" to="/tienda/estado">{tr('Estado de la solicitud')}</Link>
         </div>
       ) : viewer.sellerKind === 'individual' ? (
         <div className={styles.actions}>
-          <Link className="button-link primary" to="/vender/nueva">Nueva publicación</Link>
-          <Link className="button-link" to="/vender/publicaciones">Mis publicaciones</Link>
+          <Link className="button-link primary" to="/vender/nueva">{tr('Nueva publicación')}</Link>
+          <Link className="button-link" to="/vender/publicaciones">{tr('Mis publicaciones')}</Link>
         </div>
       ) : (
         <>
-          <p>Puedes vender como persona (acuerdas la entrega con quien te compra) o como tienda (vendes dentro de TEZG). Una cuenta solo puede ser una de las dos.</p>
+          <p>{tr('Puedes vender como persona (acuerdas la entrega con quien te compra) o como tienda (vendes dentro de TEZG). Una cuenta solo puede ser una de las dos.')}</p>
           <div className={styles.actions}>
-            <Link className="button-link primary" to="/vender/perfil">Vender como persona</Link>
-            <Link className="button-link" to="/tienda/solicitud">Registrar mi tienda</Link>
+            <Link className="button-link primary" to="/vender/perfil">{tr('Vender como persona')}</Link>
+            <Link className="button-link" to="/tienda/solicitud">{tr('Registrar mi tienda')}</Link>
           </div>
         </>
       )}
-      {viewer.sellerKind !== null && <p><Link to={`/perfil/${viewer.userId}`}>Ver mi perfil público y mis reseñas</Link></p>}
-      {viewer.isAdmin && <p><Link className="button-link" to="/admin/solicitudes">Ir a Administración</Link></p>}
-      <p className={styles.meta}>El estilo (Día y noche, o CRT/VHS), el modo y los efectos se cambian en «Apariencia», arriba.</p>
+      {viewer.sellerKind !== null && <p><Link to={`/perfil/${viewer.userId}`}>{tr('Ver mi perfil público y mis reseñas')}</Link></p>}
+      {viewer.isAdmin && <p><Link className="button-link" to="/admin/solicitudes">{tr('Ir a Administración')}</Link></p>}
+      <p className={styles.meta}>{tr('El estilo (Día y noche, o CRT/VHS), el modo y los efectos se cambian en «Apariencia», arriba.')}</p>
     </section>
   );
 }

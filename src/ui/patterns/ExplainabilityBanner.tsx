@@ -8,6 +8,7 @@ import { fecha } from '../../lib/format';
 import { Banner, type BannerTone } from './Banner';
 import styles from './patterns.module.css';
 
+import { tr } from '../../i18n/tr';
 const TONE: Record<Decision['outcome'], BannerTone | null> = {
   allowed: 'done',
   allowedWithNotice: 'notice',
@@ -25,26 +26,26 @@ const TONE: Record<Decision['outcome'], BannerTone | null> = {
 
 /** Words for the citation inputs readers meet most; any other key is shown as written on admin surfaces only. */
 const INPUT_LABELS: Record<string, string> = {
-  requestedQty: 'Unidades pedidas',
-  requested: 'Unidades pedidas',
-  available: 'Unidades disponibles',
-  availability: 'Unidades disponibles',
-  retryAt: 'Podrás intentarlo de nuevo',
-  expiresAt: 'Vence',
-  reapplyNotBefore: 'Puede volver a solicitar desde',
-  balanceCop: 'Saldo',
-  priceCop: 'Precio',
-  totalCop: 'Total',
-  radiusKm: 'Distancia máxima (km)',
-  status: 'Estado',
-  latestState: 'Estado',
-  observedAt: 'Precio del',
-  emailVerified: 'Correo confirmado',
+  requestedQty: tr('Unidades pedidas'),
+  requested: tr('Unidades pedidas'),
+  available: tr('Unidades disponibles'),
+  availability: tr('Unidades disponibles'),
+  retryAt: tr('Podrás intentarlo de nuevo'),
+  expiresAt: tr('Vence'),
+  reapplyNotBefore: tr('Puede volver a solicitar desde'),
+  balanceCop: tr('Saldo'),
+  priceCop: tr('Precio'),
+  totalCop: tr('Total'),
+  radiusKm: tr('Distancia máxima (km)'),
+  status: tr('Estado'),
+  latestState: tr('Estado'),
+  observedAt: tr('Precio del'),
+  emailVerified: tr('Correo confirmado'),
 };
 
 function wordsFor(value: unknown): string {
   if (value === null || value === undefined) return '—';
-  if (typeof value === 'boolean') return value ? 'sí' : 'no';
+  if (typeof value === 'boolean') return value ? tr('sí') : 'no';
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) return fecha(value);
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
@@ -70,7 +71,7 @@ export function ExplainabilityBanner({ decision, surface = 'product', action, ti
       <p>{decision.humanMessage}</p>
       {(shown.length > 0 || surface === 'admin') && (
         <details className={styles.why}>
-          <summary>¿Por qué?</summary>
+          <summary>{tr('¿Por qué?')}</summary>
           <ul>
             {shown.map((i) => (
               <li key={`${i.rule}-${i.key}`}>{INPUT_LABELS[i.key] ?? i.key}: {wordsFor(i.value)}</li>

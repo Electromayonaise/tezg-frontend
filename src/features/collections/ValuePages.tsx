@@ -15,8 +15,9 @@ import { Select } from '../../ui/primitives/controls';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 
-const PERIODS = [{ value: '7', label: '7 días' }, { value: '30', label: '30 días' }, { value: '90', label: '90 días' }, { value: '365', label: '1 año' }];
-const NOT_VALUED: Record<string, string> = { ExternalEntryNotInCatalog: 'agregada por enlace, no está en el catálogo', NoReferencePrice: 'aún no hay precio de referencia' };
+import { tr } from '../../i18n/tr';
+const PERIODS = [{ value: '7', label: tr('7 días') }, { value: '30', label: tr('30 días') }, { value: '90', label: tr('90 días') }, { value: '365', label: tr('1 año') }];
+const NOT_VALUED: Record<string, string> = { ExternalEntryNotInCatalog: tr('agregada por enlace, no está en el catálogo'), NoReferencePrice: tr('aún no hay precio de referencia') };
 
 export function ValuePage() {
   const { collectionId = '' } = useParams();
@@ -26,30 +27,30 @@ export function ValuePage() {
   const trend = useProcedure('valuation.trend', { collectionId, period });
   return (
     <section className={styles.narrow}>
-      <PageHeading>Valor de la colección</PageHeading>
-      <p><Link to={`/coleccion/${collectionId}`}>Volver a la carpeta</Link></p>
-      <QueryView query={value} what="el valor de tu colección" notAvailable={{ message: 'No encontramos esta colección en tu cuenta.', back: { to: '/coleccion', label: 'Volver a Mi colección' } }}>
+      <PageHeading>{tr('Valor de la colección')}</PageHeading>
+      <p><Link to={`/coleccion/${collectionId}`}>{tr('Volver a la carpeta')}</Link></p>
+      <QueryView query={value} what={tr('el valor de tu colección')} notAvailable={{ message: tr('No encontramos esta colección en tu cuenta.'), back: { to: '/coleccion', label: tr('Volver a Mi colección') } }}>
         {(v) => (
           <>
             <p className={styles.card} style={{ fontSize: '2rem', fontWeight: 600 }}><FxCountUp value={v.totalCop} format={(n) => cop(n)} prefix="$" /></p>
-            <Meta>{v.valuedCount === 1 ? '1 carta valorada' : `${v.valuedCount} cartas valoradas`} · al {dia(v.asOf)}</Meta>
-            {v.staleCount > 0 && <Banner tone="notice"><p>{v.staleCount === 1 ? '1 carta tiene' : `${v.staleCount} cartas tienen`} un precio desactualizado: el feed no se actualiza desde hace días.</p></Banner>}
-            <FxSegment label="Período" value={String(period)} onChange={(p) => set({ periodo: p === '30' ? null : p })} options={PERIODS} />
+            <Meta>{v.valuedCount === 1 ? tr('1 carta valorada') : tr('{0} cartas valoradas', v.valuedCount)} {' '}{tr('· al {0}', dia(v.asOf))}</Meta>
+            {v.staleCount > 0 && <Banner tone="notice"><p>{v.staleCount === 1 ? tr('1 carta tiene') : tr('{0} cartas tienen', v.staleCount)} {' '}{tr('un precio desactualizado: el feed no se actualiza desde hace días.')}</p></Banner>}
+            <FxSegment label={tr('Período')} value={String(period)} onChange={(p) => set({ periodo: p === '30' ? null : p })} options={PERIODS} />
             {trend.data && (
               <Facts items={[
-                { label: 'Tus cartas actuales valían', value: cop(trend.data.valueAtStartCop) },
-                { label: 'Valen hoy', value: cop(trend.data.valueNowCop) },
-                { label: 'Cambio', value: <Trend hundredths={trend.data.changePercentHundredths} /> },
-                { label: 'El mercado en general', value: <Trend hundredths={trend.data.marketChangePercentHundredths} /> },
+                { label: tr('Tus cartas actuales valían'), value: cop(trend.data.valueAtStartCop) },
+                { label: tr('Valen hoy'), value: cop(trend.data.valueNowCop) },
+                { label: tr('Cambio'), value: <Trend hundredths={trend.data.changePercentHundredths} /> },
+                { label: tr('El mercado en general'), value: <Trend hundredths={trend.data.marketChangePercentHundredths} /> },
               ]} />
             )}
             {v.notValued.length > 0 && (
               <>
-                <h2>No valoradas</h2>
-                <ul>{v.notValued.map((n) => <li key={n.entryId}>Una carta {NOT_VALUED[n.reasonCode] ?? 'sin valor'}</li>)}</ul>
+                <h2>{tr('No valoradas')}</h2>
+                <ul>{v.notValued.map((n) => <li key={n.entryId}>{tr('Una carta')}{' '}{NOT_VALUED[n.reasonCode] ?? tr('sin valor')}</li>)}</ul>
               </>
             )}
-            <p><Link className="button-link" to={`/coleccion/${collectionId}/valor/historial`}>Ver historial</Link></p>
+            <p><Link className="button-link" to={`/coleccion/${collectionId}/valor/historial`}>{tr('Ver historial')}</Link></p>
           </>
         )}
       </QueryView>
@@ -64,15 +65,15 @@ export function HistoryPage() {
   const history = useProcedure('valuation.history', { collectionId, days });
   return (
     <section>
-      <PageHeading>Historial de valor</PageHeading>
-      <p><Link to={`/coleccion/${collectionId}/valor`}>Volver al valor</Link></p>
-      <Select label="Mostrar" value={String(days)} onChange={(e) => set({ dias: e.target.value === '90' ? null : e.target.value })}
-        options={[{ value: '30', label: 'Últimos 30 días' }, { value: '90', label: 'Últimos 90 días' }, { value: '365', label: 'Último año' }]} />
-      <QueryView query={history} what="el historial">
-        {(h) => h.points.length === 0 ? <p>Aún no hay historial para esta colección.</p> : (
+      <PageHeading>{tr('Historial de valor')}</PageHeading>
+      <p><Link to={`/coleccion/${collectionId}/valor`}>{tr('Volver al valor')}</Link></p>
+      <Select label={tr('Mostrar')} value={String(days)} onChange={(e) => set({ dias: e.target.value === '90' ? null : e.target.value })}
+        options={[{ value: '30', label: tr('Últimos 30 días') }, { value: '90', label: tr('Últimos 90 días') }, { value: '365', label: tr('Último año') }]} />
+      <QueryView query={history} what={tr('el historial')}>
+        {(h) => h.points.length === 0 ? <p>{tr('Aún no hay historial para esta colección.')}</p> : (
           <>
-            <Meta>Lo que valían tus cartas actuales en cada fecha. Los tramos punteados usan un precio desactualizado.</Meta>
-            <ValuationChart label="Valor de la colección" points={h.points.map((p) => ({ at: `${p.date}T12:00:00Z`, cop: p.valueCop, stale: p.stale }))} />
+            <Meta>{tr('Lo que valían tus cartas actuales en cada fecha. Los tramos punteados usan un precio desactualizado.')}</Meta>
+            <ValuationChart label={tr('Valor de la colección')} points={h.points.map((p) => ({ at: `${p.date}T12:00:00Z`, cop: p.valueCop, stale: p.stale }))} />
           </>
         )}
       </QueryView>

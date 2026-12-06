@@ -11,26 +11,27 @@ import { SectionLayout } from './layouts/SectionLayout';
 import { Shell } from './layouts/Shell';
 import { RouteError } from './RouteError';
 
+import { tr } from '../i18n/tr';
 const SHOP_LINKS = [
-  { to: '/tienda/pedidos', label: 'Pedidos' },
-  { to: '/tienda/saldo', label: 'Saldo' },
-  { to: '/tienda/movimientos', label: 'Movimientos' },
-  { to: '/vender/publicaciones', label: 'Publicaciones' },
-  { to: '/tienda/estado', label: 'Estado de la solicitud' },
-  { to: '/tienda/pagos', label: 'Datos de pago' },
+  { to: '/tienda/pedidos', label: tr('Pedidos') },
+  { to: '/tienda/saldo', label: tr('Saldo') },
+  { to: '/tienda/movimientos', label: tr('Movimientos') },
+  { to: '/vender/publicaciones', label: tr('Publicaciones') },
+  { to: '/tienda/estado', label: tr('Estado de la solicitud') },
+  { to: '/tienda/pagos', label: tr('Datos de pago') },
 ];
 
 // The admin rail, in the order of EXPERIENCE.md → "D — the admin panel".
 const ADMIN_LINKS = [
-  { to: '/admin/solicitudes', label: 'Solicitudes' },
-  { to: '/admin/recargas', label: 'Recargas' },
-  { to: '/admin/moderacion', label: 'Moderación' },
-  { to: '/admin/catalogo', label: 'Catálogo' },
-  { to: '/admin/comisiones', label: 'Comisiones' },
-  { to: '/admin/cuentas', label: 'Cuentas' },
-  { to: '/admin/auditoria', label: 'Auditoría' },
-  { to: '/admin/politicas', label: 'Políticas' },
-  { to: '/admin/catalogo/entregas', label: 'Entregas fallidas' },
+  { to: '/admin/solicitudes', label: tr('Solicitudes') },
+  { to: '/admin/recargas', label: tr('Recargas') },
+  { to: '/admin/moderacion', label: tr('Moderación') },
+  { to: '/admin/catalogo', label: tr('Catálogo') },
+  { to: '/admin/comisiones', label: tr('Comisiones') },
+  { to: '/admin/cuentas', label: tr('Cuentas') },
+  { to: '/admin/auditoria', label: tr('Auditoría') },
+  { to: '/admin/politicas', label: tr('Políticas') },
+  { to: '/admin/catalogo/entregas', label: tr('Entregas fallidas') },
 ];
 
 const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default });
@@ -40,11 +41,11 @@ const named = <M,>(load: () => Promise<M>, pick: (m: M) => ComponentType) => asy
 
 const dev = (pick: (m: typeof DevPagesModule) => ComponentType) => async () => ({ Component: pick(await import('../features/dev/DevPages')) });
 const DEV_LINKS = [
-  { to: '/dev', label: 'Índice' },
-  { to: '/dev/api', label: 'Explorador de la API' },
-  { to: '/dev/pedidos', label: 'Pedidos y carreras' },
-  { to: '/dev/tareas', label: 'Tareas programadas' },
-  { to: '/lab', label: 'Componentes' },
+  { to: '/dev', label: tr('Índice') },
+  { to: '/dev/api', label: tr('Explorador de la API') },
+  { to: '/dev/pedidos', label: tr('Pedidos y carreras') },
+  { to: '/dev/tareas', label: tr('Tareas programadas') },
+  { to: '/lab', label: tr('Componentes') },
 ];
 
 /** The developer consoles exist only in non-production builds (FRONTEND_PLAN.md §8 → Developer consoles). */

@@ -1,8 +1,9 @@
 // The frame of every page: skip link, header (brand, navigation, look switch, session), main, footer.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSignOut, useViewer, type Viewer } from '../../api/session';
 import { t } from '../../i18n/es-CO';
+import { setNameLanguage, subscribeSetNameLanguage } from '../../i18n/language';
 import { Banner } from '../../ui/patterns/Banner';
 import { Button } from '../../ui/primitives/Button';
 import { Wordmark } from '../../ui/primitives/Wordmark';
@@ -10,6 +11,7 @@ import { VhsOverlay } from '../../ui/ascii/VhsOverlay';
 import { LookSwitch } from './LookSwitch';
 import styles from './layouts.module.css';
 
+import { tr } from '../../i18n/tr';
 interface NavItem {
   to: string;
   label: string;
@@ -36,12 +38,14 @@ export function Shell() {
   // The landing runs edge to edge; every other page sits in the content column.
   const bleed = useLocation().pathname === '/';
   const signedIn = Boolean(viewer.data);
+  // Another set-name language repaints the page: remounting it is one line, and its reads come back from the cache.
+  const setNames = useSyncExternalStore(subscribeSetNameLanguage, setNameLanguage);
 
   return (
     <div className={styles.shell}>
       <a className={styles.skipLink} href="#contenido">{t.skipToContent}</a>
       <header className={styles.header}>
-        <Link to="/" className={styles.brand} aria-label="TEZG, inicio">
+        <Link to="/" className={styles.brand} aria-label={tr('TEZG, inicio')}>
           <Wordmark label={null} className={styles.wordmark} />
         </Link>
         <nav aria-label={t.nav.label} className={styles.nav}>
@@ -83,7 +87,7 @@ export function Shell() {
         </div>
       )}
       <main id="contenido" className={styles.main} data-bleed={bleed || undefined}>
-        <Outlet />
+        <Outlet key={setNames} />
       </main>
       <VhsOverlay />
       <footer className={styles.footer}>

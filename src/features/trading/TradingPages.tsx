@@ -23,20 +23,21 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 import { TermsEditor, TermsSummary, type Terms } from './TermsEditor';
 
+import { tr } from '../../i18n/tr';
 const EMPTY: Terms = { offeredItems: [], cashCop: 0, requestedQty: 1 };
 
 export const OFFER_STATUS: Record<string, { cls: StateClass; label: string }> = {
-  Open: { cls: 'pending', label: 'Abierta' },
-  Accepted: { cls: 'confirmed', label: 'Aceptada' },
-  Rejected: { cls: 'error', label: 'Rechazada' },
-  Withdrawn: { cls: 'inert', label: 'Retirada' },
-  Expired: { cls: 'inert', label: 'Vencida' },
-  Unfulfillable: { cls: 'inert', label: 'No disponible: la carta ya no está' },
-  Cancelled: { cls: 'inert', label: 'Cancelada' },
+  Open: { cls: 'pending', label: tr('Abierta') },
+  Accepted: { cls: 'confirmed', label: tr('Aceptada') },
+  Rejected: { cls: 'error', label: tr('Rechazada') },
+  Withdrawn: { cls: 'inert', label: tr('Retirada') },
+  Expired: { cls: 'inert', label: tr('Vencida') },
+  Unfulfillable: { cls: 'inert', label: tr('No disponible: la carta ya no está') },
+  Cancelled: { cls: 'inert', label: tr('Cancelada') },
 };
 
 const ACTION_WORDS: Record<string, string> = {
-  offer: 'ofreció', counter: 'contraofertó', accept: 'aceptó', reject: 'rechazó', withdraw: 'retiró la oferta', markedUnfulfillable: 'la carta dejó de estar disponible', cancel: 'canceló',
+  offer: tr('ofreció'), counter: tr('contraofertó'), accept: tr('aceptó'), reject: tr('rechazó'), withdraw: tr('retiró la oferta'), markedUnfulfillable: tr('la carta dejó de estar disponible'), cancel: tr('canceló'),
 };
 
 export function OfferPage() {
@@ -44,26 +45,26 @@ export function OfferPage() {
   const navigate = useNavigate();
   const listing = useProcedure('inventory.get', { listingId });
   const [terms, setTerms] = useState<Terms>(EMPTY);
-  const offer = useAction('trading.offer', { invalidates: ['trading.mine'], success: 'Enviaste tu oferta.', what: 'tu oferta' });
+  const offer = useAction('trading.offer', { invalidates: ['trading.mine'], success: tr('Enviaste tu oferta.'), what: tr('tu oferta') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const out = await offer.run({ listingId, terms });
     if (out) navigate(`/intercambios/${out.offerId}`, { replace: true });
   };
   return (
-    <QueryView query={listing} what="esta publicación" notAvailable={{ message: 'Esta publicación ya no está disponible.' }}>
+    <QueryView query={listing} what={tr('esta publicación')} notAvailable={{ message: tr('Esta publicación ya no está disponible.') }}>
       {(l) => (
         <section className={styles.narrow}>
-          <PageHeading>Ofrecer un intercambio</PageHeading>
-          <p>Por: <Link to={`/publicacion/${listingId}`}>{l.title}</Link></p>
-          {!l.openToTrade && <Banner tone="inert"><p>Esta carta no está abierta a intercambios. Puedes contactar al vendedor para comprarla.</p></Banner>}
-          <form className={styles.card} onSubmit={submit} aria-label="Tu oferta">
+          <PageHeading>{tr('Ofrecer un intercambio')}</PageHeading>
+          <p>{tr('Por:')}{' '}<Link to={`/publicacion/${listingId}`}>{l.title}</Link></p>
+          {!l.openToTrade && <Banner tone="inert"><p>{tr('Esta carta no está abierta a intercambios. Puedes contactar al vendedor para comprarla.')}</p></Banner>}
+          <form className={styles.card} onSubmit={submit} aria-label={tr('Tu oferta')}>
             <TermsEditor value={terms} onChange={setTerms} />
-            <p>Tu oferta: <TermsSummary terms={terms} /></p>
-            <p className={styles.meta}>La oferta vence en 7 días si nadie responde.</p>
+            <p>{tr('Tu oferta:')}{' '}<TermsSummary terms={terms} /></p>
+            <p className={styles.meta}>{tr('La oferta vence en 7 días si nadie responde.')}</p>
             {offer.refusal && <ExplainabilityBanner focusOnMount decision={offer.refusal} />}
             {offer.failure && <Banner focusOnMount tone="refusal"><p>{offer.failure}</p></Banner>}
-            <Button type="submit" variant="primary" pending={offer.pending} pendingLabel="Enviando…">Enviar oferta</Button>
+            <Button type="submit" variant="primary" pending={offer.pending} pendingLabel={tr('Enviando…')}>{tr('Enviar oferta')}</Button>
           </form>
         </section>
       )}
@@ -77,23 +78,23 @@ export function MyTradesPage() {
   const trades = useProcedure('trading.mine', { side, cursor: cursors[cursors.length - 1] ?? null }, { poll: true, placeholderData: (p) => p });
   return (
     <section>
-      <PageHeading>Actividad</PageHeading>
+      <PageHeading>{tr('Actividad')}</PageHeading>
       <ActivityNav />
-      <Select label="Mostrar" value={side} onChange={(e) => { setSide(e.target.value as typeof side); setCursors([null]); }}
-        options={[{ value: 'any', label: 'Todas' }, { value: 'sent', label: 'Las que enviaste' }, { value: 'received', label: 'Las que recibiste' }]} />
-      <QueryView query={trades} what="tus intercambios">
-        {(data) => data.offers.length === 0 ? <EmptyState>No tienes intercambios todavía.</EmptyState> : (
+      <Select label={tr('Mostrar')} value={side} onChange={(e) => { setSide(e.target.value as typeof side); setCursors([null]); }}
+        options={[{ value: 'any', label: tr('Todas') }, { value: 'sent', label: tr('Las que enviaste') }, { value: 'received', label: tr('Las que recibiste') }]} />
+      <QueryView query={trades} what={tr('tus intercambios')}>
+        {(data) => data.offers.length === 0 ? <EmptyState>{tr('No tienes intercambios todavía.')}</EmptyState> : (
           <>
-            <ul className={styles.rowList} aria-label="Tus intercambios">
+            <ul className={styles.rowList} aria-label={tr('Tus intercambios')}>
               {data.offers.map((o) => {
                 const s = OFFER_STATUS[o.status] ?? { cls: 'inert' as const, label: o.status };
                 const last = o.rounds.filter((r) => r.terms).at(-1);
                 return (
                   <li key={o.offerId} className={styles.rowItem}>
                     <div>
-                      <h3><Link to={`/intercambios/${o.offerId}`}>Intercambio · ronda {o.roundCount}</Link></h3>
-                      {last?.terms && <p className={styles.meta}>Última oferta: <TermsSummary terms={last.terms} /></p>}
-                      {o.status === 'Open' && <p className={styles.meta}>Vence el {fecha(o.expiresAt)}</p>}
+                      <h3><Link to={`/intercambios/${o.offerId}`}>{tr('Intercambio · ronda {0}', o.roundCount)}</Link></h3>
+                      {last?.terms && <p className={styles.meta}>{tr('Última oferta:')}{' '}<TermsSummary terms={last.terms} /></p>}
+                      {o.status === 'Open' && <p className={styles.meta}>{tr('Vence el {0}', fecha(o.expiresAt))}</p>}
                     </div>
                     <StateIndicator state={s.cls}>{s.label}</StateIndicator>
                   </li>
@@ -114,11 +115,11 @@ function Handoff({ offerId }: { offerId: string }) {
   if (!handoff.data) return null;
   return (
     <div className={styles.card}>
-      <h2>Para encontrarse</h2>
+      <h2>{tr('Para encontrarse')}</h2>
       <p className={styles.copyBox}>{handoff.data.text}</p>
       <div className={styles.actions}>
-        <a className="button-link primary" href={handoff.data.externalUrl} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
-        <CopyButton text={handoff.data.copyText} label="Copiar mensaje" />
+        <a className="button-link primary" href={handoff.data.externalUrl} target="_blank" rel="noopener noreferrer">{tr('Abrir WhatsApp')}</a>
+        <CopyButton text={handoff.data.copyText} label={tr('Copiar mensaje')} />
       </div>
     </div>
   );
@@ -132,15 +133,15 @@ export function TradePage() {
   const [countering, setCountering] = useState<Terms | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const inv = ['trading.get', 'trading.mine'];
-  const counter = useAction('trading.counter', { invalidates: inv, success: 'Enviaste tu contraoferta.', what: 'tu contraoferta' });
-  const accept = useAction('trading.accept', { invalidates: [...inv, 'inventory.get'], success: 'Aceptaste la oferta. Ahora acuerden dónde encontrarse.', what: 'la aceptación' });
-  const reject = useAction('trading.reject', { invalidates: inv, success: 'Rechazaste la oferta.', what: 'el rechazo' });
-  const withdraw = useAction('trading.withdraw', { invalidates: inv, success: 'Retiraste tu oferta.', what: 'el retiro' });
-  const complete = useAction('trading.confirmCompletion', { invalidates: inv, success: 'Confirmaste el intercambio.', what: 'la confirmación' });
-  const cancel = useAction('trading.cancel', { invalidates: inv, success: 'Cancelaste el intercambio.', what: 'la cancelación' });
+  const counter = useAction('trading.counter', { invalidates: inv, success: tr('Enviaste tu contraoferta.'), what: tr('tu contraoferta') });
+  const accept = useAction('trading.accept', { invalidates: [...inv, 'inventory.get'], success: tr('Aceptaste la oferta. Ahora acuerden dónde encontrarse.'), what: tr('la aceptación') });
+  const reject = useAction('trading.reject', { invalidates: inv, success: tr('Rechazaste la oferta.'), what: tr('el rechazo') });
+  const withdraw = useAction('trading.withdraw', { invalidates: inv, success: tr('Retiraste tu oferta.'), what: tr('el retiro') });
+  const complete = useAction('trading.confirmCompletion', { invalidates: inv, success: tr('Confirmaste el intercambio.'), what: tr('la confirmación') });
+  const cancel = useAction('trading.cancel', { invalidates: inv, success: tr('Cancelaste el intercambio.'), what: tr('la cancelación') });
 
   return (
-    <QueryView query={trade} what="el intercambio" notAvailable={{ message: 'No encontramos este intercambio en tu cuenta.', back: { to: '/actividad/intercambios', label: 'Volver a tus intercambios' } }}>
+    <QueryView query={trade} what={tr('el intercambio')} notAvailable={{ message: tr('No encontramos este intercambio en tu cuenta.'), back: { to: '/actividad/intercambios', label: tr('Volver a tus intercambios') } }}>
       {(t) => {
         const iAmSeller = Boolean(listing.data && viewer.data && listing.data.sellerId === viewer.data.userId);
         const myRole = iAmSeller ? 'seller' : 'proposer';
@@ -150,16 +151,16 @@ export function TradePage() {
         const actions = [counter, accept, reject, withdraw, complete, cancel];
         return (
           <section className={styles.narrow}>
-            <PageHeading>Intercambio</PageHeading>
-            {listing.data && <p>Por: <Link to={`/publicacion/${t.listingId}`}>{listing.data.title}</Link></p>}
-            <p><StateIndicator state={s.cls}>{s.label}</StateIndicator>{t.status === 'Open' && <span className={styles.meta}> · {myTurn ? 'Es tu turno' : 'Esperando la respuesta de la otra persona'} · vence el {fecha(t.expiresAt)}</span>}</p>
+            <PageHeading>{tr('Intercambio')}</PageHeading>
+            {listing.data && <p>{tr('Por:')}{' '}<Link to={`/publicacion/${t.listingId}`}>{listing.data.title}</Link></p>}
+            <p><StateIndicator state={s.cls}>{s.label}</StateIndicator>{t.status === 'Open' && <span className={styles.meta}> · {myTurn ? tr('Es tu turno') : tr('Esperando la respuesta de la otra persona')} {' '}{tr('· vence el {0}', fecha(t.expiresAt))}</span>}</p>
             {actions.map((a, i) => a.refusal ? <ExplainabilityBanner key={i} focusOnMount decision={a.refusal} /> : a.failure ? <Banner key={i} focusOnMount tone="refusal"><p>{a.failure}</p></Banner> : null)}
 
-            <h2>Historial</h2>
-            <ol className={styles.rowList} aria-label="Rondas del intercambio">
+            <h2>{tr('Historial')}</h2>
+            <ol className={styles.rowList} aria-label={tr('Rondas del intercambio')}>
               {t.rounds.map((r) => (
                 <li key={r.round} className={styles.rowItem}>
-                  <span><strong>{r.actor === myRole ? 'Tú' : r.actor === 'seller' ? 'Vendedor' : 'Quien ofrece'}</strong> {ACTION_WORDS[r.action] ?? r.action}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
+                  <span><strong>{r.actor === myRole ? tr('Tú') : r.actor === 'seller' ? tr('Vendedor') : tr('Quien ofrece')}</strong> {ACTION_WORDS[r.action] ?? r.action}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
                   <span className={styles.meta}>{fecha(r.at)}</span>
                 </li>
               ))}
@@ -167,20 +168,20 @@ export function TradePage() {
 
             {myTurn && !countering && (
               <div className={styles.actions}>
-                {iAmSeller && <Button variant="primary" pending={accept.pending} onClick={() => void accept.run({ offerId, expectedVersion: t.version })}>Aceptar</Button>}
-                {current && <Button onClick={() => setCountering(current)}>Contraofertar</Button>}
-                <Button variant="destructive" pending={reject.pending} onClick={() => void reject.run({ offerId, expectedVersion: t.version })}>Rechazar</Button>
+                {iAmSeller && <Button variant="primary" pending={accept.pending} onClick={() => void accept.run({ offerId, expectedVersion: t.version })}>{tr('Aceptar')}</Button>}
+                {current && <Button onClick={() => setCountering(current)}>{tr('Contraofertar')}</Button>}
+                <Button variant="destructive" pending={reject.pending} onClick={() => void reject.run({ offerId, expectedVersion: t.version })}>{tr('Rechazar')}</Button>
               </div>
             )}
             {t.status === 'Open' && !iAmSeller && (
-              <div className={styles.actions}><Button pending={withdraw.pending} onClick={() => void withdraw.run({ offerId, expectedVersion: t.version })}>Retirar mi oferta</Button></div>
+              <div className={styles.actions}><Button pending={withdraw.pending} onClick={() => void withdraw.run({ offerId, expectedVersion: t.version })}>{tr('Retirar mi oferta')}</Button></div>
             )}
             {countering && (
-              <form className={styles.card} aria-label="Tu contraoferta" onSubmit={async (e) => { e.preventDefault(); if (await counter.run({ offerId, terms: countering, expectedVersion: t.version })) setCountering(null); }}>
+              <form className={styles.card} aria-label={tr('Tu contraoferta')} onSubmit={async (e) => { e.preventDefault(); if (await counter.run({ offerId, terms: countering, expectedVersion: t.version })) setCountering(null); }}>
                 <TermsEditor value={countering} onChange={setCountering} />
                 <div className={styles.actions}>
-                  <Button type="submit" variant="primary" pending={counter.pending}>Enviar contraoferta</Button>
-                  <Button onClick={() => setCountering(null)}>Cancelar</Button>
+                  <Button type="submit" variant="primary" pending={counter.pending}>{tr('Enviar contraoferta')}</Button>
+                  <Button onClick={() => setCountering(null)}>{tr('Cancelar')}</Button>
                 </div>
               </form>
             )}
@@ -188,14 +189,14 @@ export function TradePage() {
               <>
                 <Handoff offerId={offerId} />
                 <div className={styles.actions}>
-                  <Button variant="primary" pending={complete.pending} onClick={() => void complete.run({ offerId })}>Ya hicimos el intercambio</Button>
-                  <Button variant="destructive" onClick={() => setCancelling(true)}>Cancelar intercambio</Button>
+                  <Button variant="primary" pending={complete.pending} onClick={() => void complete.run({ offerId })}>{tr('Ya hicimos el intercambio')}</Button>
+                  <Button variant="destructive" onClick={() => setCancelling(true)}>{tr('Cancelar intercambio')}</Button>
                 </div>
               </>
             )}
-            <ConfirmDialog open={cancelling} title="¿Cancelar el intercambio?" confirmLabel="Cancelar intercambio" cancelLabel="Volver" pending={cancel.pending}
+            <ConfirmDialog open={cancelling} title={tr('¿Cancelar el intercambio?')} confirmLabel={tr('Cancelar intercambio')} cancelLabel={tr('Volver')} pending={cancel.pending}
               onCancel={() => setCancelling(false)} onConfirm={async () => { if (await cancel.run({ offerId })) setCancelling(false); }}>
-              <p>Se cancelará el intercambio aceptado y la carta volverá a estar disponible. La otra persona verá que lo cancelaste.</p>
+              <p>{tr('Se cancelará el intercambio aceptado y la carta volverá a estar disponible. La otra persona verá que lo cancelaste.')}</p>
             </ConfirmDialog>
           </section>
         );

@@ -28,8 +28,13 @@ type Account = MockAccount;
 /** The signed-in account of the mock, shared by all handlers. Tests reset it through `resetMockSession`. */
 let current: Account | null = null;
 
+/** Each account's languages (decision log Impl-2 #67); an account nobody touched holds the column defaults. */
+const preferencesOf = new Map<string, { uiLanguage: 'es' | 'en'; setNameLanguage: 'en' | 'es' }>();
+const DEFAULT_PREFERENCES = { uiLanguage: 'es', setNameLanguage: 'en' } as const;
+
 export function resetMockSession(signedIn: Account | null = null): void {
   current = signedIn;
+  preferencesOf.clear();
 }
 
 function sessionBody(account: Account) {
@@ -66,7 +71,14 @@ export const accessHandlers = [
         canBuy: current.emailVerified, canListAsIndividual: current.sellerKind === 'individual', canListAsBusiness: live,
         isVerifiedBusiness: current.verification === 'Approved', canReceiveInAppMessages: live, canModerate: current.isAdmin,
       },
+      preferences: preferencesOf.get(current.id) ?? DEFAULT_PREFERENCES,
     };
+  }),
+  procedure('access.setPreferences', (input) => {
+    if (!current) return refusal('NotAuthenticated', 401, 'Inicia sesión para continuar. Te traeremos de vuelta a esta página.');
+    const preferences = { uiLanguage: input.uiLanguage, setNameLanguage: input.setNameLanguage };
+    preferencesOf.set(current.id, preferences);
+    return { preferences };
   }),
 ];
 

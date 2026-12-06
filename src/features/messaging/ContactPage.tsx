@@ -12,9 +12,10 @@ import { DelayedLoader } from '../../ui/patterns/DelayedLoader';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 
+import { tr } from '../../i18n/tr';
 export default function ContactPage() {
   const { listingId = '' } = useParams();
-  const contact = useAction('inventory.contact', { what: 'el mensaje de contacto' });
+  const contact = useAction('inventory.contact', { what: tr('el mensaje de contacto') });
   const { run } = contact;
   const [result, setResult] = useState<OutputOf<'inventory.contact'> | null>(null);
   const started = useRef(false);
@@ -26,20 +27,20 @@ export default function ContactPage() {
 
   return (
     <section className={styles.narrow}>
-      <PageHeading>Contactar al vendedor</PageHeading>
-      <p><Link to={`/publicacion/${listingId}`}>Volver a la publicación</Link></p>
-      {contact.pending && <DelayedLoader label="Preparando tu mensaje…" />}
+      <PageHeading>{tr('Contactar al vendedor')}</PageHeading>
+      <p><Link to={`/publicacion/${listingId}`}>{tr('Volver a la publicación')}</Link></p>
+      {contact.pending && <DelayedLoader label={tr('Preparando tu mensaje…')} />}
       {contact.refusal && <ExplainabilityBanner focusOnMount decision={contact.refusal} />}
       {contact.failure && <Banner focusOnMount tone="refusal"><p>{contact.failure}</p></Banner>}
       {result && (
         <div className={styles.card}>
-          <p>Este vendedor acuerda la entrega directamente contigo. Escríbele con este mensaje:</p>
+          <p>{tr('Este vendedor acuerda la entrega directamente contigo. Escríbele con este mensaje:')}</p>
           <p className={styles.copyBox}>{result.text}</p>
           <div className={styles.actions}>
-            <a className="button-link primary" href={result.externalUrl} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
-            <CopyButton text={result.copyText} label="Copiar mensaje" />
+            <a className="button-link primary" href={result.externalUrl} target="_blank" rel="noopener noreferrer">{tr('Abrir WhatsApp')}</a>
+            <CopyButton text={result.copyText} label={tr('Copiar mensaje')} />
           </div>
-          <p className={styles.meta}>Encuéntrense en un lugar público y revisa la carta antes de pagar.</p>
+          <p className={styles.meta}>{tr('Encuéntrense en un lugar público y revisa la carta antes de pagar.')}</p>
         </div>
       )}
     </section>

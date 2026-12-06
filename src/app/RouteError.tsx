@@ -5,9 +5,10 @@ import { isNotAvailable } from '../api/errors';
 import { NotAvailablePage } from '../pages/NotAvailablePage';
 import { TransportErrorPanel } from '../ui/patterns/TransportErrorPanel';
 
+import { tr } from '../i18n/tr';
 export function RouteError() {
   const error = useRouteError();
   if ((isRouteErrorResponse(error) && error.status === 404) || isNotAvailable(error)) return <NotAvailablePage />;
   // A lazy route whose chunk cannot be fetched is a lost connection as far as the person can tell.
-  return <TransportErrorPanel error={error} what="esta página" onRetry={() => window.location.reload()} />;
+  return <TransportErrorPanel error={error} what={tr('esta página')} onRetry={() => window.location.reload()} />;
 }

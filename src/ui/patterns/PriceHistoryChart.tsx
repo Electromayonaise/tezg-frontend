@@ -9,6 +9,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { cop, dia } from '../../lib/format';
 import styles from './patterns.module.css';
 
+import { tr } from '../../i18n/tr';
 export interface PriceSeries {
   /** "TCGplayer". */
   label: string;
@@ -90,7 +91,7 @@ const shortDay = (t: number) => dia(t).replace(/ \d{4}$/, '');
 const monthOf = (t: number) => dia(t).split(' ').slice(1).join(' ');
 const tickLabel = (t: number, period: Period) => (period === 'month' ? monthOf(t) : shortDay(t));
 const periodLabel = (b: Bucket, period: Period) =>
-  period === 'month' ? monthOf(b.start) : period === 'week' ? `Semana del ${dia(b.start)}` : dia(b.start);
+  period === 'month' ? monthOf(b.start) : period === 'week' ? tr('Semana del {0}', dia(b.start)) : dia(b.start);
 
 /** A bar whose top corners are rounded and whose base sits square on the axis. */
 function barPath(x: number, y: number, w: number, base: number): string {
@@ -197,10 +198,10 @@ export function PriceHistoryChart({ series, from, to, label }: { series: readonl
   const ordered = (s: PriceSeries) => [...s.points].sort((a, b) => a.at.localeCompare(b.at));
   const sentence = (s: PriceSeries) => {
     const points = ordered(s);
-    return `${s.label}: de ${cop(points[0]!.cop)} a ${cop(points[points.length - 1]!.cop)}`;
+    return tr('{0}: de {1} a {2}', s.label, cop(points[0]!.cop), cop(points[points.length - 1]!.cop));
   };
-  const by = period === 'day' ? 'día' : period === 'week' ? 'semana' : 'mes';
-  const summary = `${label} del ${dia(from)} al ${dia(to)}, por ${by}${several ? '; las barras son el promedio de las plataformas' : ''}. ${drawn.map(sentence).join('; ')}.`;
+  const by = period === 'day' ? tr('día') : period === 'week' ? 'semana' : 'mes';
+  const summary = tr('{0} del {1} al {2}, por {3}{4}. {5}.', label, dia(from), dia(to), by, several ? '; las barras son el promedio de las plataformas' : '', drawn.map(sentence).join('; '));
   const rows = drawn
     .flatMap((s) => s.points.map((p) => ({ ...p, platform: s.label })))
     .sort((a, b) => b.at.localeCompare(a.at));
@@ -208,7 +209,7 @@ export function PriceHistoryChart({ series, from, to, label }: { series: readonl
   const shown = buckets[active ?? lastDrawn]!;
   const valueText = [
     periodLabel(shown, period),
-    ...drawn.map((s, k) => `${s.label} ${shown.values[k] == null ? 'sin precio' : cop(shown.values[k]!)}`),
+    ...drawn.map((s, k) => `${s.label} ${shown.values[k] == null ? tr('sin precio') : cop(shown.values[k]!)}`),
     ...(several && shown.average !== null ? [`promedio ${cop(shown.average)}`] : []),
   ].join(', ');
   const at = active === null ? 0 : cx(active);
@@ -220,7 +221,7 @@ export function PriceHistoryChart({ series, from, to, label }: { series: readonl
         className={styles.chartPlot}
         tabIndex={0}
         role="slider"
-        aria-label={`${label}: usa las flechas para recorrer los períodos`}
+        aria-label={tr('{0}: usa las flechas para recorrer los períodos', label)}
         aria-describedby={summaryId}
         aria-valuemin={firstDrawn}
         aria-valuemax={lastDrawn}
@@ -274,20 +275,20 @@ export function PriceHistoryChart({ series, from, to, label }: { series: readonl
               {drawn.map((s, k) => (
                 <li key={s.label}>
                   <svg width="18" height="8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke={STROKES[slots[k]!]} strokeWidth={2} strokeDasharray={DASHES[slots[k]!]} /></svg>
-                  <strong>{current.values[k] == null ? 'sin precio' : cop(current.values[k]!)}</strong> <span>{s.label}</span>
+                  <strong>{current.values[k] == null ? tr('sin precio') : cop(current.values[k]!)}</strong> <span>{s.label}</span>
                 </li>
               ))}
               {several && current.average !== null && (
                 <li>
                   <svg width="18" height="8" aria-hidden="true"><rect width="18" height="8" rx="2" className={styles.chartBar} /></svg>
-                  <strong>{cop(current.average)}</strong> <span>Promedio</span>
+                  <strong>{cop(current.average)}</strong> <span>{tr('Promedio')}</span>
                 </li>
               )}
             </ul>
           </div>
         )}
       </div>
-      <ul className={styles.chartKey} aria-label="Último precio de cada plataforma">
+      <ul className={styles.chartKey} aria-label={tr('Último precio de cada plataforma')}>
         {drawn.map((s, k) => {
           const points = ordered(s);
           return (
@@ -302,17 +303,16 @@ export function PriceHistoryChart({ series, from, to, label }: { series: readonl
         {several && (
           <li>
             <svg width="14" height="10" aria-hidden="true" className={styles.chartSwatch}><rect width="14" height="10" rx="2" className={styles.chartBar} /></svg>
-            Barras: promedio de las plataformas
-          </li>
+            {tr('Barras: promedio de las plataformas')}</li>
         )}
       </ul>
       <button type="button" className={styles.linkButton} aria-expanded={table} aria-controls={tableId} onClick={() => setTable((v) => !v)}>
-        {table ? 'Ocultar tabla' : 'Ver como tabla'}
+        {table ? tr('Ocultar tabla') : tr('Ver como tabla')}
       </button>
       <div id={tableId} hidden={!table} className={styles.tableWrap}>
         <table className={styles.table}>
           <caption className={styles.caption}>{label}</caption>
-          <thead><tr><th scope="col">Fecha</th><th scope="col">Plataforma</th><th scope="col" className={styles.num}>Precio</th></tr></thead>
+          <thead><tr><th scope="col">{tr('Fecha')}</th><th scope="col">{tr('Plataforma')}</th><th scope="col" className={styles.num}>{tr('Precio')}</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={`${r.platform}-${r.at}`}><td>{dia(r.at)}</td><td>{r.platform}</td><td className={styles.num}>{cop(r.cop)}</td></tr>

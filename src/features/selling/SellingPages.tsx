@@ -23,15 +23,16 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
 import styles from '../../ui/patterns/page.module.css';
 
+import { tr } from '../../i18n/tr';
 const CITIES = [
   { value: 'Bogotá', lat: 4.6533, lng: -74.0836 }, { value: 'Medellín', lat: 6.2442, lng: -75.5812 }, { value: 'Cali', lat: 3.4516, lng: -76.532 },
   { value: 'Barranquilla', lat: 10.9685, lng: -74.7813 }, { value: 'Bucaramanga', lat: 7.1193, lng: -73.1227 }, { value: 'Cartagena', lat: 10.391, lng: -75.4794 },
 ];
 
 export const SELL_TABS = [
-  { to: '/vender/publicaciones', label: 'Mis publicaciones' },
-  { to: '/vender/nueva', label: 'Nueva publicación' },
-  { to: '/vender/escanear', label: 'Escanear cartas' },
+  { to: '/vender/publicaciones', label: tr('Mis publicaciones') },
+  { to: '/vender/nueva', label: tr('Nueva publicación') },
+  { to: '/vender/escanear', label: tr('Escanear cartas') },
 ];
 
 export function SellerProfileStepPage() {
@@ -41,7 +42,7 @@ export function SellerProfileStepPage() {
   const [phone, setPhone] = useState('+573');
   const [city, setCity] = useState('Bogotá');
   const [consent, setConsent] = useState(false);
-  const complete = useAction('access.completeIndividualProfile', { invalidates: ['auth'], success: 'Completaste tu perfil de vendedor.', what: 'tu perfil' });
+  const complete = useAction('access.completeIndividualProfile', { invalidates: ['auth'], success: tr('Completaste tu perfil de vendedor.'), what: tr('tu perfil') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const c = CITIES.find((x) => x.value === city)!;
@@ -51,17 +52,17 @@ export function SellerProfileStepPage() {
   };
   return (
     <section className={styles.narrow}>
-      <PageHeading>Tu perfil de vendedor</PageHeading>
-      <p>Antes de publicar como persona, cuéntales a los compradores cómo te llamas, cómo contactarte y dónde se pueden encontrar. Toma un minuto.</p>
+      <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
+      <p>{tr('Antes de publicar como persona, cuéntales a los compradores cómo te llamas, cómo contactarte y dónde se pueden encontrar. Toma un minuto.')}</p>
       <ErrorSummary items={complete.issues.map((i) => ({ fieldId: `profile-${i.field}`, message: i.issue }))} />
-      <form className={styles.card} onSubmit={submit} aria-label="Perfil de vendedor">
-        <TextField id="profile-displayName" label="Nombre visible" hint="Entre 2 y 40 caracteres" value={name} onChange={(e) => setName(e.target.value)} />
-        <TextField id="profile-contactPhone" label="Celular de contacto" hint="Formato +573XXXXXXXXX" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <Select id="profile-city" label="Punto de encuentro habitual" value={city} onChange={(e) => setCity(e.target.value)} options={CITIES.map((c) => ({ value: c.value, label: c.value }))} />
-        <Checkbox id="profile-consent" label="Acepto que TEZG muestre mi celular a quien quiera comprarme o intercambiar conmigo." checked={consent} onChange={(e) => setConsent(e.target.checked)}
-          error={!consent && complete.issues.length > 0 ? 'Debes aceptar para vender como persona.' : undefined} />
+      <form className={styles.card} onSubmit={submit} aria-label={tr('Perfil de vendedor')}>
+        <TextField id="profile-displayName" label={tr('Nombre visible')} hint={tr('Entre 2 y 40 caracteres')} value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField id="profile-contactPhone" label={tr('Celular de contacto')} hint={tr('Formato +573XXXXXXXXX')} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Select id="profile-city" label={tr('Punto de encuentro habitual')} value={city} onChange={(e) => setCity(e.target.value)} options={CITIES.map((c) => ({ value: c.value, label: c.value }))} />
+        <Checkbox id="profile-consent" label={tr('Acepto que TEZG muestre mi celular a quien quiera comprarme o intercambiar conmigo.')} checked={consent} onChange={(e) => setConsent(e.target.checked)}
+          error={!consent && complete.issues.length > 0 ? tr('Debes aceptar para vender como persona.') : undefined} />
         {complete.refusal && <ExplainabilityBanner focusOnMount decision={complete.refusal} />}
-        <Button type="submit" variant="primary" pending={complete.pending}>Guardar perfil</Button>
+        <Button type="submit" variant="primary" pending={complete.pending}>{tr('Guardar perfil')}</Button>
       </form>
     </section>
   );
@@ -74,17 +75,17 @@ export function CardPicker({ label, onPick, chosen }: { label: string; onPick: (
   return (
     <div>
       <form className={styles.filters} role="search" onSubmit={(e) => { e.preventDefault(); setSubmitted(query.trim()); }}>
-        <TextField label={label} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Busca por nombre" />
-        <Button type="submit">Buscar</Button>
+        <TextField label={label} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Busca por nombre')} />
+        <Button type="submit">{tr('Buscar')}</Button>
       </form>
-      {chosen && <p>Elegida: <strong>{chosen.name}</strong> · {setAndNumber(chosen)}</p>}
+      {chosen && <p>{tr('Elegida:')}{' '}<strong>{chosen.name}</strong> · {setAndNumber(chosen)}</p>}
       {results.data && (
-        <ul className={styles.rowList} aria-label="Resultados">
+        <ul className={styles.rowList} aria-label={tr('Resultados')}>
           {results.data.entries.map((c) => (
             <li key={c.catalogEntryId} className={styles.rowItem}>
               <CardArt src={c.imageUrl} alt={cardAlt(c)} size="sm" />
               <span>{c.name} · {setAndNumber(c)}</span>
-              <Button aria-pressed={chosen?.catalogEntryId === c.catalogEntryId} onClick={() => onPick(c)}>{chosen?.catalogEntryId === c.catalogEntryId ? 'Elegida' : 'Elegir'}</Button>
+              <Button aria-pressed={chosen?.catalogEntryId === c.catalogEntryId} onClick={() => onPick(c)}>{chosen?.catalogEntryId === c.catalogEntryId ? tr('Elegida') : tr('Elegir')}</Button>
             </li>
           ))}
         </ul>
@@ -103,7 +104,7 @@ function SingleForm() {
   const [qty, setQty] = useState('1');
   const [description, setDescription] = useState('');
   const [trade, setTrade] = useState(false);
-  const create = useAction('inventory.create', { invalidates: ['inventory.mine'], success: 'Publicaste tu carta.', what: 'tu publicación' });
+  const create = useAction('inventory.create', { invalidates: ['inventory.mine'], success: tr('Publicaste tu carta.'), what: tr('tu publicación') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!card) return;
@@ -111,21 +112,21 @@ function SingleForm() {
     if (out) navigate('/vender/publicaciones');
   };
   return (
-    <form className={styles.card} onSubmit={submit} aria-label="Publicar una carta">
-      <CardPicker label="Carta o producto" chosen={card} onPick={setCard} />
+    <form className={styles.card} onSubmit={submit} aria-label={tr('Publicar una carta')}>
+      <CardPicker label={tr('Carta o producto')} chosen={card} onPick={setCard} />
       <ErrorSummary items={create.issues.map((i) => ({ fieldId: `sell-${i.field}`, message: i.issue }))} />
       {card?.kind !== 'sealedProduct' && (
-        <Select id="sell-condition" label="Estado" value={condition} onChange={(e) => setCondition(e.target.value)} options={['NM', 'LP', 'MP', 'HP', 'DMG'].map((c) => ({ value: c, label: CONDITION_LABEL[c]! }))} />
+        <Select id="sell-condition" label={tr('Estado')} value={condition} onChange={(e) => setCondition(e.target.value)} options={['NM', 'LP', 'MP', 'HP', 'DMG'].map((c) => ({ value: c, label: CONDITION_LABEL[c]! }))} />
       )}
-      <TextField id="sell-priceCop" label="Precio" hint="Entre $1.000 y $100.000.000, sin decimales" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-      <TextField id="sell-quantity" label="Unidades" type="number" min={1} max={999} value={qty} onChange={(e) => setQty(e.target.value)} />
-      <Textarea id="sell-description" label="Descripción (opcional)" maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-      {individual && <Checkbox label="Abierta a intercambios" checked={trade} onChange={(e) => setTrade(e.target.checked)} />}
-      <p className={styles.meta}>Se publica en tu punto de encuentro{individual ? ' del perfil' : ' de la tienda'}.</p>
+      <TextField id="sell-priceCop" label={tr('Precio')} hint={tr('Entre $1.000 y $100.000.000, sin decimales')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+      <TextField id="sell-quantity" label={tr('Unidades')} type="number" min={1} max={999} value={qty} onChange={(e) => setQty(e.target.value)} />
+      <Textarea id="sell-description" label={tr('Descripción (opcional)')} maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+      {individual && <Checkbox label={tr('Abierta a intercambios')} checked={trade} onChange={(e) => setTrade(e.target.checked)} />}
+      <p className={styles.meta}>{tr('Se publica en tu punto de encuentro')}{individual ? tr(' del perfil') : tr(' de la tienda')}.</p>
       {create.refusal && <ExplainabilityBanner focusOnMount decision={create.refusal}
-        action={create.refusal.reasonCode === 'IndividualSellerProfileIncomplete' ? <Link className="button-link" to="/vender/perfil">Completar perfil</Link> : undefined} />}
+        action={create.refusal.reasonCode === 'IndividualSellerProfileIncomplete' ? <Link className="button-link" to="/vender/perfil">{tr('Completar perfil')}</Link> : undefined} />}
       {create.failure && <Banner focusOnMount tone="refusal"><p>{create.failure}</p></Banner>}
-      <Button type="submit" variant="primary" pending={create.pending} pendingLabel="Publicando…">Publicar</Button>
+      <Button type="submit" variant="primary" pending={create.pending} pendingLabel={tr('Publicando…')}>{tr('Publicar')}</Button>
     </form>
   );
 }
@@ -136,7 +137,7 @@ function BundleForm() {
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
   const [components, setComponents] = useState<{ card: CatalogEntry; condition: 'NM' | 'LP' | 'MP' | 'HP' | 'DMG'; perBundleQty: number; quantity: number; on: boolean }[]>([]);
-  const create = useAction('inventory.createBundle', { invalidates: ['inventory.mine'], success: 'Publicaste tu lote.', what: 'tu lote' });
+  const create = useAction('inventory.createBundle', { invalidates: ['inventory.mine'], success: tr('Publicaste tu lote.'), what: tr('tu lote') });
   const chosen = components.filter((c) => c.on);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -147,30 +148,30 @@ function BundleForm() {
     if (out) navigate('/vender/publicaciones');
   };
   return (
-    <form className={styles.card} onSubmit={submit} aria-label="Publicar un lote">
-      <TextField label="Nombre del lote" hint="Hasta 120 caracteres" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
-      <CardPicker label="Agregar carta al lote" chosen={null} onPick={(card) => card.kind === 'card' && setComponents((cs) => cs.some((c) => c.card.catalogEntryId === card.catalogEntryId) ? cs : [...cs, { card, condition: 'NM', perBundleQty: 1, quantity: 1, on: true }])} />
+    <form className={styles.card} onSubmit={submit} aria-label={tr('Publicar un lote')}>
+      <TextField label={tr('Nombre del lote')} hint={tr('Hasta 120 caracteres')} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <CardPicker label={tr('Agregar carta al lote')} chosen={null} onPick={(card) => card.kind === 'card' && setComponents((cs) => cs.some((c) => c.card.catalogEntryId === card.catalogEntryId) ? cs : [...cs, { card, condition: 'NM', perBundleQty: 1, quantity: 1, on: true }])} />
       <fieldset style={{ border: 0, padding: 0 }}>
-        <legend>Cartas del lote (al menos dos)</legend>
-        {components.length === 0 && <p className={styles.meta}>Busca y agrega cartas; los productos sellados no pueden ir en un lote.</p>}
+        <legend>{tr('Cartas del lote (al menos dos)')}</legend>
+        {components.length === 0 && <p className={styles.meta}>{tr('Busca y agrega cartas; los productos sellados no pueden ir en un lote.')}</p>}
         <ul className={styles.rowList}>
           {components.map((c, i) => (
             <li key={c.card.catalogEntryId} className={styles.rowItem}>
               <FxCheck checked={c.on} label={`${c.card.name} · ${setAndNumber(c.card)}`} onChange={(on) => setComponents((cs) => cs.map((x, j) => (j === i ? { ...x, on } : x)))} />
-              <Select label="Estado" value={c.condition} onChange={(e) => setComponents((cs) => cs.map((x, j) => (j === i ? { ...x, condition: e.target.value as typeof c.condition } : x)))}
+              <Select label={tr('Estado')} value={c.condition} onChange={(e) => setComponents((cs) => cs.map((x, j) => (j === i ? { ...x, condition: e.target.value as typeof c.condition } : x)))}
                 options={['NM', 'LP', 'MP', 'HP', 'DMG'].map((v) => ({ value: v, label: v }))} />
-              <Select label="Por lote" value={String(c.perBundleQty)} onChange={(e) => setComponents((cs) => cs.map((x, j) => (j === i ? { ...x, perBundleQty: Number(e.target.value) } : x)))}
+              <Select label={tr('Por lote')} value={String(c.perBundleQty)} onChange={(e) => setComponents((cs) => cs.map((x, j) => (j === i ? { ...x, perBundleQty: Number(e.target.value) } : x)))}
                 options={[1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))} />
-              <TextField label="Unidades en inventario" type="number" min={1} max={999} value={String(c.quantity)} onChange={(e) => setComponents((cs) => cs.map((x, j) => (j === i ? { ...x, quantity: Number(e.target.value) || 1 } : x)))} />
+              <TextField label={tr('Unidades en inventario')} type="number" min={1} max={999} value={String(c.quantity)} onChange={(e) => setComponents((cs) => cs.map((x, j) => (j === i ? { ...x, quantity: Number(e.target.value) || 1 } : x)))} />
             </li>
           ))}
         </ul>
       </fieldset>
-      <TextField label="Precio del lote" hint="Entre $1.000 y $100.000.000" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-      <Textarea label="Descripción (opcional)" maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+      <TextField label={tr('Precio del lote')} hint={tr('Entre $1.000 y $100.000.000')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+      <Textarea label={tr('Descripción (opcional)')} maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
       <ErrorSummary items={create.issues.map((i) => ({ fieldId: `bundle-${i.field}`, message: i.issue }))} />
       {create.refusal && <ExplainabilityBanner focusOnMount decision={create.refusal} />}
-      <Button type="submit" variant="primary" pending={create.pending}>Publicar lote</Button>
+      <Button type="submit" variant="primary" pending={create.pending}>{tr('Publicar lote')}</Button>
     </form>
   );
 }
@@ -179,22 +180,22 @@ export function CreateListingPage() {
   const [kind, setKind] = useState<'single' | 'bundle'>('single');
   return (
     <section>
-      <PageHeading>Nueva publicación</PageHeading>
-      <TabNav label="Vender" tabs={SELL_TABS} />
-      <Select label="¿Qué vas a publicar?" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}
-        options={[{ value: 'single', label: 'Una carta o producto' }, { value: 'bundle', label: 'Un lote de varias cartas' }]} />
+      <PageHeading>{tr('Nueva publicación')}</PageHeading>
+      <TabNav label={tr('Vender')} tabs={SELL_TABS} />
+      <Select label={tr('¿Qué vas a publicar?')} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}
+        options={[{ value: 'single', label: tr('Una carta o producto') }, { value: 'bundle', label: tr('Un lote de varias cartas') }]} />
       {kind === 'single' ? <SingleForm /> : <BundleForm />}
     </section>
   );
 }
 
 const LISTING_STATE: Record<string, { cls: StateClass; label: string }> = {
-  Active: { cls: 'confirmed', label: 'Activa' },
-  Unverified: { cls: 'pending', label: 'Sin insignia de verificación · aún no se puede comprar' },
-  Paused: { cls: 'inert', label: 'Pausada hasta que recargues tu saldo' },
-  Hidden: { cls: 'inert', label: 'Oculta por moderación' },
-  Withdrawn: { cls: 'inert', label: 'Retirada por la solicitud rechazada' },
-  Deactivated: { cls: 'inert', label: 'Desactivada' },
+  Active: { cls: 'confirmed', label: tr('Activa') },
+  Unverified: { cls: 'pending', label: tr('Sin insignia de verificación · aún no se puede comprar') },
+  Paused: { cls: 'inert', label: tr('Pausada hasta que recargues tu saldo') },
+  Hidden: { cls: 'inert', label: tr('Oculta por moderación') },
+  Withdrawn: { cls: 'inert', label: tr('Retirada por la solicitud rechazada') },
+  Deactivated: { cls: 'inert', label: tr('Desactivada') },
 };
 
 type Mine = { listingId: string; title: string; priceCop: number; availability: number; openToTrade: boolean; state: string; version?: number; kind: 'single' | 'bundle'; decision: Decision };
@@ -204,39 +205,39 @@ function MyListing({ l, individual }: { l: Mine; individual: boolean }) {
   const [price, setPrice] = useState(String(l.priceCop));
   const [delta, setDelta] = useState('1');
   const inv = ['inventory.mine', 'inventory.get'];
-  const update = useAction('inventory.update', { invalidates: inv, success: 'Guardaste los cambios.', what: 'los cambios' });
-  const restock = useAction('inventory.restock', { invalidates: inv, success: 'Actualizaste las unidades.', what: 'las unidades' });
-  const deactivate = useAction('inventory.deactivate', { invalidates: inv, success: 'Desactivaste la publicación.', what: 'el cambio' });
-  const reactivate = useAction('inventory.reactivate', { invalidates: inv, success: 'Reactivaste la publicación.', what: 'el cambio' });
+  const update = useAction('inventory.update', { invalidates: inv, success: tr('Guardaste los cambios.'), what: tr('los cambios') });
+  const restock = useAction('inventory.restock', { invalidates: inv, success: tr('Actualizaste las unidades.'), what: tr('las unidades') });
+  const deactivate = useAction('inventory.deactivate', { invalidates: inv, success: tr('Desactivaste la publicación.'), what: tr('el cambio') });
+  const reactivate = useAction('inventory.reactivate', { invalidates: inv, success: tr('Reactivaste la publicación.'), what: tr('el cambio') });
   const s = LISTING_STATE[l.state] ?? { cls: 'inert' as const, label: l.state };
   const actions = [update, restock, deactivate, reactivate];
   return (
     <li className={styles.rowItem}>
       <div>
         <h3><Link to={`/publicacion/${l.listingId}`}>{l.title}</Link></h3>
-        <p><Price value={l.priceCop} size="sm" /> · {l.availability} disponibles{l.openToTrade ? ' · abierta a intercambios' : ''}</p>
-        <StateIndicator state={l.availability === 0 && l.state === 'Active' ? 'inert' : s.cls}>{l.availability === 0 && l.state === 'Active' ? 'Agotada' : s.label}</StateIndicator>
+        <p><Price value={l.priceCop} size="sm" /> {' '}{tr('· {0} disponibles', l.availability)}{l.openToTrade ? tr(' · abierta a intercambios') : ''}</p>
+        <StateIndicator state={l.availability === 0 && l.state === 'Active' ? 'inert' : s.cls}>{l.availability === 0 && l.state === 'Active' ? tr('Agotada') : s.label}</StateIndicator>
       </div>
       <div className={styles.actions}>
-        <Button onClick={() => setEditing((v) => !v)}>{editing ? 'Cerrar' : 'Editar'}</Button>
+        <Button onClick={() => setEditing((v) => !v)}>{editing ? tr('Cerrar') : tr('Editar')}</Button>
         {l.state === 'Deactivated'
-          ? <Button pending={reactivate.pending} onClick={() => void reactivate.run({ listingId: l.listingId })}>Reactivar</Button>
-          : <Button pending={deactivate.pending} onClick={() => void deactivate.run({ listingId: l.listingId })}>Desactivar</Button>}
+          ? <Button pending={reactivate.pending} onClick={() => void reactivate.run({ listingId: l.listingId })}>{tr('Reactivar')}</Button>
+          : <Button pending={deactivate.pending} onClick={() => void deactivate.run({ listingId: l.listingId })}>{tr('Desactivar')}</Button>}
       </div>
       {editing && (
         <div className={styles.card} style={{ width: '100%' }}>
           <form className={styles.filters} onSubmit={(e) => { e.preventDefault(); if (l.version !== undefined) void update.run({ listingId: l.listingId, expectedVersion: l.version, changes: { priceCop: Number(price.replace(/\D/g, '')) || 0 } }); }}>
-            <TextField label="Precio" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-            <Button type="submit" pending={update.pending}>Guardar precio</Button>
+            <TextField label={tr('Precio')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
+            <Button type="submit" pending={update.pending}>{tr('Guardar precio')}</Button>
           </form>
           {individual && l.kind === 'single' && l.version !== undefined && (
             <Button onClick={() => void update.run({ listingId: l.listingId, expectedVersion: l.version!, changes: { openToTrade: !l.openToTrade } })}>
-              {l.openToTrade ? 'Cerrar a intercambios' : 'Abrir a intercambios'}
+              {l.openToTrade ? tr('Cerrar a intercambios') : tr('Abrir a intercambios')}
             </Button>
           )}
           <form className={styles.filters} onSubmit={(e) => { e.preventDefault(); void restock.run({ listingId: l.listingId, delta: Number(delta) || 0 }); }}>
-            <TextField label="Sumar o restar unidades" hint="Ej.: 2 para sumar, -1 para restar" inputMode="numeric" value={delta} onChange={(e) => setDelta(e.target.value)} />
-            <Button type="submit" pending={restock.pending}>Actualizar unidades</Button>
+            <TextField label={tr('Sumar o restar unidades')} hint={tr('Ej.: 2 para sumar, -1 para restar')} inputMode="numeric" value={delta} onChange={(e) => setDelta(e.target.value)} />
+            <Button type="submit" pending={restock.pending}>{tr('Actualizar unidades')}</Button>
           </form>
         </div>
       )}
@@ -252,14 +253,14 @@ export function MyListingsPage() {
   const mine = useProcedure('inventory.mine', { cursor: cursors[cursors.length - 1] ?? null }, { placeholderData: (p) => p });
   return (
     <section>
-      <PageHeading>Mis publicaciones</PageHeading>
-      <TabNav label="Vender" tabs={SELL_TABS} />
-      <QueryView query={mine} what="tus publicaciones">
+      <PageHeading>{tr('Mis publicaciones')}</PageHeading>
+      <TabNav label={tr('Vender')} tabs={SELL_TABS} />
+      <QueryView query={mine} what={tr('tus publicaciones')}>
         {(data) => data.items.length === 0 ? (
-          <EmptyState action={<Link className="button-link primary" to="/vender/nueva">Publicar una carta</Link>}>Aún no tienes publicaciones.</EmptyState>
+          <EmptyState action={<Link className="button-link primary" to="/vender/nueva">{tr('Publicar una carta')}</Link>}>{tr('Aún no tienes publicaciones.')}</EmptyState>
         ) : (
           <>
-            <ul className={styles.rowList} aria-label="Tus publicaciones">
+            <ul className={styles.rowList} aria-label={tr('Tus publicaciones')}>
               {data.items.map((l) => <MyListing key={l.listingId} l={l} individual={viewer.data?.sellerKind === 'individual'} />)}
             </ul>
             <Pager hasPrevious={cursors.length > 1} hasNext={data.nextCursor !== null} onPrevious={() => setCursors((c) => c.slice(0, -1))} onNext={() => setCursors((c) => [...c, data.nextCursor])} />

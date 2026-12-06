@@ -65,7 +65,9 @@ export default function SignInPage() {
     try {
       const result = await signIn.mutateAsync({ email, password });
       if (result.ok) {
-        navigate(next, { replace: true });
+        // The account speaks another language: load the next page fresh so every text is built in it.
+        if ('reload' in result && result.reload) globalThis.location.replace(next);
+        else navigate(next, { replace: true });
       } else if (result.reason === 'throttled') {
         refuse(t.signIn.throttled(result.retryAt ? hora(result.retryAt) : null));
       } else {

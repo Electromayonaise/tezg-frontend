@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/tr';
 // Scan to list (backend decision log Impl-2 #49): the pure part of the flow. A photo of up to a 4 × 4 page of cards is
 // cut into pockets; each pocket becomes a draft the seller checks (card, condition, price, units) before the whole
 // page is published with inventory.createBatch. No card model is deployed yet, so today every pocket starts empty and
@@ -10,9 +11,9 @@ export interface Grid { rows: number; cols: number }
 
 /** The page layouts a seller picks from: one card, a 3 × 3 binder page, a 4 × 4 page, and the ones in between. */
 export const GRID_PRESETS: readonly (Grid & { label: string })[] = [
-  { rows: 1, cols: 1, label: '1 carta' },
+  { rows: 1, cols: 1, label: tr('1 carta') },
   { rows: 2, cols: 2, label: '2 × 2' },
-  { rows: 3, cols: 3, label: '3 × 3 (página de carpeta)' },
+  { rows: 3, cols: 3, label: tr('3 × 3 (página de carpeta)') },
   { rows: 4, cols: 4, label: '4 × 4' },
 ];
 
@@ -45,7 +46,7 @@ export function draftsFor(slots: readonly ScanSlot[], defaults: { condition: Con
 
 /** "Fila 2, posición 3": how a pocket is named to the seller and to assistive technology. */
 export function pocketName(d: Pick<PocketDraft, 'row' | 'col'>): string {
-  return `Fila ${d.row + 1}, posición ${d.col + 1}`;
+  return tr('Fila {0}, posición {1}', d.row + 1, d.col + 1);
 }
 
 /** "$45.000" typed any way ("45000", "45.000", "$ 45 000") as whole pesos. */
@@ -67,11 +68,11 @@ export function pocketStyle(photoUrl: string, grid: Grid, d: Pick<PocketDraft, '
 /** What is wrong with a pocket the seller wants to publish, in the words of the form; null when it is ready. */
 export function pocketProblem(d: PocketDraft): string | null {
   if (!d.include) return null;
-  if (d.catalogEntryId === null) return 'Elige qué carta es.';
+  if (d.catalogEntryId === null) return tr('Elige qué carta es.');
   const price = parsePrice(d.price);
-  if (price < 1_000 || price > 100_000_000) return 'El precio debe estar entre $1.000 y $100.000.000.';
+  if (price < 1_000 || price > 100_000_000) return tr('El precio debe estar entre $1.000 y $100.000.000.');
   const qty = Number(d.quantity);
-  if (!Number.isInteger(qty) || qty < 1 || qty > 999) return 'Las unidades deben estar entre 1 y 999.';
+  if (!Number.isInteger(qty) || qty < 1 || qty > 999) return tr('Las unidades deben estar entre 1 y 999.');
   return null;
 }
 
@@ -104,8 +105,8 @@ export function batchItems(drafts: readonly PocketDraft[], options: { sealed: (i
 
 /** The client check of a chosen photo, before any upload; the server checks the bytes for truth. */
 export function checkPhoto(file: { type: string; size: number }): string | null {
-  if (!(SCAN_TYPES as readonly string[]).includes(file.type)) return 'La foto debe ser JPG o PNG.';
-  if (file.size > MAX_SCAN_BYTES) return `La foto pesa ${(file.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB y el máximo es 10 MB.`;
+  if (!(SCAN_TYPES as readonly string[]).includes(file.type)) return tr('La foto debe ser JPG o PNG.');
+  if (file.size > MAX_SCAN_BYTES) return tr('La foto pesa {0} MB y el máximo es 10 MB.', (file.size / 1024 / 1024).toFixed(1).replace('.', ','));
   return null;
 }
 

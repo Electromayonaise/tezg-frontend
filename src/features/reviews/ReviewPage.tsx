@@ -13,14 +13,15 @@ import { Textarea } from '../../ui/primitives/controls';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 
+import { tr } from '../../i18n/tr';
 export default function ReviewPage() {
   const { targetId = '' } = useParams();
   const eligibility = useProcedure('reputation.eligibility', { targetUserId: targetId });
   const profile = useProcedure('reputation.profile', { userId: targetId, page: 1 });
   const existing = eligibility.data?.existingReview ?? null;
-  const name = profile.data?.seller.displayName ?? 'este vendedor';
-  const write = useAction('reputation.write', { invalidates: ['reputation.profile', 'reputation.eligibility'], success: `Publicaste tu reseña de ${name}.`, what: 'tu reseña' });
-  const edit = useAction('reputation.edit', { invalidates: ['reputation.profile', 'reputation.eligibility'], success: 'Guardaste los cambios de tu reseña.', what: 'tu reseña' });
+  const name = profile.data?.seller.displayName ?? tr('este vendedor');
+  const write = useAction('reputation.write', { invalidates: ['reputation.profile', 'reputation.eligibility'], success: tr('Publicaste tu reseña de {0}.', name), what: tr('tu reseña') });
+  const edit = useAction('reputation.edit', { invalidates: ['reputation.profile', 'reputation.eligibility'], success: tr('Guardaste los cambios de tu reseña.'), what: tr('tu reseña') });
   const action = existing ? edit : write;
   const [done, setDone] = useState(false);
 
@@ -32,13 +33,13 @@ export default function ReviewPage() {
 
   return (
     <section className={styles.narrow}>
-      <PageHeading>{existing ? 'Editar reseña' : 'Escribir reseña'}</PageHeading>
-      <p>Sobre <Link to={`/perfil/${targetId}`}>{name}</Link></p>
-      <QueryView query={eligibility} what="si puedes reseñar" notAvailable={{ message: 'No encontramos este vendedor.' }}>
+      <PageHeading>{existing ? tr('Editar reseña') : tr('Escribir reseña')}</PageHeading>
+      <p>{tr('Sobre')}{' '}<Link to={`/perfil/${targetId}`}>{name}</Link></p>
+      <QueryView query={eligibility} what={tr('si puedes reseñar')} notAvailable={{ message: tr('No encontramos este vendedor.') }}>
         {(el) => done ? (
-          <Banner tone="done" action={<Link className="button-link" to={`/perfil/${targetId}`}>Ver el perfil</Link>}><p>Tu reseña quedó publicada.</p></Banner>
+          <Banner tone="done" action={<Link className="button-link" to={`/perfil/${targetId}`}>{tr('Ver el perfil')}</Link>}><p>{tr('Tu reseña quedó publicada.')}</p></Banner>
         ) : !el.eligible && !existing ? (
-          <Banner tone="inert"><p>Solo puedes reseñar a una tienda después de recibir un pedido que le compraste en TEZG.</p></Banner>
+          <Banner tone="inert"><p>{tr('Solo puedes reseñar a una tienda después de recibir un pedido que le compraste en TEZG.')}</p></Banner>
         ) : (
           <ReviewForm key={existing?.reviewId ?? 'new'} initialRating={existing?.rating ?? 5} initialText={existing?.text ?? ''} hidden={existing?.hidden ?? false}
             editing={Boolean(existing)} action={action} onSubmit={submit} />
@@ -55,13 +56,13 @@ function ReviewForm({ initialRating, initialText, hidden, editing, action, onSub
   const [rating, setRating] = useState(initialRating);
   const [text, setText] = useState(initialText);
   return (
-    <form className={styles.card} onSubmit={(e: FormEvent) => { e.preventDefault(); void onSubmit(rating, text); }} aria-label="Tu reseña">
-      {hidden && <Banner tone="inert"><p>TEZG ocultó tu reseña por moderación; los demás no la ven.</p></Banner>}
-      <FxRating label="Calificación" value={rating} onChange={setRating} />
-      <Textarea label="Tu reseña (opcional)" hint="Cuenta cómo te fue: la entrega, el estado de la carta, la comunicación." maxLength={1000} rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+    <form className={styles.card} onSubmit={(e: FormEvent) => { e.preventDefault(); void onSubmit(rating, text); }} aria-label={tr('Tu reseña')}>
+      {hidden && <Banner tone="inert"><p>{tr('TEZG ocultó tu reseña por moderación; los demás no la ven.')}</p></Banner>}
+      <FxRating label={tr('Calificación')} value={rating} onChange={setRating} />
+      <Textarea label={tr('Tu reseña (opcional)')} hint={tr('Cuenta cómo te fue: la entrega, el estado de la carta, la comunicación.')} maxLength={1000} rows={5} value={text} onChange={(e) => setText(e.target.value)} />
       {action.refusal && <ExplainabilityBanner focusOnMount decision={action.refusal} />}
       {action.failure && <Banner focusOnMount tone="refusal"><p>{action.failure}</p></Banner>}
-      <Button type="submit" variant="primary" pending={action.pending}>{editing ? 'Guardar cambios' : 'Publicar reseña'}</Button>
+      <Button type="submit" variant="primary" pending={action.pending}>{editing ? tr('Guardar cambios') : tr('Publicar reseña')}</Button>
     </form>
   );
 }
