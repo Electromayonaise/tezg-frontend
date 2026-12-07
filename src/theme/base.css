@@ -64,9 +64,10 @@
   html { scroll-padding-top: calc(var(--header-h, 4.5rem) + 0.5rem); }
   @media (max-height: 560px) { html { scroll-padding-top: 0.5rem; } }
 
-  /* The h1 takes focus after a route change; it shows no ring for that programmatic focus. */
-  h1:focus { outline: none; }
-  h1:focus-visible { outline: 2px solid var(--focus-ring); }
+  /* The h1 takes focus after a route change (tabindex -1, so never by Tab); it shows no ring for that programmatic
+     focus. Safari matches :focus-visible on a focus() made before any pointer input, and drew a box around the
+     landing title on the iPad (QA 2026-12). A heading is not a control, so SC 2.4.7 asks no ring of it. */
+  h1[tabindex='-1']:focus, h1[tabindex='-1']:focus-visible { outline: none; }
 
   :root[data-effects='off'] *,
   :root[data-effects='off'] *::before,

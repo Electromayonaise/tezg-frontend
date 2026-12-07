@@ -95,7 +95,7 @@
       linear-gradient(90deg, color-mix(in srgb, var(--surface-base) 92%, transparent) 0, color-mix(in srgb, var(--surface-base) 78%, transparent) 38%, transparent 62%),
       linear-gradient(0deg, color-mix(in srgb, var(--surface-base) 70%, transparent), transparent 22%);
   }
-  @media (max-width: 899px) {
+  @media (max-width: 899px), (orientation: portrait) and (max-width: 1199px) {
     .scrim { background: linear-gradient(180deg, color-mix(in srgb, var(--surface-base) 88%, transparent) 0, color-mix(in srgb, var(--surface-base) 80%, transparent) 55%, transparent 80%); }
   }
 
@@ -516,10 +516,16 @@
   :root[data-theme='crt'] .closeLine { text-transform: uppercase; font-size: clamp(2.25rem, 4.4vw, 4.25rem); }
 
   /* ------------------------------------------------------------------ small screens */
-  @media (max-width: 899px) {
+  /* The hero goes to one column on phones and on a tablet held upright: a 1024px-wide iPad Pro is tall and narrow,
+     and two columns left the title in four short lines over a small hand of cards (QA 2026-12). */
+  @media (max-width: 899px), (orientation: portrait) and (max-width: 1199px) {
     .hero { grid-template-columns: 1fr; align-content: start; row-gap: var(--space-8); min-height: 0; padding-top: calc(var(--space-16) + var(--space-2)); }
     .heroCopy, .fan { grid-column: 1; grid-row: auto; }
+    /* One column: the title takes the whole width. Balance keeps the lines even. */
+    .hero h1, :root[data-theme='crt'] .hero h1 { max-width: none; }
     .fan { --w: clamp(6.5rem, 26vw, 10rem); height: calc(var(--w) * 2.1); }
+  }
+  @media (max-width: 899px) {
     .statement { height: 180svh; }
     /* The whole stage must fit under the two-row header while it is pinned, or the scene folds off screen. */
     .statementStage { gap: var(--space-6); padding: calc(var(--space-16) + var(--space-12)) var(--pad) var(--space-4); align-content: start; }
