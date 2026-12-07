@@ -35,7 +35,7 @@
   .short h2 { margin: 0 0 var(--space-4); font: var(--type-heading); font-size: 1.5rem; line-height: 1.1; }
   .short ul { margin: 0; }
 
-  .section { counter-increment: clause; scroll-margin-top: calc(var(--space-16) + var(--space-4)); margin-bottom: var(--space-12); }
+  .section { counter-increment: clause; scroll-margin-top: calc(var(--header-h, 4.5rem) + var(--space-4)); margin-bottom: var(--space-12); }
   .section h2 {
     display: grid; grid-template-columns: 2.5rem 1fr; align-items: baseline;
     margin: 0 0 var(--space-4);

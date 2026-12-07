@@ -18,11 +18,17 @@
   .inert { border-left-color: var(--status-inert); }
   .done { border-left-color: var(--status-confirmed); }
 
+  /* The glyph keeps its width and never breaks ("[!!]" split over two lines); the body takes the rest and wraps
+     even an unbroken email or URL (QA 2026-12, BL-23). */
   .glyph {
     font: var(--type-code);
     font-weight: 700;
     display: none;
+    flex: none;
+    white-space: nowrap;
   }
+
+  .bannerBody { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
   :root[data-theme='crt'] .glyph { display: inline; }
   :root[data-theme='crt'] .refusal .glyph { color: var(--status-error); }
@@ -188,7 +194,9 @@
   @media (max-width: 1023px) {
     .stacking thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .stacking tr { display: block; padding: var(--space-3) 0; border-bottom: 1px solid var(--border-hairline); }
-    .stacking td { display: grid; grid-template-columns: 9rem 1fr; border: 0; padding: var(--space-1) 0; text-align: left !important; }
+    /* minmax(0, 1fr) and anywhere let a long id wrap inside its card instead of making the table scroll sideways
+       (QA 2026-12: /admin/auditoria on a phone, axe scrollable-region-focusable). */
+    .stacking td { display: grid; grid-template-columns: 9rem minmax(0, 1fr); border: 0; padding: var(--space-1) 0; text-align: left !important; overflow-wrap: anywhere; }
     .stacking td::before { content: attr(data-label); font-weight: 600; color: var(--ink-secondary); }
   }
 
@@ -196,6 +204,23 @@
   .dropzone[data-stage='uploaded'] { border-style: solid; border-color: var(--status-confirmed); }
   .dropzone[data-stage='error'] { border-color: var(--status-error); }
   .dropLabel { font-weight: 600; }
+  /* A long file name wraps inside the zone instead of widening the page (BL-24). */
+  .dropzone p { overflow-wrap: anywhere; margin: 0; }
+  .dropRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+  /* The native input stays the keyboard and screen-reader path, but out of sight: its button speaks the browser's
+     language ("Choose File"), so the interface draws its own, in Spanish or English, as a label for it. */
+  .dropzone input[type='file'].fileInput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+  .chooseButton {
+    display: inline-flex; align-items: center;
+    min-height: var(--target-min); padding: 0 var(--space-4);
+    font: var(--type-meta); font-weight: 700; color: var(--ink-primary);
+    background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .chooseButton:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .fileInput:focus-visible + .chooseButton { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  .fileInput:disabled + .chooseButton { cursor: not-allowed; opacity: 0.6; }
+  :root[data-theme='crt'] .chooseButton { text-transform: uppercase; background: transparent; }
   /* The native file input stays (it is the keyboard path), dressed as the interface's secondary button. */
   .dropzone { grid-template-columns: minmax(0, 1fr); }
   .dropzone input[type='file'] { min-width: 0; width: 100%; font: var(--type-meta); color: var(--ink-secondary); }

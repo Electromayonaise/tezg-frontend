@@ -13,7 +13,8 @@ export const MAX_BYTES = 5 * 1024 * 1024;
 
 export interface UploadTicket { uploadKey: string; signedUrl: string; token: string }
 
-type Stage = { kind: 'idle' } | { kind: 'selected'; file: File } | { kind: 'uploading'; file: File } | { kind: 'uploaded'; file: File; uploadKey: string } | { kind: 'error'; message: string };
+/** An error after a valid choice keeps the file, so «Intentar de nuevo» resends it (QA 2026-12, BL-24). */
+type Stage = { kind: 'idle' } | { kind: 'selected'; file: File } | { kind: 'uploading'; file: File } | { kind: 'uploaded'; file: File; uploadKey: string } | { kind: 'error'; message: string; file?: File };
 
 /** The client-side check, in the words of microcopy-es-CO.md (InvalidDocumentFile / ComprobanteInvalidFile). */
 export function checkFile(file: File): string | null {
@@ -51,7 +52,7 @@ export function UploadDropzone({ label, getTicket, onUploaded, disabled = false 
       setStage({ kind: 'uploaded', file, uploadKey: ticket.uploadKey });
       onUploaded(ticket.uploadKey);
     } catch {
-      setStage({ kind: 'error', message: tr('No pudimos subir el archivo. Revisa tu conexión y vuelve a intentarlo; si sigue fallando, el almacenamiento de archivos puede no estar disponible en este entorno.') });
+      setStage({ kind: 'error', message: tr('No pudimos subir el archivo. Revisa tu conexión e inténtalo de nuevo.'), file });
     }
   };
 
@@ -64,14 +65,21 @@ export function UploadDropzone({ label, getTicket, onUploaded, disabled = false 
       onDrop={(e) => { e.preventDefault(); if (!disabled) choose(e.dataTransfer.files[0]); }}>
       <label htmlFor={id} className={styles.dropLabel}>{label}</label>
       <p className={styles.meta}>{tr('PDF, JPG o PNG, máximo 5 MB.')}</p>
-      <input ref={input} id={id} type="file" accept={ACCEPTED_TYPES.join(',')} disabled={disabled || stage.kind === 'uploading'}
-        onChange={(e) => choose(e.target.files?.[0])} />
+      <div className={styles.dropRow}>
+        {/* The value is cleared after each choice, so choosing the same file again (after an error) still counts. */}
+        <input ref={input} id={id} className={styles.fileInput} type="file" accept={ACCEPTED_TYPES.join(',')} disabled={disabled || stage.kind === 'uploading'}
+          onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ''; }} />
+        <label htmlFor={id} className={styles.chooseButton}>{stage.kind === 'idle' ? tr('Elegir archivo') : tr('Elegir otro archivo')}</label>
+      </div>
       {stage.kind === 'selected' && (
-        <p>{stage.file.name} <Button variant="primary" onClick={() => void upload(stage.file)}>{tr('Subir archivo')}</Button></p>
+        <div className={styles.dropRow}><p>{stage.file.name}</p><Button variant="primary" onClick={() => void upload(stage.file)}>{tr('Subir archivo')}</Button></div>
       )}
       {stage.kind === 'uploading' && <p role="status"><Osd>{tr('REC ●')}</Osd> {' '}{tr('Subiendo {0}…', stage.file.name)}</p>}
       {stage.kind === 'uploaded' && <p role="status">{tr('Subido: {0}.', stage.file.name)}{' '}<button type="button" className={styles.linkButton} onClick={() => { setStage({ kind: 'idle' }); input.current?.click(); }}>{tr('Reemplazar')}</button></p>}
       {stage.kind === 'error' && <p className={styles.errorText} role="alert">{stage.message}</p>}
+      {stage.kind === 'error' && stage.file && (
+        <div className={styles.dropRow}><Button variant="primary" onClick={() => { if (stage.file) void upload(stage.file); }}>{tr('Intentar de nuevo')}</Button></div>
+      )}
     </div>
   );
 }

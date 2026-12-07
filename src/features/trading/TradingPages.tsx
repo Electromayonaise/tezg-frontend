@@ -12,6 +12,7 @@ import { ActivityNav } from '../../ui/patterns/ActivityNav';
 import { Banner } from '../../ui/patterns/Banner';
 import { EmptyState, StateIndicator, type StateClass } from '../../ui/patterns/basics';
 import { CopyButton } from '../../ui/patterns/CopyButton';
+import { ErrorSummary } from '../../ui/patterns/ErrorSummary';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { useAction } from '../../ui/patterns/useAction';
@@ -21,7 +22,7 @@ import { Select } from '../../ui/primitives/controls';
 import { Pager } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
-import { TermsEditor, TermsSummary, type Terms } from './TermsEditor';
+import { EMPTY_TERMS_MESSAGE, isEmptyTerms, TermsEditor, TermsSummary, type Terms } from './TermsEditor';
 
 import { tr } from '../../i18n/tr';
 const EMPTY: Terms = { offeredItems: [], cashCop: 0, requestedQty: 1 };
@@ -45,9 +46,12 @@ export function OfferPage() {
   const navigate = useNavigate();
   const listing = useProcedure('inventory.get', { listingId });
   const [terms, setTerms] = useState<Terms>(EMPTY);
+  const [triedEmpty, setTriedEmpty] = useState(false);
+  const emptyError = triedEmpty && isEmptyTerms(terms) ? EMPTY_TERMS_MESSAGE : undefined;
   const offer = useAction('trading.offer', { invalidates: ['trading.mine'], success: tr('Enviaste tu oferta.'), what: tr('tu oferta') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isEmptyTerms(terms)) { setTriedEmpty(true); return; }
     const out = await offer.run({ listingId, terms });
     if (out) navigate(`/intercambios/${out.offerId}`, { replace: true });
   };
@@ -59,7 +63,8 @@ export function OfferPage() {
           <p>{tr('Por:')}{' '}<Link to={`/publicacion/${listingId}`}>{l.title}</Link></p>
           {!l.openToTrade && <Banner tone="inert"><p>{tr('Esta carta no está abierta a intercambios. Puedes contactar al vendedor para comprarla.')}</p></Banner>}
           <form className={styles.card} onSubmit={submit} aria-label={tr('Tu oferta')}>
-            <TermsEditor value={terms} onChange={setTerms} />
+            <ErrorSummary items={emptyError ? [{ fieldId: 'offer-search', message: emptyError }] : []} />
+            <TermsEditor value={terms} onChange={setTerms} searchId="offer-search" error={emptyError} />
             <p>{tr('Tu oferta:')}{' '}<TermsSummary terms={terms} /></p>
             <p className={styles.meta}>{tr('La oferta vence en 7 días si nadie responde.')}</p>
             {offer.refusal && <ExplainabilityBanner focusOnMount decision={offer.refusal} />}
@@ -131,6 +136,8 @@ export function TradePage() {
   const trade = useProcedure('trading.get', { offerId }, { poll: true });
   const listing = useProcedure('inventory.get', { listingId: trade.data?.listingId ?? '' }, { enabled: Boolean(trade.data?.listingId) });
   const [countering, setCountering] = useState<Terms | null>(null);
+  const [counterTriedEmpty, setCounterTriedEmpty] = useState(false);
+  const counterEmptyError = counterTriedEmpty && countering && isEmptyTerms(countering) ? EMPTY_TERMS_MESSAGE : undefined;
   const [cancelling, setCancelling] = useState(false);
   const inv = ['trading.get', 'trading.mine'];
   const counter = useAction('trading.counter', { invalidates: inv, success: tr('Enviaste tu contraoferta.'), what: tr('tu contraoferta') });
@@ -177,8 +184,13 @@ export function TradePage() {
               <div className={styles.actions}><Button pending={withdraw.pending} onClick={() => void withdraw.run({ offerId, expectedVersion: t.version })}>{tr('Retirar mi oferta')}</Button></div>
             )}
             {countering && (
-              <form className={styles.card} aria-label={tr('Tu contraoferta')} onSubmit={async (e) => { e.preventDefault(); if (await counter.run({ offerId, terms: countering, expectedVersion: t.version })) setCountering(null); }}>
-                <TermsEditor value={countering} onChange={setCountering} />
+              <form className={styles.card} aria-label={tr('Tu contraoferta')} onSubmit={async (e) => {
+                e.preventDefault();
+                if (isEmptyTerms(countering)) { setCounterTriedEmpty(true); return; }
+                if (await counter.run({ offerId, terms: countering, expectedVersion: t.version })) setCountering(null);
+              }}>
+                <ErrorSummary items={counterEmptyError ? [{ fieldId: 'counter-search', message: counterEmptyError }] : []} />
+                <TermsEditor value={countering} onChange={setCountering} searchId="counter-search" error={counterEmptyError} />
                 <div className={styles.actions}>
                   <Button type="submit" variant="primary" pending={counter.pending}>{tr('Enviar contraoferta')}</Button>
                   <Button onClick={() => setCountering(null)}>{tr('Cancelar')}</Button>

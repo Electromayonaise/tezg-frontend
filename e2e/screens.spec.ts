@@ -3,6 +3,7 @@
 // no crash, log no page error, and pass an axe scan (WCAG 2.2 AA). Detail pages use ids read from the API as that role.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { horizontalOverflow } from './layout';
 
 const ACCOUNTS = {
   camila: ['camila.demo@tezg.test', 'clave-demo-camila'],
@@ -43,8 +44,7 @@ async function check(page: Page, path: string, errors: string[]) {
   await expect(page.getByText('Este componente no pudo mostrarse'), `${path} crash`).toHaveCount(0);
   // With effects on, entrance fades are mid-way when the page idles; axe would measure their partial opacity.
   if (await page.evaluate(() => document.documentElement.dataset.effects === 'full')) await page.waitForTimeout(1500);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `${path} horizontal overflow (px)`).toBeLessThanOrEqual(1);
+  expect(await horizontalOverflow(page), `${path} horizontal overflow vs device width (px)`).toBeLessThanOrEqual(1);
   const { violations } = await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => `${path} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   expect(errors, `${path} page errors`).toEqual([]);

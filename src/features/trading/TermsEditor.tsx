@@ -6,6 +6,7 @@ import type { InputOf } from '../../api/client';
 import { useProcedure } from '../../api/query';
 import { cop } from '../../lib/format';
 import { CardArt } from '../../ui/patterns/CardArt';
+import { SearchField } from '../../ui/patterns/SearchField';
 import { Button } from '../../ui/primitives/Button';
 import { Select } from '../../ui/primitives/controls';
 import { TextField } from '../../ui/primitives/TextField';
@@ -25,8 +26,11 @@ export function TermsSummary({ terms }: { terms: { offeredItems: { itemRef: stri
   return <span>{parts.length > 0 ? parts.join(' + ') : tr('Nada')}</span>;
 }
 
-export function TermsEditor({ value, onChange }: { value: Terms; onChange: (terms: Terms) => void }) {
-  const [query, setQuery] = useState('');
+/** No card and no cash: nothing to offer, so the form says so before asking the server (BL-26). */
+export const isEmptyTerms = (terms: Terms) => terms.offeredItems.length === 0 && terms.cashCop === 0;
+export const EMPTY_TERMS_MESSAGE = tr('Agrega al menos una carta o una cantidad de dinero a tu oferta.');
+
+export function TermsEditor({ value, onChange, searchId, error }: { value: Terms; onChange: (terms: Terms) => void; searchId?: string; error?: string | undefined }) {
   const [submitted, setSubmitted] = useState('');
   const results = useProcedure('catalog.browse', { filters: { nameQuery: submitted }, page: 1, pageSize: 8 }, { enabled: submitted.length > 0 });
   const entries = useCardEntries(value.offeredItems.map((i) => i.itemRef));
@@ -53,10 +57,9 @@ export function TermsEditor({ value, onChange }: { value: Terms; onChange: (term
       </ul>
       {value.offeredItems.length < 10 && (
         <>
-          <form className={styles.filters} role="search" onSubmit={(e) => { e.preventDefault(); setSubmitted(query.trim()); }}>
-            <TextField label={tr('Agregar carta')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Busca por nombre')} />
-            <Button type="submit">{tr('Buscar')}</Button>
-          </form>
+          {/* Not a <form>: the editor sits inside the offer and counter forms (BL-61). */}
+          <SearchField {...(searchId ? { id: searchId } : {})} label={tr('Agregar carta')} error={error} onSearch={setSubmitted} />
+          {results.data?.entries.length === 0 && <p className={styles.meta} role="status">{tr('No encontramos cartas con «{0}». Prueba con otra parte del nombre.', submitted)}</p>}
           {results.data && (
             <ul className={styles.rowList} aria-label={tr('Cartas para ofrecer')}>
               {results.data.entries.map((c) => (

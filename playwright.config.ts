@@ -25,7 +25,14 @@ export default defineConfig({
     locale: 'es-CO',
     timezoneId: 'America/Bogota',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The desktop runs every spec; a phone and the iPad, upright and on its side, run every screen and the mobile checks
+  // (QA 2026-12: the header, the touch targets and the horizontal overflow broke only there).
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: '**/mobile.spec.ts' },
+    { name: 'mobile', testMatch: ['**/screens.spec.ts', '**/mobile.spec.ts'], use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 } },
+    { name: 'ipad-portrait', testMatch: ['**/screens.spec.ts', '**/mobile.spec.ts'], use: { ...devices['Pixel 7'], viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2 } },
+    { name: 'ipad-landscape', testMatch: ['**/screens.spec.ts', '**/mobile.spec.ts'], use: { ...devices['Pixel 7'], viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2 } },
+  ],
   // With FRONTEND_URL set, the journeys run against that server (the Docker stack, a preview build) instead.
   ...(process.env.FRONTEND_URL
     ? {}

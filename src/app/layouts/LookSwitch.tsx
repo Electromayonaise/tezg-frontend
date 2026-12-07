@@ -2,7 +2,7 @@
 // (decision log Impl-2 #67). Native radios in a native disclosure, so it works by keyboard and screen reader with
 // no script beyond the change handler.
 import { useQueryClient } from '@tanstack/react-query';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { saveToAccount } from '../../api/preferences';
 import { SESSION_KEY, useViewer, type Viewer } from '../../api/session';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -14,8 +14,27 @@ import {
 import { tr } from '../../i18n/tr';
 import styles from './layouts.module.css';
 
-export function LookSwitch() {
+export function LookSwitch({ inDrawer = false }: { inDrawer?: boolean }) {
   const { look, stored, choose } = useTheme();
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  // In the header the panel floats over the page, so Escape and a click elsewhere close it, as any menu does
+  // (QA 2026-12, BL-27). In the drawer it opens in place and the drawer's own Escape closes everything.
+  useEffect(() => {
+    if (inDrawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = disclosure.current;
+      if (e.key !== 'Escape' || !el?.open) return;
+      el.open = false;
+      el.querySelector('summary')?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      const el = disclosure.current;
+      if (el?.open && !el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onPointer); };
+  }, [inDrawer]);
   const modeChoice = stored.mode ?? 'system';
   const viewer = useViewer();
   const client = useQueryClient();
@@ -44,7 +63,7 @@ export function LookSwitch() {
   };
 
   return (
-    <details className={styles.lookSwitch}>
+    <details ref={disclosure} className={styles.lookSwitch} data-in-drawer={inDrawer || undefined}>
       <summary>
         <svg className={styles.lookIcon} viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor" /></svg>
         <span className={styles.lookLabel}>{t.look.label}</span>

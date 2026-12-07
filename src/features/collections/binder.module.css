@@ -151,7 +151,8 @@
     position: absolute; top: 6%; right: 6%;
     padding: 0 0.4rem;
     font: 700 0.75rem/1.5 var(--font-code);
-    color: #0D0714; background: var(--contrast);
+    /* The fill, not the ink: in the Classic day look --contrast is a dark teal, and this dark text read at 3:1 on it. */
+    color: #0D0714; background: var(--contrast-fill);
     border-radius: 999px;
   }
 

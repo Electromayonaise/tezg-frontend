@@ -1,0 +1,141 @@
+// The phone and iPad checks of the QA pass of 2026-12 (BACKLOG.md, Lote 1), run by the mobile, ipad-portrait and
+// ipad-landscape projects only. Against the real backend with the demo marketplace, like screens.spec.ts; nothing
+// here writes: every form is stopped before it reaches the server, or is refused by the client.
+import { expect, test, type Page } from '@playwright/test';
+import { horizontalOverflow } from './layout';
+
+const CAMILA = ['camila.demo@tezg.test', 'clave-demo-camila'] as const;
+const VALENTINA = ['valentina.demo@tezg.test', 'clave-demo-valentina'] as const;
+
+async function signIn(page: Page, [email, password]: readonly [string, string]) {
+  await page.goto('/ingresar');
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+}
+
+/** Below 1024 px the header is one row with «Menú»; on the iPad on its side it is the desktop header. */
+const isCompact = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
+
+async function expectTargets(page: Page, selector: string) {
+  const small = await page.locator(selector).evaluateAll((els) => els
+    .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
+    .map((e) => { const r = e.getBoundingClientRect(); return { text: (e.textContent ?? '').trim() || e.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height) }; })
+    .filter((t) => t.h < 44 || t.w < 24));
+  expect(small, `${selector} targets under 44 px`).toEqual([]);
+}
+
+test.describe('header and footer', () => {
+  for (const who of ['visitor', 'camila'] as const) {
+    test(`one header row and full touch targets (${who})`, async ({ page }) => {
+      if (who === 'camila') await signIn(page, CAMILA);
+      for (const path of ['/', '/catalogo']) {
+        await page.goto(path);
+        await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 });
+        const height = await page.locator('header').first().evaluate((h) => h.getBoundingClientRect().height);
+        expect(height, `${path} header height (px)`).toBeLessThanOrEqual(64);
+        await expectTargets(page, 'header a, header button, header summary');
+        await expectTargets(page, 'footer a');
+        expect(await horizontalOverflow(page), `${path} horizontal overflow (px)`).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+
+  test('the menu opens as a dialog with the navigation and closes with Escape', async ({ page }) => {
+    test.skip(!isCompact(page), 'the iPad on its side shows the desktop header');
+    await signIn(page, CAMILA);
+    const menu = page.getByRole('button', { name: 'Menú' });
+    await menu.click();
+    const drawer = page.getByRole('dialog', { name: 'Menú' });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('link', { name: 'Mi colección' })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Salir' })).toBeVisible();
+    await expect(drawer.getByText('Apariencia')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    // A link followed in the drawer closes it.
+    await menu.click();
+    await drawer.getByRole('link', { name: 'Mi colección' }).click();
+    await expect(page).toHaveURL(/\/coleccion$/);
+    await expect(drawer).toBeHidden();
+  });
+
+  test('the look panel fits the screen and closes with Escape', async ({ page }) => {
+    await page.goto('/catalogo');
+    if (isCompact(page)) await page.getByRole('button', { name: 'Menú' }).click();
+    await page.getByText('Apariencia').click();
+    const panel = page.getByRole('group', { name: 'Estilo' });
+    await expect(panel).toBeVisible();
+    const box = (await panel.boundingBox())!;
+    expect(box.x, 'look panel left edge').toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, 'look panel right edge').toBeLessThanOrEqual(page.viewportSize()!.width);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+  });
+});
+
+test.describe('long data', () => {
+  test('a banner wraps an unbroken 80-character email', async ({ page }) => {
+    await page.goto('/ingresar');
+    await page.getByLabel('Correo electrónico').fill('nadie-registrado@tezg.test');
+    await page.getByLabel('Contraseña').fill('una-clave-cualquiera');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    // The refusal is a Banner; its text becomes an email no line can break, as a sign-up confirmation shows it.
+    const body = page.locator('main [class*="bannerBody"]').first();
+    await expect(body).toBeVisible();
+    await body.evaluate((b) => { b.textContent = `Te enviamos un enlace a ${'a'.repeat(62)}@ejemplo-largo.co`; });
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  });
+
+  test('the upload zone wraps a 120-character file name, in its own words', async ({ page }) => {
+    await signIn(page, CAMILA);
+    await page.goto('/tienda/solicitud');
+    await expect(page.getByText('Elegir archivo').first()).toBeVisible();
+    await page.locator('input[type="file"]').first().setInputFiles({ name: `${'comprobante-'.repeat(10)}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    await expect(page.getByRole('button', { name: 'Subir archivo' })).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe('forms that used to fail in silence', () => {
+  test('publishing without a card says which field is missing', async ({ page }) => {
+    await signIn(page, VALENTINA);
+    await page.goto('/vender/nueva');
+    await page.getByRole('button', { name: /^\[?\s*Publicar\s*\]?$/i }).click();
+    await expect(page.getByText('Busca y elige la carta que vas a publicar.').first()).toBeVisible();
+  });
+
+  test('Enter in the card search searches, it does not submit the listing', async ({ page }) => {
+    await signIn(page, VALENTINA);
+    await page.goto('/vender/nueva');
+    const search = page.getByRole('search').first().getByRole('textbox');
+    await search.fill('Pikachu');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/\/vender\/nueva$/);
+    await expect(page.getByText('Busca y elige la carta que vas a publicar.')).toHaveCount(0);
+  });
+
+  test('an empty offer is refused before it is sent', async ({ page }) => {
+    await signIn(page, CAMILA);
+    // An individual seller's listing open to trade, not Camila's own.
+    const get = async <T,>(procedure: string, input: unknown) => ((await (await page.request.get(`/api/trpc/${procedure}?input=${encodeURIComponent(JSON.stringify(input))}`)).json()) as { result: { data: T } }).result.data;
+    const { results } = await get<{ results: { listingId: string; sellerKind: string }[] }>('discovery.search', { view: 'listings', area: { lat: 6.2442, lng: -75.5812, radiusKm: 300 }, page: 1, pageSize: 24 });
+    let listingId: string | undefined;
+    for (const r of results.filter((x) => x.sellerKind === 'individual')) {
+      if ((await get<{ openToTrade: boolean }>('inventory.get', { listingId: r.listingId })).openToTrade) { listingId = r.listingId; break; }
+    }
+    test.skip(!listingId, 'the demo marketplace has no listing open to trade');
+    await page.goto(`/ofertar/${listingId}`);
+    const send = page.getByRole('button', { name: /Enviar oferta/i });
+    await send.click();
+    await expect(page.getByText('Agrega al menos una carta o una cantidad de dinero a tu oferta.').first()).toBeVisible();
+  });
+
+  test('a seller with a complete profile sees it, not a form that can only fail', async ({ page }) => {
+    await signIn(page, VALENTINA);
+    await page.goto('/vender/perfil');
+    await expect(page.getByText('Ya completaste tu perfil de vendedor.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Guardar perfil' })).toHaveCount(0);
+  });
+});

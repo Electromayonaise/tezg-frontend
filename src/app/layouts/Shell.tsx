@@ -1,9 +1,13 @@
 // The frame of every page: skip link, header (brand, navigation, look switch, session), main, footer.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+// Below 1024 px the header is one row (brand, the camera or the sign-in links, «Menú») and the navigation, the look
+// switch and the session move into a drawer, a modal <dialog> (QA 2026-12, BL-01/BL-03): two to four rows of tabs
+// cost a phone or an iPad a fifth of its screen and hid tabs behind the fade.
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSignOut, useViewer, type Viewer } from '../../api/session';
 import { t } from '../../i18n/es-CO';
 import { setNameLanguage, subscribeSetNameLanguage } from '../../i18n/language';
+import { useMediaQuery } from '../../lib/media';
 import { Banner } from '../../ui/patterns/Banner';
 import { Button } from '../../ui/primitives/Button';
 import { Wordmark } from '../../ui/primitives/Wordmark';
@@ -30,57 +34,106 @@ const NAV: NavItem[] = [
   { to: '/admin/solicitudes', label: t.nav.admin, show: (v) => v?.isAdmin === true },
 ];
 
+/** The auth screens: their own form is the action, so the header does not repeat Ingresar / Crear cuenta (AUTH-11). */
+const AUTH_PATHS = ['/ingresar', '/registrarse', '/verificar-correo'];
+
 export function Shell() {
   const viewer = useViewer();
   const signOut = useSignOut();
   const navigate = useNavigate();
   const online = useOnline();
+  const { pathname } = useLocation();
   // The landing runs edge to edge; every other page sits in the content column.
-  const bleed = useLocation().pathname === '/';
+  const bleed = pathname === '/';
   const signedIn = Boolean(viewer.data);
+  const compact = useMediaQuery('(max-width: 1023.98px)');
+  // Only where room is short: on a phone the auth screen's own form is the action (AUTH-11).
+  const onAuthPage = compact && AUTH_PATHS.some((p) => pathname.startsWith(p));
   // Another set-name language repaints the page: remounting it is one line, and its reads come back from the cache.
   const setNames = useSyncExternalStore(subscribeSetNameLanguage, setNameLanguage);
+  const header = useRef<HTMLElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+
+  // The header's real height, for scroll-padding-top: focus and anchors land below it, whatever it wraps to (BL-04).
+  useLayoutEffect(() => {
+    const el = header.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty('--header-h', `${Math.ceil(el.getBoundingClientRect().height)}px`));
+    observer.observe(el);
+    return () => { observer.disconnect(); root.style.removeProperty('--header-h'); };
+  }, []);
+  // A link followed in the drawer closes it; so does a wider window, where the drawer's contents are in the header.
+  useEffect(() => { drawer.current?.close(); }, [pathname, compact]);
+
+  const nav = (
+    <nav aria-label={t.nav.label} className={styles.nav}>
+      <ul>
+        {NAV.filter((item) => !item.show || item.show(viewer.data ?? null)).map((item) => (
+          <li key={item.to}>
+            <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : undefined)}>{item.label}</NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+  const camera = signedIn && (
+    // Scan to list: photograph a page of cards and publish them all at once.
+    <NavLink to="/vender/escanear" className={({ isActive }) => [styles.iconLink, isActive ? styles.active : ''].join(' ')} aria-label={t.nav.scan} title={t.nav.scan}>
+      <CameraIcon />
+    </NavLink>
+  );
+  const signOutButton = (
+    <Button
+      variant="quiet"
+      pending={signOut.isPending}
+      onClick={() => signOut.mutate(undefined, { onSuccess: () => { drawer.current?.close(); navigate('/'); } })}
+    >
+      {t.nav.signOut}
+    </Button>
+  );
+  const authLinks = (
+    <>
+      <Link className={styles.headerLink} to="/ingresar">{t.nav.signIn}</Link>
+      <Link className={`${styles.headerLink} ${styles.headerCta}`} to="/registrarse">{t.nav.signUp}</Link>
+    </>
+  );
 
   return (
     <div className={styles.shell}>
       <a className={styles.skipLink} href="#contenido">{t.skipToContent}</a>
-      <header className={styles.header}>
+      <header ref={header} className={styles.header} data-compact={compact || undefined}>
         <Link to="/" className={styles.brand} aria-label={tr('TEZG, inicio')}>
           <Wordmark label={null} className={styles.wordmark} />
         </Link>
-        <nav aria-label={t.nav.label} className={styles.nav}>
-          <ul>
-            {NAV.filter((item) => !item.show || item.show(viewer.data ?? null)).map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : undefined)}>{item.label}</NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {!compact && nav}
         <div className={styles.headerEnd}>
-          {signedIn && (
-            // Scan to list: photograph a page of cards and publish them all at once.
-            <NavLink to="/vender/escanear" className={({ isActive }) => [styles.iconLink, isActive ? styles.active : ''].join(' ')} aria-label={t.nav.scan} title={t.nav.scan}>
-              <CameraIcon />
-            </NavLink>
-          )}
-          <LookSwitch />
-          {viewer.isPending ? null : signedIn ? (
-            <Button
-              variant="quiet"
-              pending={signOut.isPending}
-              onClick={() => signOut.mutate(undefined, { onSuccess: () => navigate('/') })}
-            >
-              {t.nav.signOut}
-            </Button>
-          ) : (
-            <>
-              <Link className={styles.headerLink} to="/ingresar">{t.nav.signIn}</Link>
-              <Link className={`${styles.headerLink} ${styles.headerCta}`} to="/registrarse">{t.nav.signUp}</Link>
-            </>
+          {camera}
+          {!compact && <LookSwitch />}
+          {viewer.isPending ? null : signedIn ? (!compact && signOutButton) : (!onAuthPage && authLinks)}
+          {compact && (
+            <button type="button" className={styles.menuButton} aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+              <MenuIcon />
+              <span>{tr('Menú')}</span>
+            </button>
           )}
         </div>
       </header>
+      {compact && (
+        // A click on the backdrop (the dialog itself, outside its panel) closes it, a pointer convenience: the keyboard
+        // path is Escape, which a modal dialog handles natively, and the «Cerrar menú» button.
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+        <dialog ref={drawer} className={styles.drawer} aria-label={tr('Menú')} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+          <div className={styles.drawerPanel}>
+            <div className={styles.drawerTop}>
+              <button type="button" className={styles.menuButton} onClick={() => drawer.current?.close()}>{tr('Cerrar menú')}</button>
+            </div>
+            {nav}
+            <LookSwitch inDrawer />
+            <div className={styles.drawerSession}>{viewer.isPending ? null : signedIn ? signOutButton : authLinks}</div>
+          </div>
+        </dialog>
+      )}
       {!online && (
         <div className={styles.offline}>
           <Banner tone="notice">{t.state.offline}</Banner>
@@ -91,9 +144,21 @@ export function Shell() {
       </main>
       <VhsOverlay />
       <footer className={styles.footer}>
-        <Link to="/ayuda">{t.nav.help}</Link> · <Link to="/estado">{t.status.title}</Link> · <Link to="/privacidad">{t.nav.privacy}</Link>
+        <ul>
+          <li><Link to="/ayuda">{t.nav.help}</Link></li>
+          <li><Link to="/estado">{t.status.title}</Link></li>
+          <li><Link to="/privacidad">{t.nav.privacy}</Link></li>
+        </ul>
       </footer>
     </div>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+      <path d="M3 5h14M3 10h14M3 15h14" />
+    </svg>
   );
 }
 

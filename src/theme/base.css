@@ -59,8 +59,10 @@
     outline-offset: 2px;
   }
 
-  /* Focus is never hidden under the sticky header (WCAG 2.2 SC 2.4.11). */
-  html { scroll-padding-top: 5rem; }
+  /* Focus is never hidden under the sticky header (WCAG 2.2 SC 2.4.11): the shell measures the header into
+     --header-h, and where the header stops being sticky (little height) only a small gap is left (BL-04). */
+  html { scroll-padding-top: calc(var(--header-h, 4.5rem) + 0.5rem); }
+  @media (max-height: 560px) { html { scroll-padding-top: 0.5rem; } }
 
   /* The h1 takes focus after a route change; it shows no ring for that programmatic focus. */
   h1:focus { outline: none; }

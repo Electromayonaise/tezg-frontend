@@ -15,6 +15,7 @@ import { CardArt } from '../../ui/patterns/CardArt';
 import { ErrorSummary } from '../../ui/patterns/ErrorSummary';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
 import { QueryView } from '../../ui/patterns/QueryView';
+import { SearchField } from '../../ui/patterns/SearchField';
 import { useAction } from '../../ui/patterns/useAction';
 import { Button } from '../../ui/primitives/Button';
 import { Checkbox, Select, Textarea } from '../../ui/primitives/controls';
@@ -50,6 +51,26 @@ export function SellerProfileStepPage() {
     const ok = await complete.run({ displayName: name.trim(), contactPhone: phone.trim(), phoneSharingConsent: true, phoneSharingConsentVersion: 'phone-v1', defaultMeetingPoint: { lat: c.lat, lng: c.lng, city: c.value } });
     if (ok) navigate('/vender/nueva');
   };
+  // The profile is written once (the backend refuses a second write with IndividualSellerProfileAlreadyComplete) and no
+  // procedure reads the saved phone or city back, so an account that already sells sees where it stands, not a form
+  // that can only fail (QA 2026-12, BL-53; editing is a backend change, Lote B).
+  const kind = viewer.data?.sellerKind ?? null;
+  if (kind !== null) return (
+    <section className={styles.narrow}>
+      <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
+      {kind === 'individual' ? <>
+        <p>{tr('Ya completaste tu perfil de vendedor. Quien te compre o intercambie contigo ve tu nombre visible, tu celular y tu punto de encuentro.')}</p>
+        <p className={styles.meta}>{tr('Por ahora esos datos no se pueden cambiar desde TEZG.')}</p>
+        <div className={styles.actions}>
+          <Link className="button-link primary" to="/vender/nueva">{tr('Nueva publicación')}</Link>
+          <Link className="button-link" to={`/perfil/${viewer.data?.userId ?? ''}`}>{tr('Ver mi perfil público y mis reseñas')}</Link>
+        </div>
+      </> : <>
+        <p>{tr('Tu cuenta vende como tienda. Una cuenta solo puede ser una de las dos, así que no necesita perfil de vendedor individual.')}</p>
+        <div className={styles.actions}><Link className="button-link primary" to="/tienda/estado">{tr('Estado de la solicitud')}</Link></div>
+      </>}
+    </section>
+  );
   return (
     <section className={styles.narrow}>
       <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
@@ -68,16 +89,14 @@ export function SellerProfileStepPage() {
   );
 }
 
-export function CardPicker({ label, onPick, chosen }: { label: string; onPick: (c: CatalogEntry) => void; chosen: CatalogEntry | null }) {
-  const [query, setQuery] = useState('');
+export function CardPicker({ id, label, error, onPick, chosen }: { id?: string; label: string; error?: string | undefined; onPick: (c: CatalogEntry) => void; chosen: CatalogEntry | null }) {
   const [submitted, setSubmitted] = useState('');
   const results = useProcedure('catalog.browse', { filters: { nameQuery: submitted }, page: 1, pageSize: 8 }, { enabled: submitted.length > 0 });
   return (
     <div>
-      <form className={styles.filters} role="search" onSubmit={(e) => { e.preventDefault(); setSubmitted(query.trim()); }}>
-        <TextField label={label} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Busca por nombre')} />
-        <Button type="submit">{tr('Buscar')}</Button>
-      </form>
+      {/* Not a <form>: the picker sits inside the listing forms (BL-52). */}
+      <SearchField {...(id ? { id } : {})} label={label} error={error} onSearch={setSubmitted} />
+      {results.data?.entries.length === 0 && <p className={styles.meta} role="status">{tr('No encontramos cartas con «{0}». Prueba con otra parte del nombre.', submitted)}</p>}
       {chosen && <p>{tr('Elegida:')}{' '}<strong>{chosen.name}</strong> · {setAndNumber(chosen)}</p>}
       {results.data && (
         <ul className={styles.rowList} aria-label={tr('Resultados')}>
@@ -99,22 +118,28 @@ function SingleForm() {
   const viewer = useViewer();
   const individual = viewer.data?.sellerKind === 'individual';
   const [card, setCard] = useState<CatalogEntry | null>(null);
+  const [triedWithoutCard, setTriedWithoutCard] = useState(false);
   const [condition, setCondition] = useState('NM');
   const [price, setPrice] = useState('');
   const [qty, setQty] = useState('1');
   const [description, setDescription] = useState('');
   const [trade, setTrade] = useState(false);
+  const missingCard = triedWithoutCard && !card;
   const create = useAction('inventory.create', { invalidates: ['inventory.mine'], success: tr('Publicaste tu carta.'), what: tr('tu publicación') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!card) return;
+    // Without a card the server is never asked: say so instead of doing nothing (BL-26).
+    if (!card) { setTriedWithoutCard(true); return; }
     const out = await create.run({ itemRef: card.catalogEntryId, condition: (card.kind === 'sealedProduct' ? 'Sealed' : condition) as 'NM', priceCop: Number(price.replace(/\D/g, '')) || 0, quantity: Number(qty) || 1, location: null, description: description.trim(), openToTrade: individual && trade });
     if (out) navigate('/vender/publicaciones');
   };
   return (
     <form className={styles.card} onSubmit={submit} aria-label={tr('Publicar una carta')}>
-      <CardPicker label={tr('Carta o producto')} chosen={card} onPick={setCard} />
-      <ErrorSummary items={create.issues.map((i) => ({ fieldId: `sell-${i.field}`, message: i.issue }))} />
+      <CardPicker id="sell-itemRef" label={tr('Carta o producto')} chosen={card} onPick={setCard} error={missingCard ? tr('Busca y elige la carta que vas a publicar.') : undefined} />
+      <ErrorSummary items={[
+        ...(missingCard ? [{ fieldId: 'sell-itemRef', message: tr('Busca y elige la carta que vas a publicar.') }] : []),
+        ...create.issues.map((i) => ({ fieldId: `sell-${i.field}`, message: i.issue })),
+      ]} />
       {card?.kind !== 'sealedProduct' && (
         <Select id="sell-condition" label={tr('Estado')} value={condition} onChange={(e) => setCondition(e.target.value)} options={['NM', 'LP', 'MP', 'HP', 'DMG'].map((c) => ({ value: c, label: CONDITION_LABEL[c]! }))} />
       )}
