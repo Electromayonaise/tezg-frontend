@@ -1,8 +1,10 @@
 // /coleccion/:id/agregar — 9.2 Add entry (FRONTEND_PLAN.md §8): find a card in the catalog and add it with quantity,
-// date and what you paid; or add a card the catalog does not have, by an https link.
+// date and what you paid; or add a card the catalog does not have, by an https link. The catalog search takes the
+// page's width, in a compact grid of 4 to 6 cards; on a wide screen the chosen card's form stands beside the results
+// and stays in view; the link form is folded under «¿No la encuentras?» (QA 2026-12, BL-49: IPD-07).
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { cardAlt, setAndNumber, type CatalogEntry } from '../../api/catalog';
+import { cardAlt, LANGUAGE_LABEL, setAndNumber, type CatalogEntry } from '../../api/catalog';
 import { useProcedure } from '../../api/query';
 import { CardArt } from '../../ui/patterns/CardArt';
 import { ErrorSummary } from '../../ui/patterns/ErrorSummary';
@@ -14,6 +16,7 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
 import listing from '../../ui/patterns/listing.module.css';
 import styles from '../../ui/patterns/page.module.css';
+import patterns from '../../ui/patterns/patterns.module.css';
 
 import { tr } from '../../i18n/tr';
 const CATALOG_FIELDS: FieldMap = {
@@ -34,7 +37,7 @@ export function todayBogota(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 }
 
-function CatalogAdd({ collectionId }: { collectionId: string }) {
+function CatalogAdd({ collectionId, onWantLink }: { collectionId: string; onWantLink: () => void }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
@@ -50,7 +53,10 @@ function CatalogAdd({ collectionId }: { collectionId: string }) {
   useEffect(() => {
     if (!chosenId) return;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    formHeading.current?.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    // Beside the results (a wide screen) the form is already in view: scroll only when it is not.
+    const box = formHeading.current?.getBoundingClientRect();
+    const inView = box && box.top >= 0 && box.bottom <= window.innerHeight && box.height > 0;
+    if (!inView) formHeading.current?.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
     formHeading.current?.focus({ preventScroll: true });
   }, [chosenId]);
 
@@ -63,16 +69,22 @@ function CatalogAdd({ collectionId }: { collectionId: string }) {
 
   return (
     <div className={styles.card}>
-      <h2>{tr('Desde el catálogo')}</h2>
+      <h2>{tr('Buscar en el catálogo')}</h2>
       <form className={styles.filters} role="search" onSubmit={(e) => { e.preventDefault(); setSubmitted(query.trim()); }}>
         <TextField label={tr('Buscar carta')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr('Ej.: Pikachu')} />
         <Button type="submit">{tr('Buscar')}</Button>
       </form>
-      {results.data && (
-        <ul className={listing.grid} aria-label={tr('Resultados')}>
+      {results.data?.entries.length === 0 && (
+        <p>{tr('No encontramos cartas con ese nombre.')}{' '}
+          <button type="button" className={patterns.linkButton} onClick={onWantLink}>{tr('Agrégala por enlace')}</button></p>
+      )}
+      <div className={styles.pickLayout} data-chosen={chosen ? '' : undefined}>
+      {results.data && results.data.entries.length > 0 && (
+        <ul className={`${listing.grid} ${listing.gridCompact}`} aria-label={tr('Resultados')}>
           {results.data.entries.map((c) => (
-            <li key={c.catalogEntryId} className={listing.tile}>
+            <li key={c.catalogEntryId} className={listing.tile} data-chosen={chosen?.catalogEntryId === c.catalogEntryId ? '' : undefined}>
               <CardArt src={c.imageUrl} alt={cardAlt(c)} size="sm" />
+              <span className={listing.code}>{c.setCode ?? tr('Colección')}{c.language ? ` · ${LANGUAGE_LABEL[c.language]}` : ''}</span>
               <strong>{c.name}</strong>
               <span className={styles.meta}>{setAndNumber(c)}</span>
               <Button aria-pressed={chosen?.catalogEntryId === c.catalogEntryId} onClick={() => setChosen(c)}>{chosen?.catalogEntryId === c.catalogEntryId ? tr('Elegida') : tr('Elegir')}</Button>
@@ -80,9 +92,8 @@ function CatalogAdd({ collectionId }: { collectionId: string }) {
           ))}
         </ul>
       )}
-      {results.data?.entries.length === 0 && <p>{tr('No encontramos cartas con ese nombre. Puedes agregarla por enlace.')}</p>}
       {chosen && (
-        <form onSubmit={save} aria-label={`Agregar ${chosen.name}`}>
+        <form className={styles.pickForm} onSubmit={save} aria-label={`Agregar ${chosen.name}`}>
           <h3 ref={formHeading} tabIndex={-1}>{chosen.name} · {setAndNumber(chosen)}</h3>
           <ErrorSummary items={add.summary} />
           <TextField id="add-qty" label={tr('Cantidad')} type="number" min={1} max={999} value={qty} onChange={(e) => setQty(e.target.value)} error={add.fieldError('qty')} />
@@ -93,6 +104,7 @@ function CatalogAdd({ collectionId }: { collectionId: string }) {
           <Button type="submit" variant="primary" pending={add.pending}>{tr('Agregar a la colección')}</Button>
         </form>
       )}
+      </div>
     </div>
   );
 }
@@ -120,8 +132,7 @@ function ExternalAdd({ collectionId }: { collectionId: string }) {
     if (ok) navigate(`/coleccion/${collectionId}`);
   };
   return (
-    <form className={styles.card} onSubmit={save} aria-label={tr('Agregar por enlace')} noValidate>
-      <h2>{tr('Por enlace')}</h2>
+    <form className={styles.linkForm} onSubmit={save} aria-label={tr('Agregar por enlace')} noValidate>
       <p className={styles.meta}>{tr('Para promos o cartas que el catálogo aún no tiene. No se valoran en pesos.')}</p>
       <ErrorSummary items={urlError ? [{ fieldId: 'ext-url', message: `${tr('Enlace de la carta')}: ${urlError}` }] : add.summary} />
       <TextField id="ext-url" label={tr('Enlace de la carta')} hint={tr('Debe empezar por https://')} type="url" value={url} onChange={(e) => setUrl(e.target.value)} error={urlError ?? add.fieldError('url')} />
@@ -138,13 +149,25 @@ function ExternalAdd({ collectionId }: { collectionId: string }) {
 
 export default function AddEntryPage() {
   const { collectionId = '' } = useParams();
+  const linkPanel = useRef<HTMLDetailsElement>(null);
+  // «Agrégala por enlace» after an empty search opens the folded link form and brings it into view.
+  const openLink = () => {
+    const panel = linkPanel.current;
+    if (!panel) return;
+    panel.open = true;
+    panel.scrollIntoView?.({ block: 'start' });
+    panel.querySelector('summary')?.focus();
+  };
   return (
     <section>
       <PageHeading>{tr('Agregar carta')}</PageHeading>
       <p><Link className="standalone-link" to={`/coleccion/${collectionId}`}>{tr('Volver a la carpeta')}</Link></p>
-      <div className={styles.split}>
-        <CatalogAdd collectionId={collectionId} />
-        <ExternalAdd collectionId={collectionId} />
+      <div className={styles.stack}>
+        <CatalogAdd collectionId={collectionId} onWantLink={openLink} />
+        <details ref={linkPanel} className={styles.filterPanel}>
+          <summary>{tr('¿No la encuentras? Agrégala por enlace')}</summary>
+          <ExternalAdd collectionId={collectionId} />
+        </details>
       </div>
     </section>
   );

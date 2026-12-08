@@ -146,7 +146,7 @@ export default function CollectionsPage() {
         {(data) => (
           <>
             {data.collections.length === 0 && (
-              <EmptyState action={<Link className="button-link primary" to="/catalogo">{tr('Buscar cartas para agregar')}</Link>}>
+              <EmptyState action={<Link className="button-link" to="/catalogo">{tr('Buscar cartas para agregar')}</Link>}>
                 {tr('Aún no tienes carpetas. Crea una aquí o agrega una carta desde el catálogo: te armamos «General».')}</EmptyState>
             )}
             <ul className={styles.shelf} aria-label={tr('Tus carpetas')}>

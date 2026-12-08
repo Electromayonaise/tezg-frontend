@@ -6,7 +6,12 @@
 //   - Keyboard: Space lifts the focused card, the arrows move it, Space drops it and Escape puts it back. Each move
 //     is narrated. Enter (or a click) opens the card: its details, and move or copy to another binder.
 // Each pocket is a list item named "Posición 5: Pikachu, 151 #025". A set filter shows the set's completion.
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+// QA 2026-12:
+//   - BL-45: the spread shows two pages only when each pocket stays at least 130 px wide (an iPad on its side got
+//     81 px cards). On a phone a page shows at most 3 per row, and the arrows move by the rows you see.
+//   - BL-48: the opened card is a modal <dialog>, a bottom sheet on a phone; a tap opens it.
+//   - COL-08/COL-20: on a phone the three selects fold into «Opciones de la carpeta», and the hint speaks of touch.
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import { Link, useParams } from 'react-router';
 import { setNameOf, useCardEntries } from '../../api/catalog';
@@ -16,6 +21,7 @@ import { useMediaQuery } from '../../lib/media';
 import { useUrlState } from '../../lib/url-state';
 import { useEffectsLevel } from '../../ui/fx/effects';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
+import { FilterPanel } from '../../ui/patterns/FilterPanel';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { useAction } from '../../ui/patterns/useAction';
 import { Button } from '../../ui/primitives/Button';
@@ -43,7 +49,9 @@ export default function BinderPage() {
   const setId = get('set') || null;
   const { announce } = useAnnouncer();
   const { animate } = useEffectsLevel();
-  const wide = useMediaQuery('(min-width: 1180px)');
+  const narrow = useMediaQuery('(max-width: 560px)');
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
+  const [mainRef, mainWidth] = useWidthOf<HTMLElement>();
   const hintId = useId();
 
   const list = useProcedure('collections.list', {});
@@ -72,7 +80,10 @@ export default function BinderPage() {
   const rows = b?.rows ?? 3;
   const cols = b?.cols ?? 3;
   const perPage = rows * cols;
-  const perSpread = wide ? 2 : 1;
+  const visibleCols = narrow ? Math.min(cols, 3) : cols;
+  // Binder and page padding, the rings' gap and the gaps between pockets, then half of what is left per pocket.
+  const spreadPocket = (mainWidth - 48 - 44 - 64 - 2 * (cols - 1) * 12) / (2 * cols);
+  const perSpread = spreadPocket >= 130 ? 2 : 1;
   const pageCount = Math.max(1, Math.ceil(order.length / perPage));
   const spreads = Math.max(1, Math.ceil(pageCount / perSpread));
   const spread = Math.min(page, spreads);
@@ -135,7 +146,7 @@ export default function BinderPage() {
       return;
     }
     if (!lifted || lifted.id !== id) return;
-    const delta = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols } as Record<string, number>)[e.key];
+    const delta = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -visibleCols, ArrowDown: visibleCols } as Record<string, number>)[e.key];
     if (delta === undefined) return;
     e.preventDefault();
     const from = order.indexOf(id);
@@ -185,7 +196,7 @@ export default function BinderPage() {
         <Link to="/coleccion" className={styles.railAll}>{tr('Ver todas mis carpetas')}</Link>
       </aside>
 
-      <section className={styles.main}>
+      <section className={styles.main} ref={mainRef}>
         <header className={styles.head}>
           <div>
             <PageHeading>{name}</PageHeading>
@@ -197,14 +208,15 @@ export default function BinderPage() {
           </div>
         </header>
 
-        <div className={styles.toolbar}>
+        <FilterPanel label={tr('Opciones de la carpeta')} className={styles.toolbar}>
           <Select label={tr('Ordenar por')} value={sort} onChange={(e) => { setLocalOrder(null); set({ orden: e.target.value === 'manual' ? null : e.target.value }); }} options={SORTS} />
           <Select label={tr('Colección del catálogo')} value={setId ?? ''} onChange={(e) => set({ set: e.target.value || null })}
             options={[{ value: '', label: tr('Todas') }, ...[...sets].map(([value, label]) => ({ value, label }))]} />
           <Select label={tr('Bolsillos por página')} value={`${rows}x${cols}`}
             onChange={(e) => { const [r, c] = e.target.value.split('x').map(Number); void layout.run({ collectionId, rows: r!, cols: c! }); }}
             options={['2x2', '3x3', '3x4', '4x4', '5x5'].map((v) => ({ value: v, label: v.replace('x', ' × ') }))} />
-        </div>
+          {narrow && cols > 3 && <p className={styles.hint}>{tr('En el celular se ven 3 por fila.')}</p>}
+        </FilterPanel>
 
         {b?.completion && (
           <div className={styles.completion}>
@@ -218,7 +230,9 @@ export default function BinderPage() {
           {() => (
             <>
               <p id={hintId} className={styles.hint}>
-                {order.length > 0
+                {order.length > 0 && touch
+                  ? tr('Toca una carta para verla o llevarla a otra carpeta. Mantenla presionada y arrástrala para cambiarla de lugar.')
+                  : order.length > 0
                   ? tr('Arrastra una carta para cambiarla de lugar, o suéltala sobre otra carpeta para moverla allí. Con el teclado, Espacio la levanta, las flechas la mueven y Espacio la suelta.')
                   : tr('Esta carpeta está vacía. Agrega tu primera carta desde el catálogo o a mano.')}
               </p>
@@ -230,7 +244,7 @@ export default function BinderPage() {
                   const empty = Math.max(0, perPage - ids.length);
                   return (
                     <div key={p} className={styles.pageWrap} data-side={k === 0 ? 'left' : 'right'}>
-                      <ol className={styles.page} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} start={p * perPage + 1}
+                      <ol className={styles.page} style={{ gridTemplateColumns: `repeat(${visibleCols}, minmax(0, 1fr))` }} start={p * perPage + 1}
                         aria-label={tr('Página {0} de {1}', p + 1, pageCount)}>
                         {ids.map((id, i) => {
                           const e = byId.get(id)!;
@@ -281,7 +295,7 @@ export default function BinderPage() {
       )}
 
       {openedEntry && (
-        <CardPanel key={openedEntry.entryId} onClose={() => setOpened(null)}
+        <CardPanel key={openedEntry.entryId} entryId={openedEntry.entryId} onClose={() => setOpened(null)}
           title={openedEntry.title} qty={openedEntry.qty} acquiredAt={openedEntry.acquiredAt} source={openedEntry.source}
           imageUrl={imageOf(openedEntry.entryId)} subtitle={openedCard ? `${setNameOf(openedCard) ?? ''} #${openedCard.number}` : null}
           cardHref={openedEntry.cardKind === 'catalog' && openedEntry.catalogEntryId ? `/c/${openedEntry.catalogEntryId}` : null}
@@ -294,7 +308,22 @@ export default function BinderPage() {
   );
 }
 
+/** The element's content width, kept current as it resizes (0 until measured, and in jsdom). */
+function useWidthOf<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
 interface CardPanelProps {
+  entryId: string;
   title: string;
   subtitle: string | null;
   qty: number;
@@ -311,44 +340,62 @@ interface CardPanelProps {
   onClose: () => void;
 }
 
-/** The opened card: a side sheet with its details and the move and copy actions. Escape or the button closes it. */
+/** The opened card: a modal <dialog> (a side sheet, a bottom sheet on a phone) with its details and the move and copy
+ *  actions. Escape, the button or a press on the backdrop closes it, and focus goes back to the card's pocket. */
 function CardPanel(props: CardPanelProps) {
   const [target, setTarget] = useState(props.others[0]?.collectionId ?? '');
+  const [zoomed, setZoomed] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
-  const close = useRef(props.onClose);
-  useEffect(() => { close.current = props.onClose; });
+  const entryId = props.entryId;
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    headingRef.current?.focus();
-    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); opener?.focus?.(); };
-  }, []);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    // jsdom has no showModal; the open attribute stands in there.
+    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    // After the tap's own pointerup and compatibility mouse events, which would otherwise take the focus back (COL-07).
+    const frame = requestAnimationFrame(() => headingRef.current?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      document.querySelector<HTMLElement>(`[data-pocket-id="${CSS.escape(entryId)}"]`)?.focus();
+    };
+  }, [entryId]);
   return (
-    <aside className={styles.panel} role="dialog" aria-labelledby={titleId}>
-      <button type="button" className={styles.panelClose} onClick={props.onClose} aria-label={tr('Cerrar')}>×</button>
-      {props.imageUrl && <img className={`${styles.panelArt} vhs-exempt`} src={props.imageUrl} alt="" referrerPolicy="no-referrer" />}
-      <h2 id={titleId} ref={headingRef} tabIndex={-1}>{props.title}{props.qty > 1 ? ` ×${props.qty}` : ''}</h2>
-      {props.subtitle && <p className={styles.sub}>{props.subtitle}</p>}
-      <dl className={styles.panelFacts}>
-        <div><dt>{tr('La conseguiste')}</dt><dd>{dia(`${props.acquiredAt}T12:00:00Z`)}</dd></div>
-        <div><dt>{tr('Origen')}</dt><dd>{props.source === 'PlatformPurchase' ? tr('Comprada en TEZG') : tr('Agregada a mano')}</dd></div>
-      </dl>
-      <div className={styles.panelLinks}>
-        {props.cardHref && <Link className="button-link" to={props.cardHref}>{tr('Ver carta y precio')}</Link>}
-        {props.externalUrl && <a className="button-link" href={props.externalUrl} target="_blank" rel="noopener noreferrer">{tr('Abrir enlace')}</a>}
-      </div>
-      {props.others.length > 0 && (
-        <div className={styles.panelMove}>
-          <Select label={tr('Llevar a otra carpeta')} value={target} onChange={(e) => setTarget(e.target.value)}
-            options={props.others.map((c) => ({ value: c.collectionId, label: c.name }))} />
-          <div className={styles.panelButtons}>
-            <Button variant="primary" pending={props.movePending} onClick={() => props.onMove(target)}>{tr('Mover allí')}</Button>
-            <Button pending={props.copyPending} onClick={() => props.onCopy(target)}>{tr('Copiar allí')}</Button>
-          </div>
+    // A press on the backdrop (the dialog itself, outside its content) closes it, as Escape does.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <dialog ref={dialogRef} className={styles.panel} aria-labelledby={titleId}
+      onCancel={(e) => { e.preventDefault(); props.onClose(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) props.onClose(); }}>
+      <div className={styles.panelBody}>
+        <button type="button" className={styles.panelClose} onClick={props.onClose} aria-label={tr('Cerrar')}>×</button>
+        {props.imageUrl && (
+          <button type="button" className={styles.panelArtButton} data-zoomed={zoomed || undefined} onClick={() => setZoomed((z) => !z)}
+            aria-label={zoomed ? tr('Ver la carta más pequeña') : tr('Ver la carta más grande')} aria-pressed={zoomed}>
+            <img className={`${styles.panelArt} vhs-exempt`} src={props.imageUrl} alt="" referrerPolicy="no-referrer" />
+          </button>
+        )}
+        <h2 id={titleId} ref={headingRef} tabIndex={-1}>{props.title}{props.qty > 1 ? ` ×${props.qty}` : ''}</h2>
+        {props.subtitle && <p className={styles.sub}>{props.subtitle}</p>}
+        <dl className={styles.panelFacts}>
+          <div><dt>{tr('La conseguiste')}</dt><dd>{dia(`${props.acquiredAt}T12:00:00Z`)}</dd></div>
+          <div><dt>{tr('Origen')}</dt><dd>{props.source === 'PlatformPurchase' ? tr('Comprada en TEZG') : tr('Agregada a mano')}</dd></div>
+        </dl>
+        <div className={styles.panelLinks}>
+          {props.cardHref && <Link className="button-link" to={props.cardHref}>{tr('Ver carta y precio')}</Link>}
+          {props.externalUrl && <a className="button-link" href={props.externalUrl} target="_blank" rel="noopener noreferrer">{tr('Abrir enlace')}</a>}
         </div>
-      )}
-    </aside>
+        {props.others.length > 0 && (
+          <div className={styles.panelMove}>
+            <Select label={tr('Llevar a otra carpeta')} value={target} onChange={(e) => setTarget(e.target.value)}
+              options={props.others.map((c) => ({ value: c.collectionId, label: c.name }))} />
+            <div className={styles.panelButtons}>
+              <Button variant="primary" pending={props.movePending} onClick={() => props.onMove(target)}>{tr('Mover allí')}</Button>
+              <Button pending={props.copyPending} onClick={() => props.onCopy(target)}>{tr('Copiar allí')}</Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </dialog>
   );
 }

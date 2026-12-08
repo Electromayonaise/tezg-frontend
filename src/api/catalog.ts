@@ -55,9 +55,14 @@ export function englishNameOf(entry: Pick<CatalogEntry, 'name'> & { language?: C
 }
 
 /** The accessible name of a card's picture: "Charizard ex, Escarlata y Púrpura—151 #006"; a Japanese one adds its English name. */
-export function cardAlt(entry: Pick<CatalogEntry, 'name' | 'number'> & { language?: CatalogEntry['language'] | undefined; nameEn?: string | null | undefined } & SetNamed): string {
+export function cardAlt(entry: Pick<CatalogEntry, 'name' | 'number'> & { kind?: CatalogEntry['kind'] | undefined; language?: CatalogEntry['language'] | undefined; nameEn?: string | null | undefined } & SetNamed): string {
   const english = englishNameOf(entry);
-  return `${entry.name}${english ? ` (${english})` : ''}, ${setNameOf(entry) ?? tr('colección')} #${entry.number}`;
+  const set = setNameOf(entry);
+  const name = `${entry.name}${english ? ` (${english})` : ''}`;
+  // A sealed product is named by its own name; its "number" is a product code (QA 2026-12, CAT-14: «Caja de Entrenador
+  // Élite 151, 151 #ETB1»). Neither repeats a set the name already says.
+  if (entry.kind === 'sealedProduct') return set && !entry.name.includes(set) ? `${name}, ${set}` : name;
+  return `${name}, ${set ?? tr('colección')} #${entry.number}`;
 }
 
 /** "Charizard ex #006": how PriceCharting and the pair name a card. A sealed product keeps its bare name. */

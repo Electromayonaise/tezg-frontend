@@ -152,6 +152,8 @@
   .cardArt[data-size='md'] { width: 12rem; }
   .cardArt[data-size='lg'] { width: min(22rem, 100%); }
   .cardPlaceholder { display: grid; place-items: center; padding: var(--space-3); text-align: center; color: var(--ink-secondary); font: var(--type-meta); border: 1px dashed var(--border-strong); }
+  /* A large missing picture on a phone takes no more than 40% of the screen, so the name and price show (CAT-13). */
+  @media (max-width: 640px) { .cardArt[data-size='lg'] .cardPlaceholder { aspect-ratio: auto; height: min(40vh, 18rem); } }
 
   /* The CRT chart is one monospace column per day (up to a year): scale the type to the box so it never widens the page. */
   .chart { color: var(--accent); container-type: inline-size; max-width: 100%; overflow: hidden; }
@@ -205,10 +207,15 @@
       radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ink-primary) 30%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
   }
   .tableWrap:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  /* A chart's table of a year of points (200 rows) scrolls in its own box, its header pinned, instead of making the page
+     14,000 px tall (QA 2026-12, BL-50: COL-10). */
+  .tableScroll { max-block-size: min(26rem, 65vh); overflow-y: auto; overscroll-behavior: contain; }
+  .tableScroll thead th { position: sticky; top: 0; z-index: 1; background: var(--scroll-cover, var(--surface-base)); }
   .table td code { overflow-wrap: anywhere; }
   .table { width: 100%; border-collapse: collapse; color: var(--ink-primary); }
   .table th, .table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border-hairline); text-align: left; vertical-align: top; }
   .table th { font: var(--type-data-label); text-transform: uppercase; color: var(--ink-secondary); }
+  .captionHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .caption { text-align: left; font-weight: 600; padding-bottom: var(--space-2); }
   .num { text-align: right !important; font-variant-numeric: tabular-nums; }
   /* Tables stack only on phones; from 768 px a wide one scrolls inside its region, with shadows (QA 2026-12, ADM-11). */

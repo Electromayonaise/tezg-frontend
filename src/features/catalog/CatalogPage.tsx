@@ -10,6 +10,7 @@ import { procedureKey, useProcedure } from '../../api/query';
 import { useUrlState } from '../../lib/url-state';
 import { FxSegment } from '../../ui/fx/adapters';
 import { EmptyState, Meta } from '../../ui/patterns/basics';
+import { FilterPanel } from '../../ui/patterns/FilterPanel';
 import { CardArt } from '../../ui/patterns/CardArt';
 import { QueryView } from '../../ui/patterns/QueryView';
 import listing from '../../ui/patterns/listing.module.css';
@@ -53,6 +54,8 @@ export default function CatalogPage() {
   });
   named.forEach((q, i) => { const first = q.data?.entries[0]; const name = first ? setNameOf(first) : undefined; if (name) known.set(missing[i]!, name); });
 
+  const onlySearch = Boolean(nameQuery) && !kind && !language && !setId;
+
   const search = (event: FormEvent) => {
     event.preventDefault();
     set({ q: draft.trim() || null });
@@ -65,21 +68,27 @@ export default function CatalogPage() {
         <TextField label={tr('Nombre de la carta')} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr('Ej.: Charizard')} />
         <Button type="submit" variant="primary">{tr('Buscar')}</Button>
       </form>
-      <div className={styles.filterRow}>
+      <FilterPanel active={[kind, language, setId].filter(Boolean).length}>
         <FxSegment label={tr('Tipo')} value={kind || 'all'} onChange={(v) => set({ tipo: v === 'all' ? null : v })}
           options={[{ value: 'all', label: tr('Todo') }, { value: 'card', label: tr('Cartas') }, { value: 'sealedProduct', label: tr('Sellados') }]} />
         <FxSegment label={tr('Idioma')} value={language ?? 'all'} onChange={(v) => set({ idioma: v === 'all' ? null : v })}
           options={[{ value: 'all', label: tr('Todos') }, ...LANGUAGES.map((l) => ({ value: l, label: LANGUAGE_LABEL[l] }))]} />
         <Select label={tr('Colección')} value={setId} onChange={(e) => set({ coleccion: e.target.value || null })}
           options={[{ value: '', label: tr('Todas las colecciones') }, ...setFacet.map((v) => ({ value: v.value, label: `${known.get(v.value) || tr('Colección')} (${v.count})` }))]} />
-      </div>
+      </FilterPanel>
       <QueryView query={browse} what={tr('el catálogo')}>
         {(data) => (
           <>
             <Meta>{data.total === 1 ? tr('1 resultado') : tr('{0} resultados', data.total.toLocaleString(localeTag()))}{nameQuery ? tr(' para «{0}»', nameQuery) : ''}</Meta>
             {data.entries.length === 0 ? (
-              <EmptyState action={<Button onClick={() => { setDraft(''); set({ q: null, tipo: null, coleccion: null, idioma: null }); }}>{tr('Quitar filtros')}</Button>}>
-                {tr('Ninguna carta coincide con estos filtros.')}</EmptyState>
+              // CAT-14: a bare search that finds nothing talks about the search, not about filters.
+              onlySearch ? (
+                <EmptyState action={<Button onClick={() => { setDraft(''); set({ q: null }); }}>{tr('Limpiar búsqueda')}</Button>}>
+                  {tr('Ninguna carta coincide con «{0}».', nameQuery)}</EmptyState>
+              ) : (
+                <EmptyState action={<Button onClick={() => { setDraft(''); set({ q: null, tipo: null, coleccion: null, idioma: null }); }}>{tr('Quitar filtros')}</Button>}>
+                  {tr('Ninguna carta coincide con estos filtros.')}</EmptyState>
+              )
             ) : (
               <ul className={listing.grid} aria-label={tr('Resultados del catálogo')}>
                 {data.entries.map((e) => (

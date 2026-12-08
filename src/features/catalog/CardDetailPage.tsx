@@ -100,6 +100,7 @@ function PlatformTable({ rows, entry }: { rows: readonly ObservedPrice[]; entry:
   return (
     <DataTable
       caption={tr('Precio de {0} en cada plataforma', cardTitle(entry))}
+      hideCaption
       rows={rows}
       rowKey={(o) => o.source}
       empty={<p>{tr('Ninguna plataforma tiene precio de esta carta todavía.')}</p>}

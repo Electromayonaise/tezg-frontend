@@ -234,3 +234,57 @@ test.describe('charts', () => {
     expect(Math.abs(data!.y - art!.y)).toBeLessThan(40);
   });
 });
+
+async function firstCollection(page: Page): Promise<string> {
+  const body = (await (await page.request.get(`/api/trpc/collections.list?input=${encodeURIComponent('{}')}`)).json()) as { result: { data: { collections: { collectionId: string }[] } } };
+  return body.result.data.collections[0]!.collectionId;
+}
+
+test.describe('catalog and collections (Lote 3)', () => {
+  test('on a phone the catalog filters fold under «Filtros» (BL-40)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 640, 'the filters stay open from 640 px');
+    await page.goto('/catalogo');
+    const summary = page.locator('summary', { hasText: /^Filtros/ });
+    await expect(summary).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Idioma' })).toBeHidden();
+    await summary.click();
+    await expect(page.getByRole('group', { name: 'Idioma' })).toBeVisible();
+  });
+
+  test('«Cerca de ti» says it shows Bogotá until a city is chosen (BL-43)', async ({ page }) => {
+    await page.goto('/cerca');
+    await expect(page.getByRole('status').filter({ hasText: 'Mostramos Bogotá mientras eliges' })).toBeVisible();
+  });
+
+  test('on the iPad on its side the binder cards are at least 120 px wide (BL-45)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 1024, 'the iPad on its side');
+    await signIn(page, CAMILA);
+    await page.goto(`/coleccion/${await firstCollection(page)}`);
+    const pockets = page.locator('li[aria-label^="Posición "]');
+    await expect(pockets.first()).toBeVisible();
+    const widths = await pockets.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width).filter((w) => w > 0));
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(120);
+  });
+
+  test('choosing a card in «Agregar carta» shows its form without hunting for it (BL-49)', async ({ page }) => {
+    await signIn(page, CAMILA);
+    await page.goto(`/coleccion/${await firstCollection(page)}/agregar`);
+    await page.getByLabel('Buscar carta').fill('Charizard');
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+    await page.getByRole('button', { name: 'Elegir' }).first().click();
+    const heading = page.locator('form[aria-label^="Agregar "]:not([aria-label="Agregar por enlace"]) h3');
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect(page.locator('summary', { hasText: '¿No la encuentras? Agrégala por enlace' })).toBeVisible();
+  });
+
+  test('a year of collection value as a table scrolls in its own box (BL-50)', async ({ page }) => {
+    await signIn(page, CAMILA);
+    await page.goto(`/coleccion/${await firstCollection(page)}/valor/historial?periodo=365`);
+    await page.getByRole('button', { name: 'Ver como tabla' }).click();
+    const region = page.getByRole('region', { name: 'Valor de la colección, en tabla' });
+    await expect(region).toBeVisible();
+    const box = await region.boundingBox();
+    expect(box!.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.7);
+  });
+});

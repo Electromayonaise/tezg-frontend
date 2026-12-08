@@ -429,7 +429,9 @@ export function PriceHistoryChart({ series, from, to, label, table: withTable = 
           <button type="button" className={styles.linkButton} aria-expanded={table} aria-controls={tableId} onClick={() => setTable((v) => !v)}>
             {table ? tr('Ocultar tabla') : tr('Ver como tabla')}
           </button>
-          <div id={tableId} hidden={!table} className={styles.tableWrap}>
+          {/* A scrolling region takes focus so a keyboard can scroll it (axe scrollable-region-focusable). */}
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+          <div id={tableId} hidden={!table} className={`${styles.tableWrap} ${styles.tableScroll}`} role="region" aria-label={tr('{0}, en tabla', label)} tabIndex={0}>
             <table className={styles.table}>
               <caption className={styles.caption}>{label}</caption>
               <thead><tr><th scope="col">{tr('Fecha')}</th><th scope="col">{tr('Plataforma')}</th><th scope="col" className={styles.num}>{tr('Precio')}</th></tr></thead>

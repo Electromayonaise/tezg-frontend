@@ -1,7 +1,11 @@
 // /cerca — 3.1 Nearby (FRONTEND_PLAN.md §8): listings ranked by distance from a city or the person's own location,
 // with filters for distance, condition, price and purchasable-only, all in the URL. The header is the Topography
 // background standing in for map tiles the product does not have; "searching" shows GridScan.
+// QA 2026-12, BL-43: the chosen city is remembered on this device, and until one is chosen the page says it is showing
+// Bogotá for now; the location request is announced (role="status"); the empty state offers «Ampliar» only below the
+// 300 km maximum, then «Quitar filtros» or, with nothing to remove, «Publica la tuya».
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { isRefusal } from '../../api/errors';
 import { useProcedure } from '../../api/query';
 import { useUrlState } from '../../lib/url-state';
@@ -28,19 +32,31 @@ export const CITIES = {
 } as const;
 type CityKey = keyof typeof CITIES;
 
+const CITY_KEY = 'tezg.cerca.ciudad';
+function storedCity(): CityKey | null {
+  try { const v = globalThis.localStorage?.getItem(CITY_KEY); return v && v in CITIES ? v as CityKey : null; } catch { return null; }
+}
+function rememberCity(value: string) {
+  try { if (value in CITIES) globalThis.localStorage?.setItem(CITY_KEY, value); } catch { /* private mode: the URL still carries it */ }
+}
+const MAX_RADIUS = 300;
+
 const RADII = ['5', '10', '25', '50', '100', '300'];
 const CONDITIONS = [['NM', 'NM'], ['LP', 'LP'], ['MP', 'MP'], ['HP', 'HP'], ['DMG', 'DMG'], ['Sealed', tr('Sellado')]] as const;
 
 export default function NearbyPage() {
   const { get, set, page, setPage } = useUrlState();
-  const city = (get('ciudad', 'bogota') in CITIES ? get('ciudad', 'bogota') : 'bogota') as CityKey;
+  const remembered = storedCity();
+  const asked = get('ciudad');
+  const city: CityKey = asked in CITIES ? asked as CityKey : remembered ?? 'bogota';
+  const chosen = Boolean(asked || get('lat') || remembered);
   const lat = Number(get('lat')) || CITIES[city].lat;
   const lng = Number(get('lng')) || CITIES[city].lng;
   const radiusKm = Number(get('radio', '25'));
   const conditions = get('estado').split(',').filter(Boolean);
   const maxPrice = Number(get('max')) || undefined;
   const purchasableOnly = get('comprables') === '1';
-  const [locating, setLocating] = useState<'idle' | 'busy' | 'denied'>('idle');
+  const [locating, setLocating] = useState<'idle' | 'busy' | 'denied' | 'located'>('idle');
   const [maxDraft, setMaxDraft] = useState(get('max'));
 
   const search = useProcedure('discovery.search', {
@@ -57,11 +73,13 @@ export default function NearbyPage() {
     if (!('geolocation' in navigator)) return setLocating('denied');
     setLocating('busy');
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setLocating('idle'); set({ lat: pos.coords.latitude.toFixed(4), lng: pos.coords.longitude.toFixed(4) }); },
+      (pos) => { setLocating('located'); set({ lat: pos.coords.latitude.toFixed(4), lng: pos.coords.longitude.toFixed(4) }); },
       () => setLocating('denied'),
       { maximumAge: 600_000, timeout: 10_000 },
     );
   };
+
+  const filtered = conditions.length > 0 || Boolean(maxPrice) || purchasableOnly;
 
   const toggleCondition = (value: string, on: boolean) => {
     const next = on ? [...conditions, value] : conditions.filter((c) => c !== value);
@@ -77,13 +95,18 @@ export default function NearbyPage() {
       </div>
 
       <div className={styles.filterRow}>
-        <Select label={tr('Ciudad')} value={get('lat') ? '' : city} onChange={(e) => set({ ciudad: e.target.value || null, lat: null, lng: null })}
+        <Select label={tr('Ciudad')} value={get('lat') ? '' : city} onChange={(e) => { rememberCity(e.target.value); setLocating('idle'); set({ ciudad: e.target.value || null, lat: null, lng: null }); }}
           options={[...(get('lat') ? [{ value: '', label: tr('Mi ubicación') }] : []), ...Object.entries(CITIES).map(([value, c]) => ({ value, label: c.label }))]} />
         <Button onClick={useMyLocation} pending={locating === 'busy'} pendingLabel={tr('Ubicando…')}>{tr('Usar mi ubicación')}</Button>
         <Select label={tr('Distancia máxima')} value={String(radiusKm)} onChange={(e) => set({ radio: e.target.value === '25' ? null : e.target.value })}
           options={RADII.map((r) => ({ value: r, label: `${r} km` }))} />
       </div>
-      {locating === 'denied' && <p className={styles.meta}>{tr('No pudimos usar tu ubicación. Elige tu ciudad en la lista.')}</p>}
+      <p className={styles.meta} role="status">
+        {locating === 'busy' ? tr('Buscando tu ubicación…')
+          : locating === 'denied' ? tr('No pudimos usar tu ubicación. Elige tu ciudad en la lista.')
+          : locating === 'located' ? tr('Listo: ordenamos por distancia desde tu ubicación.')
+          : !chosen ? tr('Mostramos Bogotá mientras eliges. Elige tu ciudad o usa tu ubicación; la recordamos en este dispositivo.') : ''}
+      </p>
 
       <details className={styles.card}>
         <summary>{tr('Más filtros')}</summary>
@@ -106,8 +129,16 @@ export default function NearbyPage() {
         {(data) => (
           <>
             {data.results.length === 0 ? (
-              <EmptyState action={<Button onClick={() => set({ radio: String(Math.min(300, radiusKm * 2)) })}>{tr('Ampliar a {0} km', Math.min(300, radiusKm * 2))}</Button>}>
-                {tr('Ninguna publicación coincide con estos filtros dentro de {0} km.', radiusKm)}</EmptyState>
+              radiusKm < MAX_RADIUS ? (
+                <EmptyState action={<Button onClick={() => set({ radio: String(Math.min(MAX_RADIUS, radiusKm * 2)) })}>{tr('Ampliar a {0} km', Math.min(MAX_RADIUS, radiusKm * 2))}</Button>}>
+                  {tr('Ninguna publicación coincide con estos filtros dentro de {0} km.', radiusKm)}</EmptyState>
+              ) : filtered ? (
+                <EmptyState action={<Button onClick={() => { setMaxDraft(''); set({ estado: null, max: null, comprables: null }); }}>{tr('Quitar filtros')}</Button>}>
+                  {tr('Ninguna publicación coincide con estos filtros dentro de {0} km.', radiusKm)}</EmptyState>
+              ) : (
+                <EmptyState action={<Link to="/vender/nueva">{tr('Publica la tuya')}</Link>}>
+                  {tr('Todavía nadie publica cartas a menos de {0} km de aquí.', radiusKm)}</EmptyState>
+              )
             ) : (
               <ListingList rows={data.results} label={tr('Publicaciones cercanas')} />
             )}

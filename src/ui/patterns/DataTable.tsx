@@ -11,14 +11,16 @@ export interface Column<T> {
   numeric?: boolean;
 }
 
-export function DataTable<T>({ caption, columns, rows, rowKey, empty }: { caption: string; columns: readonly Column<T>[]; rows: readonly T[]; rowKey: (row: T) => string; empty?: ReactNode }) {
+/** `hideCaption`: the caption only names the table for assistive tech, when a visible heading right above says the same
+ *  (QA 2026-12, CAT-14). */
+export function DataTable<T>({ caption, columns, rows, rowKey, empty, hideCaption = false }: { caption: string; columns: readonly Column<T>[]; rows: readonly T[]; rowKey: (row: T) => string; empty?: ReactNode; hideCaption?: boolean }) {
   if (rows.length === 0 && empty) return <>{empty}</>;
   // A region that may scroll sideways must take keyboard focus (axe scrollable-region-focusable, QA 2026-12, BL-19).
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <div className={styles.tableWrap} role="region" aria-label={caption} tabIndex={0}>
       <table className={`${styles.table} ${styles.stacking}`}>
-        <caption className={styles.caption}>{caption}</caption>
+        <caption className={hideCaption ? styles.captionHidden : styles.caption}>{caption}</caption>
         <thead>
           <tr>{columns.map((c) => <th key={c.key} scope="col" className={c.numeric ? styles.num : undefined}>{c.header}</th>)}</tr>
         </thead>

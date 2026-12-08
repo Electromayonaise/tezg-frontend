@@ -29,6 +29,8 @@ describe('naming a card', () => {
     expect(englishNameOf({ name: 'Pikachu', language: 'ja', nameEn: 'Pikachu' })).toBeNull();
     expect(englishNameOf({ name: 'Pikachu', language: 'en', nameEn: 'Pikachu' })).toBeNull();
     expect(cardAlt({ name: 'Charizard ex', number: '006', setName: '151' })).toBe('Charizard ex, 151 #006');
+    expect(cardAlt({ name: 'Caja de Entrenador Élite 151', number: 'ETB1', setName: '151', kind: 'sealedProduct' })).toBe('Caja de Entrenador Élite 151');
+    expect(cardAlt({ name: 'Booster Box', number: 'BB', setName: 'Paldea Evolved', kind: 'sealedProduct' })).toBe('Booster Box, Paldea Evolved');
   });
 
   it('gives the holo only to the full-art rarities, whatever their case', () => {

@@ -29,6 +29,8 @@
   .segmentWrap { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); justify-items: start; }
   .segmentLabel { font-weight: 600; }
   :root[data-theme='crt'] .segmentLabel { text-transform: uppercase; } /* like every field label in CRT */
+  /* The fallback fieldset (effects off) speaks the same way (QA 2026-12, CAT-11). */
+  :root[data-theme='crt'] .segment legend { text-transform: uppercase; }
 
   .holo { display: grid; place-items: center; }
   .tracking { font: 400 1.25rem/1 var(--font-display); letter-spacing: 0.06em; padding: var(--space-6) 0; }

@@ -31,10 +31,16 @@
     .row { grid-template-columns: auto 1fr; }
     .price { grid-column: 2; text-align: left; }
   }
+  /* A phone row gives its words the room: a 5rem thumbnail instead of 7rem (QA 2026-12, CAT-12: «Aún no se puede
+     comprar» broke over three lines beside the price). */
+  @media (max-width: 480px) { .row.row > [data-size] { width: 5rem; } }
 
   .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
   /* A phone fits only one 11rem card per row (a 5,000px catalog); two narrower columns is the shop-grid norm. */
   @media (max-width: 480px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); } }
+  /* A picker's grid (QA 2026-12, BL-49): 4 to 6 smaller cards a row on a tablet or desktop; a phone keeps two. */
+  @media (min-width: 481px) { .gridCompact { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-3); } }
+  .tile[data-chosen] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
   /* A catalog tile (brand manual, rule 6): art on the surface, then code, name and set, read left-aligned. The whole tile
      is the link's target (its ::after), so the name carries no underline. */

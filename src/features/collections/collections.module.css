@@ -12,7 +12,15 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   }
 
-  .item { --spine: var(--accent); position: relative; display: grid; align-content: start; gap: var(--space-3); padding-top: 5.5rem; }
+  /* The room above a cover is for the cards peeking out of it: a shelf with no art at all (a new account, only the
+     new-binder tile) keeps none, and on a phone, where covers stack one per row, only a cover with art keeps it
+     (QA 2026-12, BL-51: COL-21). On a wider shelf every cover keeps it, so the covers of a row stay level. */
+  .item { --spine: var(--accent); position: relative; display: grid; align-content: start; gap: var(--space-3); }
+  .shelf:has(.peek img) .item { padding-top: 5.5rem; }
+  @media (max-width: 719.98px) {
+    .shelf { gap: var(--space-8) var(--space-6); }
+    .shelf:has(.peek img) .item:not(:has(.peek img)) { padding-top: 0; }
+  }
 
   /* The cards tucked in the cover's pocket. The box ends at the cover's top edge, so their lower halves stay hidden. */
   .peek { position: absolute; top: -1.5rem; left: 18px; right: 0; height: 7rem; overflow: hidden; pointer-events: none; }

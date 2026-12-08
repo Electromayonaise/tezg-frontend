@@ -1,8 +1,9 @@
 // Drag to reorder for the binder's pockets, on pointer events (mouse, pen and touch). A pocket follows the pointer
 // as a floating copy; the order changes live as it passes over other pockets, so the grid shows where it will land.
 // Dropping it on a binder in the rail moves it there; holding it over a page edge turns the page. A plain click (no
-// movement) opens the card instead. Touch starts after a short hold, so a swipe still scrolls the page. Escape puts
-// everything back. The keyboard path lives in BinderPage (Space lifts, arrows move, Space drops).
+// movement) opens the card instead. Touch starts after a short hold, so a swipe still scrolls the page; a held touch
+// that never moves is still a tap and opens the card (QA 2026-12, IPD-04: a slow tap lifted the card and dropped it
+// in place, so «tocar no hace nada»). Escape puts everything back. The keyboard path lives in BinderPage (Space lifts, arrows move, Space drops).
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
 export interface DragState {
@@ -53,7 +54,7 @@ export function useDragReorder(options: Options) {
 
   const session = useRef<{
     id: string; pointerId: number; x0: number; y0: number; rect: DOMRect; touch: boolean; armed: boolean;
-    active: boolean; startOrder: string[]; lastSwap: number; flipAt: number | null; flipDir: -1 | 1 | null;
+    active: boolean; started: boolean; travelled: number; startOrder: string[]; lastSwap: number; flipAt: number | null; flipDir: -1 | 1 | null;
     holdTimer: number | null; cleanup: () => void;
   } | null>(null);
 
@@ -80,19 +81,22 @@ export function useDragReorder(options: Options) {
   const begin = (x: number, y: number) => {
     const s = session.current!;
     s.active = true;
-    opts.current.onStart?.();
+    // A touch lifted by holding tells BinderPage only once the finger moves: a still hold may yet be a tap.
+    if (!s.touch || s.travelled >= THRESHOLD) { s.started = true; opts.current.onStart?.(); }
     setDrag({ id: s.id, x, y, offsetX: s.x0 - s.rect.left, offsetY: s.y0 - s.rect.top, width: s.rect.width, height: s.rect.height, overBinder: null });
   };
 
   const move = (x: number, y: number) => {
     const s = session.current;
     if (!s) return;
+    s.travelled = Math.max(s.travelled, Math.hypot(x - s.x0, y - s.y0));
     if (!s.active) {
       if (Math.hypot(x - s.x0, y - s.y0) < THRESHOLD) return;
       // A touch that moves before the hold is a scroll, not a drag.
       if (s.touch && !s.armed) { end(); return; }
       begin(x, y);
     }
+    if (!s.started && s.travelled >= THRESHOLD) { s.started = true; opts.current.onStart?.(); }
     const hit = hitTest(x, y);
     setDrag((d) => (d ? { ...d, x, y, overBinder: hit.binder } : d));
     const now = performance.now();
@@ -126,6 +130,7 @@ export function useDragReorder(options: Options) {
         const cur = session.current;
         if (!cur) return;
         if (!cur.active) { end(); opts.current.onClick(id); return; }
+        if (cur.touch && cur.travelled < THRESHOLD) { end(); opts.current.onClick(id); return; }
         const hit = hitTest(ev.clientX, ev.clientY);
         const order = opts.current.order;
         const moved = order.some((x, i) => x !== cur.startOrder[i]);
@@ -153,7 +158,7 @@ export function useDragReorder(options: Options) {
       window.addEventListener('touchmove', onTouchMove, { passive: false });
       const s = {
         id, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, rect: e.currentTarget.getBoundingClientRect(), touch,
-        armed: !touch, active: false, startOrder: [...opts.current.order], lastSwap: 0, flipAt: null, flipDir: null,
+        armed: !touch, active: false, started: false, travelled: 0, startOrder: [...opts.current.order], lastSwap: 0, flipAt: null, flipDir: null,
         holdTimer: null as number | null,
         cleanup: () => {
           window.removeEventListener('pointermove', onMove);
