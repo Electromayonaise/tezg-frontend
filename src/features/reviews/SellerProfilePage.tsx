@@ -15,10 +15,26 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 
 import { tr } from '../../i18n/tr';
+/** The call to review fits the visitor (QA REV-09, DSC-10, ADP-11): sign in first, edit the one you wrote, write one
+ *  when eligible, or a grey line with the server's reason instead of a button that leads to a refusal. Admins and
+ *  the seller themself see none. */
+function ReviewCall({ userId }: { userId: string }) {
+  const viewer = useViewer();
+  const v = viewer.data;
+  const asks = Boolean(v && !v.isAdmin && v.userId !== userId);
+  const eligibility = useProcedure('reputation.eligibility', { targetUserId: userId }, { enabled: asks });
+  if (viewer.isPending) return null;
+  if (!v) return <p><Link className="button-link" to={`/ingresar?siguiente=${encodeURIComponent(`/resenas/${userId}`)}`}>{tr('Ingresa para reseñar')}</Link></p>;
+  if (!asks || !eligibility.data) return null;
+  const el = eligibility.data;
+  if (el.existingReview) return <p><Link className="button-link" to={`/resenas/${userId}`}>{tr('Editar tu reseña')}</Link></p>;
+  if (el.eligible) return <p><Link className="button-link" to={`/resenas/${userId}`}>{tr('Escribir una reseña')}</Link></p>;
+  return <p className={styles.meta}>{el.decision.humanMessage}</p>;
+}
+
 export default function SellerProfilePage() {
   const { userId = '' } = useParams();
   const { page, setPage } = useUrlState();
-  const viewer = useViewer();
   const profile = useProcedure('reputation.profile', { userId, page }, { placeholderData: (previous) => previous });
   return (
     <QueryView query={profile} what={tr('este perfil')} notAvailable={{ message: tr('No encontramos este vendedor.') }}>
@@ -32,7 +48,7 @@ export default function SellerProfilePage() {
             </div>
           </div>
           <RatingSummary averageTenths={p.aggregate.averageTenths} count={p.aggregate.count} />
-          {viewer.data && viewer.data.userId !== userId && <p><Link className="button-link" to={`/resenas/${userId}`}>{tr('Escribir una reseña')}</Link></p>}
+          <ReviewCall userId={userId} />
           <h2>{tr('Reseñas')}</h2>
           {p.reviews.length === 0 ? <EmptyState>{tr('Todavía no hay reseñas visibles.')}</EmptyState> : p.reviews.map((r) => <ReviewCard key={r.reviewId} {...r} />)}
           <Pager hasPrevious={page > 1} hasNext={p.hasMore} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)} status={tr('Página {0}', page)} />

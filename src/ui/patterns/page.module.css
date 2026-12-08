@@ -127,4 +127,13 @@
   }
   .linkForm { display: grid; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); max-inline-size: 40rem; }
   .copyBox { font: var(--type-code); white-space: pre-wrap; padding: var(--space-3); background: var(--surface-sunken); border-radius: var(--radius-sm); border: 1px solid var(--border-hairline); }
+  /* A reason chosen from full-width options, each read whole (QA ADP-06). */
+  .choices { display: grid; gap: var(--space-1); margin: 0 0 var(--space-4); padding: 0; border: 0; min-width: 0; }
+  .choices legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; }
+  .choices label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; min-height: var(--target-min); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); cursor: pointer; }
+  .choices label:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .choices input { margin-top: 0.2em; }
+  .choices[aria-invalid] label { border-color: var(--status-error); }
+  .choicesError { margin: 0; font: var(--type-meta); color: var(--status-error); }
+  .choicesError::before { content: '! '; font-weight: 700; }
 }

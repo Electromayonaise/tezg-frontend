@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { call } from '../../api/client';
 import { useProcedure } from '../../api/query';
-import { cop, fecha } from '../../lib/format';
+import { cop, dia, fecha } from '../../lib/format';
 import { FxCountUp } from '../../ui/fx/adapters';
 import { Banner } from '../../ui/patterns/Banner';
 import { EmptyState, Facts, Price, StateIndicator, type StateClass } from '../../ui/patterns/basics';
@@ -54,12 +54,37 @@ function Track({ states }: { states: readonly [StepState, StepState, StepState] 
 }
 
 /** The verified-shop stamp, decorative: the heading next to it says the same in words. */
-function Stamp({ word, dim = false }: { word: string; dim?: boolean }) {
+function Stamp({ word, dim = false, mark = '✓' }: { word: string; dim?: boolean; mark?: string }) {
   return (
     <div className={shop.stamp} data-dim={dim ? '' : undefined} aria-hidden="true">
-      <span className={shop.stampMark}>✓</span>
+      <span className={shop.stampMark}>{mark}</span>
       <span className={shop.stampWord}>{word}</span>
     </div>
+  );
+}
+
+/** The platform's rejection reasons in plain words (QA SHOP-02: the server message carried the code and an ISO date). */
+const REJECTION_REASON: Record<string, string> = {
+  DataMismatch: tr('Los datos que ingresó no coinciden con sus documentos.'),
+  IncompleteDocuments: tr('Faltan documentos o no se pueden leer.'),
+  ExternalPresenceUnverifiable: tr('No pudimos confirmar la presencia de su tienda en el enlace que compartió.'),
+  FraudSuspected: tr('La información enviada no permite verificar la tienda de forma segura.'),
+  ProhibitedGoods: tr('La tienda ofrece productos que TEZG no permite.'),
+};
+
+interface RejectedStatus { barred: boolean; reapplyNotBefore: string | null; decision: { citations: { inputs?: Record<string, unknown> | null }[] } }
+
+/** A refusal in the refusal tone, the reason once, and the way back: the date only while it is still ahead. */
+function RejectedNotice({ status: s, now }: { status: RejectedStatus; now: number }) {
+  const code = s.decision.citations.map((c) => c.inputs?.reasonCode).find((v): v is string => typeof v === 'string');
+  const waiting = !s.barred && s.reapplyNotBefore !== null && Date.parse(s.reapplyNotBefore) > now;
+  const canReapply = !s.barred && !waiting;
+  return (
+    <Banner tone="refusal" title={tr('Su solicitud no fue aprobada')}
+      action={canReapply ? <Link className="button-link primary" to="/tienda/solicitud">{tr('Volver a solicitar')}</Link> : undefined}>
+      <p>{(code && REJECTION_REASON[code]) ?? tr('Si necesita conocer el motivo, escríbanos a soporte.')}</p>
+      <p>{s.barred ? tr('Esta decisión es definitiva para esta cuenta.') : waiting ? tr('Puede volver a solicitar desde el {0}.', dia(s.reapplyNotBefore!)) : tr('Puede volver a solicitar ahora.')}</p>
+    </Banner>
   );
 }
 
@@ -78,7 +103,7 @@ export function ApplicationStatusPage() {
                 <p>{tr('Verifique su tienda para que sus publicaciones muestren la insignia y los compradores le paguen dentro de TEZG. Toma unos minutos y puede publicar desde que la envíe.')}</p>
                 <Link className="button-link primary" to="/tienda/solicitud">{tr('Solicitar verificación')}</Link>
               </div>
-              <Stamp dim word={tr('Sin verificar')} />
+              <Stamp dim mark="?" word={tr('Sin verificar')} />
             </div>
             <Track states={['current', 'todo', 'todo']} />
           </>
@@ -90,7 +115,8 @@ export function ApplicationStatusPage() {
                 <p>{tr('Ya puede publicar. Sus publicaciones se verán sin la insignia de verificación y aún no se podrán comprar. Los compradores pueden escribirle dentro de TEZG con un aviso de «tienda aún no verificada».')}</p>
                 <Link className="button-link primary" to="/vender/nueva">{tr('Publicar una carta')}</Link>
               </div>
-              <Stamp dim word={tr('En revisión')} />
+              {/* A tick would read as approved while the review is still open (QA SHOP-17). */}
+              <Stamp dim mark="…" word={tr('En revisión')} />
             </div>
             <Track states={['done', 'current', 'todo']} />
           </>
@@ -111,9 +137,7 @@ export function ApplicationStatusPage() {
             <div className={shop.statusHero}>
               <div>
                 <h2>{tr('No pudimos verificar su tienda')}</h2>
-                <ExplainabilityBanner decision={s.decision} />
-                <p>{s.barred ? tr('Esta decisión es definitiva para esta cuenta.') : s.reapplyNotBefore ? tr('Puede volver a solicitar desde el {0}.', fecha(s.reapplyNotBefore)) : tr('Puede volver a solicitar ahora.')}</p>
-                {!s.barred && (!s.reapplyNotBefore || Date.parse(s.reapplyNotBefore) <= now) && <Link className="button-link primary" to="/tienda/solicitud">{tr('Volver a solicitar')}</Link>}
+                <RejectedNotice status={s} now={now} />
               </div>
             </div>
             <Track states={['done', 'refused', 'todo']} />
@@ -170,12 +194,26 @@ export function PaymentInstructionsPage() {
 
 // ------------------------------------------------------------------ 6.3 order desk (tú)
 
+/** The shop's front page says when its listings are paused, not only the balance page (QA SHOP-07). */
+function PausedNotice() {
+  const account = useProcedure('commission.myAccount', {});
+  const a = account.data?.account;
+  if (!a || a.state !== 'Exhausted') return null;
+  return (
+    <Banner tone="notice" title={tr('Tus publicaciones están pausadas')}
+      action={<Link className="button-link primary" to="/tienda/saldo">{tr('Recargar saldo')}</Link>}>
+      <p>{a.neededToResumeCop ? tr('Tu saldo de comisiones se agotó. Recarga al menos {0} para que vuelvan a verse.', cop(a.neededToResumeCop)) : tr('Tu saldo de comisiones se agotó. Recarga para que vuelvan a verse.')}</p>
+    </Banner>
+  );
+}
+
 export function OrderDeskPage() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const sales = useProcedure('orders.sales', { cursor: cursors[cursors.length - 1] ?? null }, { poll: true, placeholderData: (p) => p });
   return (
     <section>
       <PageHeading>{tr('Pedidos')}</PageHeading>
+      <PausedNotice />
       <p className={styles.meta}>{tr('Aparecen aquí cuando el comprador confirma que pagó. Se actualiza cada 30 segundos.')}</p>
       <QueryView query={sales} what={tr('tus pedidos')}>
         {(data) => (

@@ -52,7 +52,7 @@ export default function AccountPage() {
         </>
       )}
       {viewer.sellerKind !== null && <p><Link to={`/perfil/${viewer.userId}`}>{tr('Ver mi perfil público y mis reseñas')}</Link></p>}
-      {viewer.isAdmin && <p><Link className="button-link" to="/admin/solicitudes">{tr('Ir a Administración')}</Link></p>}
+      {viewer.isAdmin && <p><Link className="button-link primary" to="/admin/solicitudes">{tr('Ir a Administración')}</Link></p>}
       <p className={styles.meta}>{tr('El estilo (Día y noche, o CRT/VHS), el modo y los efectos se cambian en «Apariencia», arriba o, en el celular, en el menú.')}</p>
       <div className={styles.actions}>
         <Button variant="quiet" pending={signOut.isPending} onClick={() => signOut.mutate(undefined, { onSuccess: () => navigate('/') })}>{t.nav.signOut}</Button>

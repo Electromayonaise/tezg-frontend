@@ -29,6 +29,9 @@
   .segmentWrap { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); justify-items: start; }
   .segmentLabel { font-weight: 600; }
   :root[data-theme='crt'] .segmentLabel { text-transform: uppercase; } /* like every field label in CRT */
+  .ratingValue { font: var(--type-meta); color: var(--ink-secondary); }
+  .ratingError { margin: 0; font: var(--type-meta); color: var(--status-error); }
+  .ratingError::before { content: '! '; font-weight: 700; }
   /* The fallback fieldset (effects off) speaks the same way (QA 2026-12, CAT-11). */
   :root[data-theme='crt'] .segment legend { text-transform: uppercase; }
 

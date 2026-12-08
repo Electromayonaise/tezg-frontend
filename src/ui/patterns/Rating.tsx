@@ -1,6 +1,7 @@
 // {components.rating-summary} and {components.review-card} (DESIGN.md): the average in words and stars, the count,
 // and each review with its date and "compra verificada" when it is one.
 import { dia } from '../../lib/format';
+import { Tag } from '../primitives/controls';
 import styles from './patterns.module.css';
 
 import { tr } from '../../i18n/tr';
@@ -30,7 +31,7 @@ export function RatingSummary({ averageTenths, count }: { averageTenths: number 
 export function ReviewCard({ rating, text, createdAt, editedAt, purchaseVerified }: { rating: number; text: string; createdAt: string; editedAt: string | null; purchaseVerified: boolean }) {
   return (
     <article className={styles.review}>
-      <p><Stars value={rating} /> <span className={styles.meta}>{dia(createdAt)}{editedAt ? tr(' · editada') : ''}{purchaseVerified ? tr(' · compra verificada') : ''}</span></p>
+      <p><Stars value={rating} /> <span className={styles.meta}>{dia(createdAt)}{editedAt ? tr(' · editada') : ''}</span>{purchaseVerified && <> <Tag>{tr('Compra verificada')}</Tag></>}</p>
       {text && <p>{text}</p>}
     </article>
   );

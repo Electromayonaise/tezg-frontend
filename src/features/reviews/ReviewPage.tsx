@@ -39,9 +39,11 @@ export default function ReviewPage() {
         {(el) => done ? (
           <Banner tone="done" action={<Link className="button-link" to={`/perfil/${targetId}`}>{tr('Ver el perfil')}</Link>}><p>{tr('Tu reseña quedó publicada.')}</p></Banner>
         ) : !el.eligible && !existing ? (
-          <Banner tone="inert"><p>{tr('Solo puedes reseñar a una tienda después de recibir un pedido que le compraste en TEZG.')}</p></Banner>
+          // The server's own reason ("cuando confirmes que recibiste tu pedido"), with a way out (QA REV-10).
+          <ExplainabilityBanner decision={el.decision} title={tr('Aún no puedes reseñar a {0}', name)}
+            action={<Link className="button-link" to={`/perfil/${targetId}`}>{tr('Volver al perfil')}</Link>} />
         ) : (
-          <ReviewForm key={existing?.reviewId ?? 'new'} initialRating={existing?.rating ?? 5} initialText={existing?.text ?? ''} hidden={existing?.hidden ?? false}
+          <ReviewForm key={existing?.reviewId ?? 'new'} initialRating={existing?.rating ?? 0} initialText={existing?.text ?? ''} hidden={existing?.hidden ?? false}
             editing={Boolean(existing)} action={action} onSubmit={submit} />
         )}
       </QueryView>
@@ -55,10 +57,16 @@ type ReviewAction = ReturnType<typeof useAction<'reputation.write'>> | ReturnTyp
 function ReviewForm({ initialRating, initialText, hidden, editing, action, onSubmit }: { initialRating: number; initialText: string; hidden: boolean; editing: boolean; action: ReviewAction; onSubmit: (rating: number, text: string) => Promise<void> }) {
   const [rating, setRating] = useState(initialRating);
   const [text, setText] = useState(initialText);
+  const [ratingError, setRatingError] = useState<string | undefined>(undefined);
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (rating < 1) { setRatingError(tr('Elige una calificación de 1 a 5 estrellas.')); document.getElementById('review-rating')?.focus(); return; }
+    void onSubmit(rating, text);
+  };
   return (
-    <form className={styles.card} onSubmit={(e: FormEvent) => { e.preventDefault(); void onSubmit(rating, text); }} aria-label={tr('Tu reseña')}>
+    <form className={styles.card} onSubmit={send} noValidate aria-label={tr('Tu reseña')}>
       {hidden && <Banner tone="inert"><p>{tr('TEZG ocultó tu reseña por moderación; los demás no la ven.')}</p></Banner>}
-      <FxRating label={tr('Calificación')} value={rating} onChange={setRating} />
+      <FxRating id="review-rating" label={tr('Calificación')} value={rating} error={ratingError} onChange={(v) => { setRating(v); setRatingError(undefined); }} />
       <Textarea label={tr('Tu reseña (opcional)')} hint={tr('Cuenta cómo te fue: la entrega, el estado de la carta, la comunicación.')} maxLength={1000} rows={5} value={text} onChange={(e) => setText(e.target.value)} />
       {action.refusal && <ExplainabilityBanner focusOnMount decision={action.refusal} />}
       {action.failure && <Banner focusOnMount tone="refusal"><p>{action.failure}</p></Banner>}

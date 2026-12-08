@@ -90,12 +90,13 @@
 
 @layer components {
   .why { margin-top: var(--space-2); }
-  .why summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 2rem; display: inline-flex; align-items: center; }
+  .why summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: var(--target-min); display: inline-flex; align-items: center; }
   .why ul { margin: var(--space-2) 0 0; padding-left: var(--space-6); }
   .code { font: var(--type-code); color: var(--ink-secondary); margin-top: var(--space-2); }
 
   .state { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
-  .state::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--dot); border: 2px solid var(--dot); flex: none; }
+  .state::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--dot); border: 2px solid var(--dot); flex: none; align-self: flex-start; margin-top: 0.4em; }
+  /* The dot sits on the first line when the label wraps (QA SHOP-18). */
   .state[data-state='confirmed'] { --dot: var(--status-confirmed); }
   .state[data-state='pending'] { --dot: var(--status-pending); }
   .state[data-state='error'] { --dot: var(--status-error); }

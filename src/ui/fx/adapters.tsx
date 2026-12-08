@@ -89,26 +89,33 @@ export function FxSegment({ label, options, value, onChange }: { label: string; 
 
 /** PeekRating as the rating input of a review (plan component 38). A review always has a rating, so touching the chosen
  *  star keeps it, and each star is named in the page's language (QA 2026-12, BL-12). */
-export function FxRating({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
+/** Stars with their value in words beside them, never only under the finger (QA REV-06). `value` 0 is "not chosen yet":
+ *  a new review starts empty, so reputation is not nudged toward 5. */
+export function FxRating({ value, onChange, label, error, id = 'rating' }: { value: number; onChange: (value: number) => void; label: string; error?: string | undefined; id?: string }) {
   const { decorate } = useEffectsLevel();
   const words = [tr('Muy mala'), tr('Mala'), tr('Regular'), tr('Buena'), tr('Excelente')];
+  const chosen = value >= 1 && value <= 5 ? tr('{0} de 5 · {1}', value, words[value - 1]!) : tr('Sin elegir');
+  const errorLine = error ? <p id={`${id}-error`} className={styles.ratingError}>{error}</p> : null;
   if (!decorate) {
     return (
-      <fieldset className={styles.segment}>
+      <fieldset id={id} tabIndex={-1} className={styles.segment} aria-describedby={error ? `${id}-error` : undefined}>
         <legend>{label}</legend>
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n}><input type="radio" name="rating" value={n} checked={value === n} onChange={() => onChange(n)} /> {n} · {words[n - 1]}</label>
         ))}
+        {errorLine}
       </fieldset>
     );
   }
   return (
-    <div className={styles.segmentWrap}>
+    <div id={id} tabIndex={-1} className={styles.segmentWrap}>
       <span className={styles.segmentLabel}>{label}</span>
       <Suspense fallback={null}>
         <PeekRatingRB value={value} onChange={(v: number) => onChange(v)} labels={words} starLabels={words.map((w, i) => tr('{0} de 5, {1}', i + 1, w))}
           allowClear={false} activeColor="var(--contrast)" idleColor="var(--ink-disabled)" ariaLabel={label} />
       </Suspense>
+      <span className={styles.ratingValue} aria-live="polite">{chosen}</span>
+      {errorLine}
     </div>
   );
 }

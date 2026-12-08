@@ -408,3 +408,70 @@ test.describe('orders and messages (Lote 3)', () => {
     await expect(link).toHaveAttribute('rel', /noopener/);
   });
 });
+
+// Lote 3, group 6 (BACKLOG.md §4): the shop desk, the admin panel and reviews. Nothing is written: every form here is
+// refused by the client, and the rejected status is a stubbed answer.
+const ADMIN = ['admin.demo@tezg.test', 'clave-demo-admin'] as const;
+const LUCIA = ['lucia.demo@tezg.test', 'clave-demo-lucia'] as const;
+const FELIPE = ['buho.demo@tezg.test', 'clave-demo-buho'] as const;
+
+test.describe('shop, admin and reviews (Lote 3)', () => {
+  test('a commission rate without a date says so at the field (BL-85)', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await signIn(page, ADMIN);
+    await page.goto('/admin/comisiones');
+    const form = page.getByRole('form', { name: 'Programar tarifa' });
+    await expect(form).toBeVisible({ timeout: 15_000 });
+    await form.getByLabel('Nueva tarifa (%)').fill('9');
+    await form.getByRole('button', { name: 'Programar' }).click();
+    await expect(form.getByText('Elija la fecha y la hora desde la que rige la tarifa.')).toBeVisible();
+    await expect(page.locator('#rate-from')).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('rejecting an application asks for a reason, none chosen for the reviewer (BL-82)', async ({ page }) => {
+    await signIn(page, ADMIN);
+    await page.goto('/admin/solicitudes');
+    const first = page.locator('main a[href^="/admin/solicitudes/"]').first();
+    await expect(first.or(page.getByText(/no hay solicitudes/i)).first()).toBeVisible({ timeout: 15_000 });
+    test.skip(await first.count() === 0, 'no pending application in the demo marketplace');
+    await first.click();
+    await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('radio', { checked: true })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Rechazar solicitud' }).click();
+    await expect(dialog.getByText('Elija un motivo.')).toBeVisible();
+  });
+
+  test('a shop with no commission balance is told its listings are paused (BL-79)', async ({ page }) => {
+    await signIn(page, LUCIA);
+    await page.goto('/tienda/pedidos');
+    await expect(page.getByText('Tus publicaciones están pausadas')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('link', { name: 'Recargar saldo' }).first()).toBeVisible();
+  });
+
+  test('a rejected application gives the reason in words and the way back (BL-78)', async ({ page }) => {
+    await page.route('**/api/trpc/verification.myStatus**', (route) => route.fulfill({ json: { result: { data: {
+      status: 'Rejected', applicationId: 'stub', barred: false, reapplyNotBefore: '2020-01-01T00:00:00.000Z',
+      decision: { outcome: 'allowed', humanMessage: 'IncompleteDocuments 2020-01-01T00:00:00.000Z', citations: [{ inputs: { reasonCode: 'IncompleteDocuments' } }] },
+    } } } }));
+    await signIn(page, FELIPE);
+    await page.goto('/tienda/estado');
+    await expect(page.getByText('Su solicitud no fue aprobada')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Faltan documentos o no se pueden leer.')).toBeVisible();
+    await expect(page.getByText('Puede volver a solicitar ahora.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Volver a solicitar' })).toBeVisible();
+    await expect(page.getByText('IncompleteDocuments')).toHaveCount(0);
+  });
+
+  test('a new review starts with no stars and asks for them (BL-87)', async ({ page }) => {
+    await signIn(page, CAMILA);
+    await page.goto('/resenas/demovalentinax0000000000');
+    await expect(page.getByText('Sin elegir')).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Publicar reseña' }).click();
+    await expect(page.getByText('Elige una calificación de 1 a 5 estrellas.')).toBeVisible();
+    await expect(page.locator('#review-rating')).toBeFocused();
+  });
+});

@@ -54,6 +54,26 @@ const SUPPORT_FIELDS: FieldMap = {
   'contact.whatsappE164': { id: 'support-whatsapp', label: tr('WhatsApp') },
 };
 
+/** Reasons as full-width options, none chosen at first: a hurried click must not send the wrong one (QA ADP-06). */
+function ReasonChoices({ name, value, onChange, options, error }: { name: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[]; error?: string | undefined }) {
+  return (
+    <fieldset className={styles.choices} aria-describedby={error ? `${name}-error` : undefined} aria-invalid={error ? true : undefined}>
+      <legend>{tr('Motivo')}</legend>
+      {options.map((o) => (
+        <label key={o.value}><input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} /> <span>{o.label}</span></label>
+      ))}
+      {error && <p id={`${name}-error`} className={styles.choicesError}>{error}</p>}
+    </fieldset>
+  );
+}
+
+/** The visible receipt of an admin decision, beside the polite announcement (QA ADP-07). */
+function Done({ message }: { message: string | null }) {
+  return message ? <Banner tone="done"><p>{message}</p></Banner> : null;
+}
+
+const PICK_REASON = tr('Elija un motivo.');
+
 function useCursorPages() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   return {
@@ -89,6 +109,22 @@ export function ReviewQueuePage() {
   );
 }
 
+/** The signed links. A file the storage cannot serve shows its own error page, so the way out is said here, beside the
+ *  links (QA ADP-01: a bare «Not found» with no words of ours); a link without a URL is named unavailable outright. */
+function DocumentList({ documents }: { documents: readonly { url: string; expiresAt: string }[] }) {
+  if (documents.length === 0) return <p>{tr('La solicitud no trae documentos.')}</p>;
+  return (
+    <>
+      <ul>{documents.map((d, i) => (
+        <li key={`${i}-${d.url}`}>
+          {d.url ? <><a href={d.url} target="_blank" rel="noopener noreferrer">{tr('Documento {0}', i + 1)}</a>{' '}{tr('· vence {0}', fecha(d.expiresAt))}</> : <>{tr('Documento {0}', i + 1)} · {tr('Documento no disponible')}</>}
+        </li>
+      ))}</ul>
+      <p className={styles.meta}>{tr('Si un documento no abre, vuelva a abrir la solicitud para generar el enlace. Si sigue sin abrir, el documento no está disponible: rechace con el motivo de documentos incompletos.')}</p>
+    </>
+  );
+}
+
 export function ApplicationReviewPage() {
   const { applicationId = '' } = useParams();
   // The legal-identity read is audited (AD-VER-2), so it is a command, run once per visit.
@@ -104,8 +140,11 @@ export function ApplicationReviewPage() {
   const approve = useAction('verification.approve', { invalidates: ['verification.queue'], success: tr('Aprobó la solicitud.'), what: tr('la aprobación') });
   const reject = useAction('verification.reject', { invalidates: ['verification.queue'], success: tr('Rechazó la solicitud.'), what: tr('el rechazo') });
   const [rejecting, setRejecting] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | undefined>(undefined);
   const [note, setNote] = useState('');
+  const [done, setDone] = useState<string | null>(null);
   const active = (reasons.data?.reasons ?? []).filter((r) => r.active);
 
   return (
@@ -125,21 +164,38 @@ export function ApplicationReviewPage() {
           ]} />
           <h2>{tr('Documentos')}</h2>
           <p className={styles.meta}>{tr('Los enlaces vencen en 10 minutos; vuelva a abrir la solicitud para generarlos de nuevo. Esta consulta quedó registrada.')}</p>
-          <ul>{app.documents.map((d, i) => <li key={d.url}><a href={d.url} target="_blank" rel="noopener noreferrer">{tr('Documento {0}', i + 1)}</a> {' '}{tr('· vence {0}', fecha(d.expiresAt))}</li>)}</ul>
+          <DocumentList documents={app.documents} />
+          <Done message={done} />
           {app.status === 'Pending' && (
-            <div className={styles.actions}>
-              <Button variant="primary" pending={approve.pending} onClick={() => void approve.run({ applicationId }).then((o) => o && setApp({ ...app, status: o.status }))}>{tr('Aprobar')}</Button>
-              <Button variant="destructive" onClick={() => setRejecting(true)}>{tr('Rechazar')}</Button>
-            </div>
+            <>
+              <div className={styles.actions}>
+                <Button variant="primary" onClick={() => setApproving(true)}>{tr('Aprobar')}</Button>
+                <Button variant="destructive" onClick={() => { setReason(''); setReasonError(undefined); setRejecting(true); }}>{tr('Rechazar')}</Button>
+              </div>
+              <ul className={styles.meta}>
+                <li>{tr('Aprobar: la tienda recibe la insignia de verificación y sus publicaciones se pueden comprar dentro de TEZG.')}</li>
+                <li>{tr('Rechazar: la tienda ve el motivo y la nota, y puede volver a solicitar cuando el motivo lo permita.')}</li>
+              </ul>
+            </>
           )}
           <Outcome a={approve} />
           <Outcome a={reject} />
+          <ConfirmDialog open={approving} destructive={false} title={tr('¿Aprobar la solicitud de {0}?', app.businessName)} confirmLabel={tr('Aprobar solicitud')} pending={approve.pending}
+            onCancel={() => setApproving(false)}
+            onConfirm={async () => { const o = await approve.run({ applicationId }); if (o) { setApproving(false); setApp({ ...app, status: o.status }); setDone(tr('Aprobó la solicitud de {0}. La tienda ya muestra la insignia.', app.businessName)); } }}>
+            <p>{tr('La tienda recibirá la insignia de verificación y sus publicaciones se podrán comprar. Esta decisión no se deshace desde este panel.')}</p>
+          </ConfirmDialog>
           <ConfirmDialog open={rejecting} title={tr('¿Rechazar la solicitud de {0}?', app.businessName)} confirmLabel={tr('Rechazar solicitud')} pending={reject.pending}
             onCancel={() => setRejecting(false)}
-            onConfirm={async () => { const o = await reject.run({ applicationId, reasonCode: reason || active[0]?.code || '', note: note.trim() || null }); if (o) { setRejecting(false); setApp({ ...app, status: o.status }); } }}>
-            <Select label={tr('Motivo')} value={reason || active[0]?.code || ''} onChange={(e) => setReason(e.target.value)} options={active.map((r) => ({ value: r.code, label: `${r.textEsCo} (${r.barred ? 'definitivo' : tr('puede volver en {0} días', r.cooldownDays)})` }))} />
+            onConfirm={async () => {
+              if (!reason) { setReasonError(PICK_REASON); return; }
+              const o = await reject.run({ applicationId, reasonCode: reason, note: note.trim() || null });
+              if (o) { setRejecting(false); setApp({ ...app, status: o.status }); setDone(tr('Rechazó la solicitud de {0}. La tienda verá el motivo.', app.businessName)); }
+            }}>
+            <ReasonChoices name="reject-reason" value={reason} error={reasonError} onChange={(v) => { setReason(v); setReasonError(undefined); }}
+              options={active.map((r) => ({ value: r.code, label: `${r.textEsCo} (${r.barred ? tr('definitivo') : tr('puede volver en {0} días', r.cooldownDays)})` }))} />
             <Textarea label={tr('Nota para la tienda (opcional)')} maxLength={500} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-            <p>{tr('La tienda verá el motivo y la nota. Sus publicaciones se retirarán hasta que la aprueben.')}</p>
+            <p>{tr('La tienda verá el motivo y la nota. Sus publicaciones se retirarán hasta que la aprueben. Esta decisión no se deshace desde este panel.')}</p>
           </ConfirmDialog>
         </>
       )}
@@ -209,17 +265,46 @@ export function ModerationPage() {
   const hideListing = useAction('inventory.admin.hide', { invalidates: ['inventory.admin.log'], success: tr('Ocultó la publicación.'), what: tr('la moderación'), fields: LISTING_FIELDS });
   const unhideListing = useAction('inventory.admin.unhide', { invalidates: ['inventory.admin.log'], success: tr('Volvió a mostrar la publicación.'), what: tr('la moderación'), fields: LISTING_FIELDS });
   const [target, setTarget] = useState<{ kind: 'review'; id: string; hidden: boolean; text: string } | null>(null);
-  const [reason, setReason] = useState('Spam');
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | undefined>(undefined);
   const [note, setNote] = useState('');
+  const [done, setDone] = useState<string | null>(null);
   const [listingId, setListingId] = useState('');
-  const [listingReason, setListingReason] = useState('Counterfeit');
+  const [listingReason, setListingReason] = useState('');
+  const [listingReasonError, setListingReasonError] = useState<string | undefined>(undefined);
+  const [listingDone, setListingDone] = useState<string | null>(null);
   const [listingNote, setListingNote] = useState('');
   const [listingHide, setListingHide] = useState(true);
 
   return (
     <section>
       <PageHeading>{tr('Moderación')}</PageHeading>
+      <h2>{tr('Publicaciones')}</h2>
+      <Done message={listingDone} />
+      <form className={styles.card} aria-label={tr('Moderar una publicación')} onSubmit={async (e: FormEvent) => {
+        e.preventDefault();
+        setListingDone(null);
+        if (!listingReason) { setListingReasonError(PICK_REASON); return; }
+        const input = { listingId: listingId.trim(), reasonCode: listingReason as 'Spam', note: listingNote.trim() || null };
+        if (await (listingHide ? hideListing.run(input) : unhideListing.run(input))) {
+          setListingDone(listingHide ? tr('Ocultó la publicación. Puede volver a mostrarla desde aquí con «Volver a mostrar».') : tr('Volvió a mostrar la publicación.'));
+        }
+      }}>
+        <TextField id="mod-listingId" label={tr('Identificador de la publicación')} hint={tr('El final de la dirección /publicacion/…')} value={listingId} onChange={(e) => setListingId(e.target.value)}
+          error={hideListing.fieldError('listingId') ?? unhideListing.fieldError('listingId')} />
+        <Select label={tr('Acción')} value={listingHide ? 'hide' : 'unhide'} onChange={(e) => setListingHide(e.target.value === 'hide')} options={[{ value: 'hide', label: tr('Ocultar') }, { value: 'unhide', label: tr('Volver a mostrar') }]}
+          hint={listingHide ? tr('La publicación deja de verse en el catálogo y su vendedor ve el motivo. Se puede volver a mostrar.') : tr('La publicación vuelve a verse en el catálogo.')} />
+        <Select id="mod-listingReason" label={tr('Motivo')} value={listingReason} onChange={(e) => { setListingReason(e.target.value); setListingReasonError(undefined); }}
+          error={listingReasonError ?? hideListing.fieldError('reasonCode') ?? unhideListing.fieldError('reasonCode')}
+          options={[{ value: '', label: tr('Elija un motivo…') }, ...LISTING_REASONS.map(([value, label]) => ({ value, label }))]} />
+        <Textarea id="mod-listingNote" label={tr('Nota')} maxLength={500} rows={2} value={listingNote} onChange={(e) => setListingNote(e.target.value)}
+          error={hideListing.fieldError('note') ?? unhideListing.fieldError('note')} />
+        <Outcome a={hideListing} /><Outcome a={unhideListing} />
+        <Button type="submit" variant={listingHide ? 'destructive' : 'primary'} pending={hideListing.pending || unhideListing.pending}>{listingHide ? tr('Ocultar publicación') : tr('Mostrar publicación')}</Button>
+      </form>
+
       <h2>{tr('Reseñas')}</h2>
+      <Done message={done} />
       <form className={styles.filters} role="search" onSubmit={(e) => { e.preventDefault(); setSubmitted(query.trim()); }}>
         <TextField label={tr('Buscar en el texto de las reseñas')} value={query} onChange={(e) => setQuery(e.target.value)} />
         <Button type="submit">{tr('Buscar')}</Button>
@@ -232,36 +317,25 @@ export function ModerationPage() {
             { key: 'target', header: tr('Sobre'), cell: (r) => <Link to={`/perfil/${r.targetUserId}`}>{tr('Ver perfil')}</Link> },
             { key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.createdAt) },
             { key: 'state', header: tr('Estado'), cell: (r) => <StateIndicator state={r.hidden ? 'inert' : 'confirmed'}>{r.hidden ? tr('Oculta') : tr('Visible')}</StateIndicator> },
-            { key: 'act', header: tr('Acción'), cell: (r) => <Button variant={r.hidden ? 'secondary' : 'destructive'} onClick={() => setTarget({ kind: 'review', id: r.reviewId, hidden: r.hidden, text: r.text })}>{r.hidden ? tr('Mostrar') : tr('Ocultar')}</Button> },
+            { key: 'act', header: tr('Acción'), cell: (r) => <Button variant={r.hidden ? 'secondary' : 'destructive'} onClick={() => { setReason(''); setReasonError(undefined); setDone(null); setTarget({ kind: 'review', id: r.reviewId, hidden: r.hidden, text: r.text }); }}>{r.hidden ? tr('Mostrar') : tr('Ocultar')}</Button> },
           ]} />
       )}
       <ConfirmDialog open={target !== null} title={target?.hidden ? tr('¿Volver a mostrar la reseña?') : tr('¿Ocultar la reseña?')} confirmLabel={target?.hidden ? tr('Mostrar reseña') : tr('Ocultar reseña')}
         destructive={!target?.hidden} pending={hide.pending || unhide.pending} onCancel={() => setTarget(null)}
         onConfirm={async () => {
           if (!target) return;
+          if (!reason) { setReasonError(PICK_REASON); return; }
           const input = { reviewId: target.id, reasonCode: reason as 'Spam', note: note.trim() || null };
-          if (await (target.hidden ? unhide.run(input) : hide.run(input))) { setTarget(null); setNote(''); }
+          if (await (target.hidden ? unhide.run(input) : hide.run(input))) {
+            setDone(target.hidden ? tr('Volvió a mostrar la reseña.') : tr('Ocultó la reseña. Puede volver a mostrarla desde esta lista.'));
+            setTarget(null); setNote('');
+          }
         }}>
-        <p>«{target?.text}». {target?.hidden ? tr('Volverá a contar en la calificación.') : tr('Dejará de contar en la calificación de inmediato; quien la escribió verá el motivo.')}</p>
-        <Select label={tr('Motivo')} value={reason} onChange={(e) => setReason(e.target.value)} options={REVIEW_REASONS.map(([value, label]) => ({ value, label }))} />
+        <p>«{target?.text}». {target?.hidden ? tr('Volverá a contar en la calificación.') : tr('Dejará de contar en la calificación de inmediato; quien la escribió verá el motivo. Puede volver a mostrarla después.')}</p>
+        <ReasonChoices name="review-reason" value={reason} error={reasonError} onChange={(v) => { setReason(v); setReasonError(undefined); }} options={REVIEW_REASONS.map(([value, label]) => ({ value, label }))} />
         <Textarea label={tr('Nota')} hint={tr('Obligatoria si el motivo es «Otro» (10 a 500 caracteres)')} maxLength={500} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </ConfirmDialog>
 
-      <h2>{tr('Publicaciones')}</h2>
-      <form className={styles.card} aria-label={tr('Moderar una publicación')} onSubmit={async (e: FormEvent) => {
-        e.preventDefault();
-        const input = { listingId: listingId.trim(), reasonCode: listingReason as 'Spam', note: listingNote.trim() || null };
-        await (listingHide ? hideListing.run(input) : unhideListing.run(input));
-      }}>
-        <TextField id="mod-listingId" label={tr('Identificador de la publicación')} hint={tr('El final de la dirección /publicacion/…')} value={listingId} onChange={(e) => setListingId(e.target.value)}
-          error={hideListing.fieldError('listingId') ?? unhideListing.fieldError('listingId')} />
-        <Select label={tr('Acción')} value={listingHide ? 'hide' : 'unhide'} onChange={(e) => setListingHide(e.target.value === 'hide')} options={[{ value: 'hide', label: tr('Ocultar') }, { value: 'unhide', label: tr('Volver a mostrar') }]} />
-        <Select id="mod-listingReason" label={tr('Motivo')} value={listingReason} onChange={(e) => setListingReason(e.target.value)} options={LISTING_REASONS.map(([value, label]) => ({ value, label }))} />
-        <Textarea id="mod-listingNote" label={tr('Nota')} maxLength={500} rows={2} value={listingNote} onChange={(e) => setListingNote(e.target.value)}
-          error={hideListing.fieldError('note') ?? unhideListing.fieldError('note')} />
-        <Outcome a={hideListing} /><Outcome a={unhideListing} />
-        <Button type="submit" variant={listingHide ? 'destructive' : 'primary'} pending={hideListing.pending || unhideListing.pending}>{listingHide ? tr('Ocultar publicación') : tr('Mostrar publicación')}</Button>
-      </form>
     </section>
   );
 }
@@ -366,6 +440,7 @@ export function CommissionsPage() {
   const last = useProcedure('commission.admin.lastReconciliation', {});
   const [rate, setRate] = useState('');
   const [from, setFrom] = useState('');
+  const [fromError, setFromError] = useState<string | undefined>(undefined);
   const setRateAction = useAction('commission.admin.setRate', { invalidates: ['commission.admin.rates'], success: tr('Programó la nueva tarifa.'), what: tr('la tarifa') });
   const reconcile = useAction('commission.reconcile', { invalidates: ['commission.admin.lastReconciliation'], success: tr('Conciliación terminada.'), what: tr('la conciliación') });
   const [businessId, setBusinessId] = useState('');
@@ -382,9 +457,15 @@ export function CommissionsPage() {
             columns={[{ key: 'r', header: tr('Tarifa'), numeric: true, cell: (r) => `${(r.rateBps / 100).toString().replace('.', ',')} %` }, { key: 'f', header: tr('Desde'), cell: (r) => fecha(r.effectiveFrom) }]} />
         </>
       )}
-      <form className={styles.filters} onSubmit={(e) => { e.preventDefault(); void setRateAction.run({ rateBps: Math.round(Number(rate.replace(',', '.')) * 100), effectiveFrom: new Date(from).toISOString() }); }} aria-label={tr('Programar tarifa')}>
+      <form className={styles.filters} noValidate onSubmit={(e) => {
+        e.preventDefault();
+        const at = from ? new Date(from) : null;
+        if (!at || Number.isNaN(at.getTime())) { setFromError(tr('Elija la fecha y la hora desde la que rige la tarifa.')); document.getElementById('rate-from')?.focus(); return; }
+        setFromError(undefined);
+        void setRateAction.run({ rateBps: Math.round(Number(rate.replace(',', '.')) * 100), effectiveFrom: at.toISOString() });
+      }} aria-label={tr('Programar tarifa')}>
         <TextField label={tr('Nueva tarifa (%)')} hint={tr('Ej.: 9 o 8,5')} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
-        <TextField label={tr('Desde')} type="datetime-local" hint={tr('Debe ser una fecha futura')} value={from} onChange={(e) => setFrom(e.target.value)} />
+        <TextField id="rate-from" required label={tr('Desde')} type="datetime-local" hint={tr('Debe ser una fecha futura')} value={from} error={fromError} onChange={(e) => { setFrom(e.target.value); setFromError(undefined); }} />
         <Button type="submit" pending={setRateAction.pending}>{tr('Programar')}</Button>
       </form>
       <Outcome a={setRateAction} />

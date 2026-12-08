@@ -13,6 +13,8 @@
 
   /* ------------------------------------------------------------ aside */
   .aside { display: grid; gap: var(--space-6); }
+  /* On one column the form comes first; what verification gives follows it (QA SHOP-17). */
+  @media (max-width: 959px) { .aside { order: 2; } }
   @media (min-width: 960px) { .aside { position: sticky; top: calc(var(--space-16) + var(--space-4)); } }
   .perks {
     padding: var(--space-6);
@@ -118,6 +120,7 @@
   .stampMark { font-size: 3rem; line-height: 1; font-weight: 700; }
   .stampWord { font: var(--type-data-label); letter-spacing: 0.12em; text-transform: uppercase; }
   .stamp[data-dim] { color: var(--ink-secondary); background: none; box-shadow: none; border: 2px solid var(--border-strong); }
+  .stamp[data-dim] .stampMark { font-size: 2.25rem; }
 
   /* The path from application to verified shop: a real sequence, so it is numbered. */
   .track { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); counter-reset: step; }
@@ -147,4 +150,13 @@
   .step p { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
   .stepState { display: block; margin-bottom: var(--space-1); font: var(--type-data-label); color: var(--accent); }
   .step[data-state='refused'] .stepState { color: var(--status-error); }
+  /* Below 720 px the track is a compact vertical timeline: the circle beside its text, not three tall cards (QA SHOP-17). */
+  @media (max-width: 719px) {
+    .track { gap: 0; }
+    .step { display: grid; grid-template-columns: 2.25rem 1fr; column-gap: var(--space-3); padding: var(--space-3) 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+    .step[data-state='current'] { box-shadow: none; }
+    .step::before { grid-row: 1 / span 3; margin-bottom: 0; }
+    .step:not(:last-child)::after { content: ''; position: absolute; left: calc(1.125rem - 1px); top: calc(var(--space-3) + 2.25rem); bottom: 0; border-left: 2px solid var(--border-strong); }
+    .step h3 { font-size: 1.25rem; }
+  }
 }
