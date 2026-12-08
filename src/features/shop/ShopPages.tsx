@@ -11,11 +11,13 @@ import { FxCountUp } from '../../ui/fx/adapters';
 import { Banner } from '../../ui/patterns/Banner';
 import { EmptyState, Facts, Price, StateIndicator, type StateClass } from '../../ui/patterns/basics';
 import { DataTable } from '../../ui/patterns/DataTable';
+import { ErrorSummary } from '../../ui/patterns/ErrorSummary';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
 import { OrderStatusRow, ORDER_STATUS, ORDER_STATUS_BUSINESS } from '../../ui/patterns/OrderStatusRow';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { UploadDropzone } from '../../ui/patterns/UploadDropzone';
-import { useAction } from '../../ui/patterns/useAction';
+import { useAction, type FieldMap } from '../../ui/patterns/useAction';
+import { t } from '../../i18n/es-CO';
 import { Button } from '../../ui/primitives/Button';
 import { Select } from '../../ui/primitives/controls';
 import { Pager } from '../../ui/primitives/nav';
@@ -124,12 +126,26 @@ export function ApplicationStatusPage() {
 
 // ------------------------------------------------------------------ payment instructions (usted)
 
+// Each nested path to its own input, under one summary that takes focus (QA SHOP-12: the holder's error sat only in a
+// banner that repeated the account number's, and focus fell to <body>).
+const PAYMENT_FIELDS: FieldMap = {
+  instructions: { id: 'pay-bankName', label: tr('Datos de pago') },
+  'instructions.bankName': { id: 'pay-bankName', label: tr('Banco') },
+  'instructions.accountType': { id: 'pay-accountType', label: tr('Tipo de cuenta') },
+  'instructions.accountNumber': { id: 'pay-accountNumber', label: tr('Número de cuenta') },
+  'instructions.holderName': { id: 'pay-holderName', label: tr('Titular') },
+};
+const TOPUP_FIELDS: FieldMap = {
+  amountCop: { id: 'topup-amount', label: tr('Valor transferido') },
+  transferReference: { id: 'topup-reference', label: tr('Referencia de la transferencia') },
+};
+
 export function PaymentInstructionsPage() {
   const [bank, setBank] = useState('');
   const [type, setType] = useState<'savings' | 'checking'>('savings');
   const [number, setNumber] = useState('');
   const [holder, setHolder] = useState('');
-  const update = useAction('verification.updatePaymentInstructions', { success: tr('Guardó sus datos de pago. Los pedidos nuevos los mostrarán.'), what: tr('sus datos de pago') });
+  const update = useAction('verification.updatePaymentInstructions', { success: tr('Guardó sus datos de pago. Los pedidos nuevos los mostrarán.'), what: tr('sus datos de pago'), fields: PAYMENT_FIELDS });
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void update.run({ instructions: { bankName: bank.trim(), accountType: type, accountNumber: number.replace(/\D/g, ''), holderName: holder.trim(), qrUploadKey: null } });
@@ -138,13 +154,14 @@ export function PaymentInstructionsPage() {
     <section className={styles.narrow}>
       <PageHeading>{tr('Datos de pago')}</PageHeading>
       <p>{tr('Los compradores verán estos datos para transferirle. Los pedidos ya creados conservan los datos que tenían.')}</p>
+      <ErrorSummary title={update.summary.length ? t.form.summaryUsted(update.summary.length) : undefined} items={update.summary} />
       <form className={styles.card} onSubmit={submit} aria-label={tr('Datos de pago')}>
-        <TextField label={tr('Banco')} value={bank} onChange={(e) => setBank(e.target.value)} />
-        <Select label={tr('Tipo de cuenta')} value={type} onChange={(e) => setType(e.target.value as typeof type)} options={[{ value: 'savings', label: tr('Ahorros') }, { value: 'checking', label: tr('Corriente') }]} />
-        <TextField label={tr('Número de cuenta')} hint={tr('Solo dígitos, entre 6 y 20')} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} error={update.issues.find((i) => i.field.includes('accountNumber'))?.issue} />
-        <TextField label={tr('Titular')} hint={tr('Entre 2 y 80 caracteres')} value={holder} onChange={(e) => setHolder(e.target.value)} />
+        <TextField id="pay-bankName" label={tr('Banco')} value={bank} onChange={(e) => setBank(e.target.value)} error={update.fieldError('instructions.bankName') ?? update.fieldError('instructions')} />
+        <Select id="pay-accountType" error={update.fieldError('instructions.accountType')} label={tr('Tipo de cuenta')} value={type} onChange={(e) => setType(e.target.value as typeof type)} options={[{ value: 'savings', label: tr('Ahorros') }, { value: 'checking', label: tr('Corriente') }]} />
+        <TextField id="pay-accountNumber" label={tr('Número de cuenta')} hint={tr('Solo dígitos, entre 6 y 20')} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} error={update.fieldError('instructions.accountNumber')} />
+        <TextField id="pay-holderName" label={tr('Titular')} hint={tr('Entre 2 y 80 caracteres')} value={holder} onChange={(e) => setHolder(e.target.value)} error={update.fieldError('instructions.holderName')} />
         {update.refusal && <ExplainabilityBanner focusOnMount decision={update.refusal} />}
-        {update.issues.length > 0 && <Banner tone="refusal"><p>{update.issues.map((i) => i.issue).join(' ')}</p></Banner>}
+        {update.failure && <Banner focusOnMount tone="refusal"><p>{update.failure}</p></Banner>}
         <Button type="submit" variant="primary" pending={update.pending}>{tr('Guardar')}</Button>
       </form>
     </section>
@@ -223,7 +240,7 @@ export function BalancePage() {
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [uploadKey, setUploadKey] = useState<string | null>(null);
-  const request = useAction('commission.requestTopUp', { invalidates: ['commission.myTopUps'], success: tr('Enviaste tu recarga. Te avisamos aquí cuando la revisemos.'), what: tr('tu recarga') });
+  const request = useAction('commission.requestTopUp', { invalidates: ['commission.myTopUps'], success: tr('Enviaste tu recarga. Te avisamos aquí cuando la revisemos.'), what: tr('tu recarga'), fields: TOPUP_FIELDS });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!uploadKey) return;
@@ -250,11 +267,11 @@ export function BalancePage() {
 
       <h2>{tr('Recargar')}</h2>
       <form className={styles.card} onSubmit={submit} aria-label={tr('Recargar saldo')}>
-        <TextField label={tr('Valor transferido')} hint={tr('Entre $20.000 y $10.000.000')} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        <TextField label={tr('Referencia de la transferencia')} hint={tr('Entre 4 y 40 caracteres, como aparece en tu banco')} value={reference} onChange={(e) => setReference(e.target.value)} />
+        <ErrorSummary items={request.summary} />
+        <TextField id="topup-amount" label={tr('Valor transferido')} hint={tr('Entre $20.000 y $10.000.000')} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} error={request.fieldError('amountCop')} />
+        <TextField id="topup-reference" label={tr('Referencia de la transferencia')} hint={tr('Entre 4 y 40 caracteres, como aparece en tu banco')} value={reference} onChange={(e) => setReference(e.target.value)} error={request.fieldError('transferReference')} />
         <UploadDropzone label={tr('Comprobante de la transferencia')} getTicket={() => call('commission.createTopUpProofUpload', {})} onUploaded={setUploadKey} />
         {request.refusal && <ExplainabilityBanner focusOnMount decision={request.refusal} />}
-        {request.issues.length > 0 && <Banner tone="refusal"><p>{request.issues.map((i) => i.issue).join(' ')}</p></Banner>}
         {request.failure && <Banner focusOnMount tone="refusal"><p>{request.failure}</p></Banner>}
         {uploadKey ? <Button type="submit" variant="primary" pending={request.pending}>{tr('Enviar recarga')}</Button> : <p className={styles.meta}>{tr('Sube el comprobante para poder enviar la recarga.')}</p>}
       </form>

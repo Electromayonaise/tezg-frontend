@@ -16,13 +16,14 @@ import { ErrorSummary } from '../../ui/patterns/ErrorSummary';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { SearchField } from '../../ui/patterns/SearchField';
-import { useAction } from '../../ui/patterns/useAction';
+import { useAction, type FieldMap } from '../../ui/patterns/useAction';
 import { Button } from '../../ui/primitives/Button';
 import { Checkbox, Select, Textarea } from '../../ui/primitives/controls';
 import { Pager, TabNav } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
 import styles from '../../ui/patterns/page.module.css';
+import prim from '../../ui/primitives/primitives.module.css';
 
 import { tr } from '../../i18n/tr';
 const CITIES = [
@@ -43,19 +44,19 @@ export function SellerProfileStepPage() {
   const [phone, setPhone] = useState('+573');
   const [city, setCity] = useState('Bogotá');
   const [consent, setConsent] = useState(false);
-  // Submitting without the consent used to do nothing at all (QA 2026-12, VEN-09): now it says why and points at the box.
+  // Submitting without the consent used to do nothing at all (QA 2026-12, VEN-09): now the summary says why, links to
+  // the box, and the box carries the same message.
   const [askedConsent, setAskedConsent] = useState(false);
-  const complete = useAction('access.completeIndividualProfile', { invalidates: ['auth'], success: tr('Completaste tu perfil de vendedor.'), what: tr('tu perfil') });
+  const complete = useAction('access.completeIndividualProfile', { invalidates: ['auth'], success: tr('Completaste tu perfil de vendedor.'), what: tr('tu perfil'), fields: PROFILE_FIELDS });
   const consentError = !consent && (askedConsent || complete.issues.length > 0) ? tr('Debes aceptar para vender como persona.') : undefined;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const c = CITIES.find((x) => x.value === city)!;
     if (!consent) {
       setAskedConsent(true);
-      document.getElementById('profile-consent')?.focus();
       return;
     }
-    const ok = await complete.run({ displayName: name.trim(), contactPhone: phone.trim(), phoneSharingConsent: true, phoneSharingConsentVersion: 'phone-v1', defaultMeetingPoint: { lat: c.lat, lng: c.lng, city: c.value } });
+    const ok = await complete.run({ displayName: name.trim(), contactPhone: colombianPhone(phone), phoneSharingConsent: true, phoneSharingConsentVersion: 'phone-v1', defaultMeetingPoint: { lat: c.lat, lng: c.lng, city: c.value } });
     if (ok) navigate('/vender/nueva');
   };
   // The profile is written once (the backend refuses a second write with IndividualSellerProfileAlreadyComplete) and no
@@ -83,13 +84,13 @@ export function SellerProfileStepPage() {
       <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
       <p>{tr('Antes de publicar como persona, cuéntales a los compradores cómo te llamas, cómo contactarte y dónde se pueden encontrar. Toma un minuto.')}</p>
       <ErrorSummary items={[
-        ...complete.issues.map((i) => ({ fieldId: `profile-${i.field}`, message: i.issue })),
-        ...(consentError ? [{ fieldId: 'profile-consent', message: consentError }] : []),
+        ...complete.summary.filter((i) => i.fieldId !== 'profile-consent'),
+        ...(consentError ? [{ fieldId: 'profile-consent', message: `${tr('Consentimiento')}: ${consentError}` }] : []),
       ]} />
       <form className={styles.card} onSubmit={submit} aria-label={tr('Perfil de vendedor')}>
-        <TextField id="profile-displayName" label={tr('Nombre visible')} hint={tr('Entre 2 y 40 caracteres')} value={name} onChange={(e) => setName(e.target.value)} />
-        <TextField id="profile-contactPhone" label={tr('Celular de contacto')} hint={tr('Formato +573XXXXXXXXX')} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        <Select id="profile-city" label={tr('Punto de encuentro habitual')} value={city} onChange={(e) => setCity(e.target.value)} options={CITIES.map((c) => ({ value: c.value, label: c.value }))} />
+        <TextField id="profile-displayName" label={tr('Nombre visible')} hint={tr('Entre 2 y 40 caracteres')} value={name} onChange={(e) => setName(e.target.value)} error={complete.fieldError('displayName')} />
+        <TextField id="profile-contactPhone" label={tr('Celular de contacto')} hint={tr('Tu celular de 10 dígitos, con o sin +57. Ej.: 315 765 4321')} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={complete.fieldError('contactPhone')} />
+        <Select id="profile-city" label={tr('Punto de encuentro habitual')} value={city} onChange={(e) => setCity(e.target.value)} options={CITIES.map((c) => ({ value: c.value, label: c.value }))} error={complete.fieldError('defaultMeetingPoint')} />
         <Checkbox id="profile-consent" label={tr('Acepto que TEZG muestre mi celular a quien quiera comprarme o intercambiar conmigo.')} checked={consent} onChange={(e) => setConsent(e.target.checked)}
           error={consentError} />
         {complete.refusal && <ExplainabilityBanner focusOnMount decision={complete.refusal} />}
@@ -97,6 +98,34 @@ export function SellerProfileStepPage() {
       </form>
     </section>
   );
+}
+
+const PROFILE_FIELDS: FieldMap = {
+  displayName: { id: 'profile-displayName', label: tr('Nombre visible') },
+  contactPhone: { id: 'profile-contactPhone', label: tr('Celular de contacto') },
+  defaultMeetingPoint: { id: 'profile-city', label: tr('Punto de encuentro habitual') },
+  phoneSharingConsent: { id: 'profile-consent', label: tr('Consentimiento') },
+};
+const SINGLE_FIELDS: FieldMap = {
+  itemRef: { id: 'sell-itemRef', label: tr('Carta o producto') },
+  condition: { id: 'sell-condition', label: tr('Estado') },
+  priceCop: { id: 'sell-priceCop', label: tr('Precio') },
+  quantity: { id: 'sell-quantity', label: tr('Unidades') },
+  description: { id: 'sell-description', label: tr('Descripción') },
+};
+const BUNDLE_FIELDS: FieldMap = {
+  title: { id: 'bundle-title', label: tr('Nombre del lote') },
+  components: { id: 'bundle-components', label: tr('Cartas del lote') },
+  priceCop: { id: 'bundle-priceCop', label: tr('Precio del lote') },
+  description: { id: 'bundle-description', label: tr('Descripción') },
+};
+
+/** A Colombian cell number as the backend's +573XXXXXXXXX: people type it with spaces, or without the +57 (QA VEN-05). */
+export function colombianPhone(typed: string): string {
+  const digits = typed.replace(/[^\d+]/g, '');
+  if (/^3\d{9}$/.test(digits)) return `+57${digits}`;
+  if (/^573\d{9}$/.test(digits)) return `+${digits}`;
+  return digits;
 }
 
 export function CardPicker({ id, label, error, onPick, chosen }: { id?: string; label: string; error?: string | undefined; onPick: (c: CatalogEntry) => void; chosen: CatalogEntry | null }) {
@@ -135,7 +164,7 @@ function SingleForm() {
   const [description, setDescription] = useState('');
   const [trade, setTrade] = useState(false);
   const missingCard = triedWithoutCard && !card;
-  const create = useAction('inventory.create', { invalidates: ['inventory.mine'], success: tr('Publicaste tu carta.'), what: tr('tu publicación') });
+  const create = useAction('inventory.create', { invalidates: ['inventory.mine'], success: tr('Publicaste tu carta.'), what: tr('tu publicación'), fields: SINGLE_FIELDS });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     // Without a card the server is never asked: say so instead of doing nothing (BL-26).
@@ -145,17 +174,17 @@ function SingleForm() {
   };
   return (
     <form className={styles.card} onSubmit={submit} aria-label={tr('Publicar una carta')}>
-      <CardPicker id="sell-itemRef" label={tr('Carta o producto')} chosen={card} onPick={setCard} error={missingCard ? tr('Busca y elige la carta que vas a publicar.') : undefined} />
+      <CardPicker id="sell-itemRef" label={tr('Carta o producto')} chosen={card} onPick={setCard} error={missingCard ? tr('Busca y elige la carta que vas a publicar.') : create.fieldError('itemRef')} />
       <ErrorSummary items={[
         ...(missingCard ? [{ fieldId: 'sell-itemRef', message: tr('Busca y elige la carta que vas a publicar.') }] : []),
-        ...create.issues.map((i) => ({ fieldId: `sell-${i.field}`, message: i.issue })),
+        ...create.summary,
       ]} />
       {card?.kind !== 'sealedProduct' && (
-        <Select id="sell-condition" label={tr('Estado')} value={condition} onChange={(e) => setCondition(e.target.value)} options={['NM', 'LP', 'MP', 'HP', 'DMG'].map((c) => ({ value: c, label: CONDITION_LABEL[c]! }))} />
+        <Select id="sell-condition" label={tr('Estado')} value={condition} onChange={(e) => setCondition(e.target.value)} options={['NM', 'LP', 'MP', 'HP', 'DMG'].map((c) => ({ value: c, label: CONDITION_LABEL[c]! }))} error={create.fieldError('condition')} />
       )}
-      <TextField id="sell-priceCop" label={tr('Precio')} hint={tr('Entre $1.000 y $100.000.000, sin decimales')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-      <TextField id="sell-quantity" label={tr('Unidades')} type="number" min={1} max={999} value={qty} onChange={(e) => setQty(e.target.value)} />
-      <Textarea id="sell-description" label={tr('Descripción (opcional)')} maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+      <TextField id="sell-priceCop" label={tr('Precio')} hint={tr('Entre $1.000 y $100.000.000, sin decimales')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={create.fieldError('priceCop')} />
+      <TextField id="sell-quantity" label={tr('Unidades')} type="number" min={1} max={999} value={qty} onChange={(e) => setQty(e.target.value)} error={create.fieldError('quantity')} />
+      <Textarea id="sell-description" label={tr('Descripción (opcional)')} maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} error={create.fieldError('description')} />
       {individual && <Checkbox label={tr('Abierta a intercambios')} checked={trade} onChange={(e) => setTrade(e.target.checked)} />}
       <p className={styles.meta}>{tr('Se publica en tu punto de encuentro')}{individual ? tr(' del perfil') : tr(' de la tienda')}.</p>
       {create.refusal && <ExplainabilityBanner focusOnMount decision={create.refusal}
@@ -172,7 +201,7 @@ function BundleForm() {
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
   const [components, setComponents] = useState<{ card: CatalogEntry; condition: 'NM' | 'LP' | 'MP' | 'HP' | 'DMG'; perBundleQty: number; quantity: number; on: boolean }[]>([]);
-  const create = useAction('inventory.createBundle', { invalidates: ['inventory.mine'], success: tr('Publicaste tu lote.'), what: tr('tu lote') });
+  const create = useAction('inventory.createBundle', { invalidates: ['inventory.mine'], success: tr('Publicaste tu lote.'), what: tr('tu lote'), fields: BUNDLE_FIELDS });
   const chosen = components.filter((c) => c.on);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -184,10 +213,12 @@ function BundleForm() {
   };
   return (
     <form className={styles.card} onSubmit={submit} aria-label={tr('Publicar un lote')}>
-      <TextField label={tr('Nombre del lote')} hint={tr('Hasta 120 caracteres')} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <ErrorSummary items={create.summary} />
+      <TextField id="bundle-title" label={tr('Nombre del lote')} hint={tr('Hasta 120 caracteres')} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} error={create.fieldError('title')} />
       <CardPicker label={tr('Agregar carta al lote')} chosen={null} onPick={(card) => card.kind === 'card' && setComponents((cs) => cs.some((c) => c.card.catalogEntryId === card.catalogEntryId) ? cs : [...cs, { card, condition: 'NM', perBundleQty: 1, quantity: 1, on: true }])} />
-      <fieldset style={{ border: 0, padding: 0 }}>
+      <fieldset id="bundle-components" tabIndex={-1} style={{ border: 0, padding: 0 }} aria-describedby={create.fieldError('components') ? 'bundle-components-error' : undefined}>
         <legend>{tr('Cartas del lote (al menos dos)')}</legend>
+        {create.fieldError('components') && <p id="bundle-components-error" className={prim.fieldError}>{create.fieldError('components')}</p>}
         {components.length === 0 && <p className={styles.meta}>{tr('Busca y agrega cartas; los productos sellados no pueden ir en un lote.')}</p>}
         <ul className={styles.rowList}>
           {components.map((c, i) => (
@@ -202,9 +233,8 @@ function BundleForm() {
           ))}
         </ul>
       </fieldset>
-      <TextField label={tr('Precio del lote')} hint={tr('Entre $1.000 y $100.000.000')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} />
-      <Textarea label={tr('Descripción (opcional)')} maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-      <ErrorSummary items={create.issues.map((i) => ({ fieldId: `bundle-${i.field}`, message: i.issue }))} />
+      <TextField id="bundle-priceCop" label={tr('Precio del lote')} hint={tr('Entre $1.000 y $100.000.000')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={create.fieldError('priceCop')} />
+      <Textarea id="bundle-description" label={tr('Descripción (opcional)')} maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} error={create.fieldError('description')} />
       {create.refusal && <ExplainabilityBanner focusOnMount decision={create.refusal} />}
       <Button type="submit" variant="primary" pending={create.pending}>{tr('Publicar lote')}</Button>
     </form>

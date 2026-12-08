@@ -51,6 +51,8 @@
 
   .bannerAction { margin-top: var(--space-3); }
 
+  .summary { flex-direction: column; gap: 0; }
+
   .summaryList {
     margin: 0;
     padding-left: var(--space-6);

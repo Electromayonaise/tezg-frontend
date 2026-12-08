@@ -10,7 +10,6 @@ import { EmptyState } from '../../ui/patterns/basics';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { useAction } from '../../ui/patterns/useAction';
-import { Banner } from '../../ui/patterns/Banner';
 import { Button } from '../../ui/primitives/Button';
 import { ConfirmDialog } from '../../ui/primitives/ConfirmDialog';
 import { TabNav } from '../../ui/primitives/nav';
@@ -48,7 +47,9 @@ function Cover({ c }: { c: Row }) {
   // With fewer than three, the cards sit in the middle slots.
   const slots = arts.length === 1 ? [1] : arts.length === 2 ? [0, 2] : [0, 1, 2];
 
-  const rename = useAction('collections.rename', { invalidates: ['collections.list'], success: tr('Cambiaste el nombre de la carpeta.'), what: tr('el cambio de nombre') });
+  const renameId = `rename-${c.collectionId}`;
+  const rename = useAction('collections.rename', { invalidates: ['collections.list'], success: tr('Cambiaste el nombre de la carpeta.'), what: tr('el cambio de nombre'),
+    fields: { name: { id: renameId, label: tr('Nuevo nombre') } } });
   const remove = useAction('collections.delete', { invalidates: ['collections.list'], success: tr('Eliminaste «{0}».', c.name), what: tr('la eliminación') });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -67,8 +68,8 @@ function Cover({ c }: { c: Row }) {
       <div className={styles.cover}>
         {renaming ? (
           <form onSubmit={submit} className={styles.renameForm}>
-            <TextField label={tr('Nuevo nombre')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
-              error={rename.issues.find((i) => i.field === 'name')?.issue} />
+            <TextField id={renameId} label={tr('Nuevo nombre')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
+              error={rename.fieldError('name')} />
             <div className={styles.row}>
               <Button type="submit" variant="primary" pending={rename.pending}>{tr('Guardar')}</Button>
               <Button onClick={() => { setRenaming(false); setName(c.name); }}>{tr('Cancelar')}</Button>
@@ -93,7 +94,6 @@ function Cover({ c }: { c: Row }) {
       </div>
       {rename.refusal && <ExplainabilityBanner focusOnMount decision={rename.refusal} />}
       {remove.refusal && <ExplainabilityBanner focusOnMount decision={remove.refusal} />}
-      {rename.issues.length > 0 && !rename.issues.some((i) => i.field === 'name') && <Banner tone="refusal"><p>{rename.issues.map((i) => i.issue).join(' ')}</p></Banner>}
       <ConfirmDialog open={confirming} title={tr('¿Eliminar «{0}»?', c.name)} confirmLabel={tr('Eliminar carpeta')} pending={remove.pending}
         onCancel={() => setConfirming(false)}
         onConfirm={async () => { if (await remove.run({ collectionId: c.collectionId, confirm: true })) setConfirming(false); }}>
@@ -103,9 +103,12 @@ function Cover({ c }: { c: Row }) {
   );
 }
 
+const NEW_BINDER_FIELDS = { name: { id: 'new-binder-name', label: tr('Nueva carpeta') } };
+
 function NewBinder() {
   const [name, setName] = useState('');
-  const create = useAction('collections.create', { invalidates: ['collections.list'], success: (o) => tr('Creaste la carpeta «{0}».', o.name), what: tr('la carpeta') });
+  const create = useAction('collections.create', { invalidates: ['collections.list'], success: (o) => tr('Creaste la carpeta «{0}».', o.name), what: tr('la carpeta'),
+    fields: NEW_BINDER_FIELDS });
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (await create.run({ name: name.trim() })) setName('');
@@ -114,8 +117,8 @@ function NewBinder() {
     <li className={`${styles.item} ${styles.newItem}`}>
       <form className={styles.newCover} onSubmit={submit} aria-label={tr('Crear carpeta')}>
         <span className={styles.plus} aria-hidden="true">+</span>
-        <TextField label={tr('Nueva carpeta')} hint={tr('Hasta 60 caracteres. Ej.: Promos 2024')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
-          error={create.issues.find((i) => i.field === 'name')?.issue} />
+        <TextField id="new-binder-name" label={tr('Nueva carpeta')} hint={tr('Hasta 60 caracteres. Ej.: Promos 2024')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)}
+          error={create.fieldError('name')} />
         <Button type="submit" variant="primary" pending={create.pending}>{tr('Crear carpeta')}</Button>
         {create.refusal && <ExplainabilityBanner focusOnMount decision={create.refusal} />}
       </form>

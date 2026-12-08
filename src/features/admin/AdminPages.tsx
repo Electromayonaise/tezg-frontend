@@ -13,7 +13,8 @@ import { EmptyState, Facts, StateIndicator } from '../../ui/patterns/basics';
 import { DataTable } from '../../ui/patterns/DataTable';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
 import { QueryView } from '../../ui/patterns/QueryView';
-import { useAction, type ActionState } from '../../ui/patterns/useAction';
+import { ErrorSummary, type SummaryItem } from '../../ui/patterns/ErrorSummary';
+import { useAction, type ActionState, type FieldMap } from '../../ui/patterns/useAction';
 import { Button } from '../../ui/primitives/Button';
 import { ConfirmDialog } from '../../ui/primitives/ConfirmDialog';
 import { Checkbox, Select, Textarea } from '../../ui/primitives/controls';
@@ -30,12 +31,28 @@ const ORDER_STATUS_ADMIN: Record<string, string> = {
   AwaitingPayment: tr('Esperando pago'), Paid: tr('Pagado'), PaymentConfirmed: tr('Pago confirmado'), Closed: tr('Cerrado'), Cancelled: tr('Cancelado'), Expired: tr('Vencido'),
 };
 
-function Outcome({ a }: { a: ActionState }) {
+// A form's field problems read with its visible labels, each linked to its input (QA ADM-08: «listingId: …» in a banner).
+function Outcome({ a }: { a: ActionState & { summary: SummaryItem[] } }) {
   if (a.refusal) return <ExplainabilityBanner focusOnMount decision={a.refusal} surface="admin" />;
   if (a.failure) return <Banner focusOnMount tone="refusal"><p>{a.failure}</p></Banner>;
-  if (a.issues.length) return <Banner tone="refusal"><p>{a.issues.map((i) => `${i.field}: ${i.issue}`).join(' · ')}</p></Banner>;
+  if (a.summary.length) return <ErrorSummary items={a.summary} />;
   return null;
 }
+
+const LISTING_FIELDS: FieldMap = {
+  listingId: { id: 'mod-listingId', label: tr('Identificador de la publicación') },
+  reasonCode: { id: 'mod-listingReason', label: tr('Motivo') },
+  note: { id: 'mod-listingNote', label: tr('Nota') },
+};
+const REASON_FIELDS: FieldMap = {
+  code: { id: 'reason-code', label: tr('Código') },
+  textEsCo: { id: 'reason-text', label: tr('Texto para la tienda') },
+  policy: { id: 'reason-days', label: tr('Días antes de volver a solicitar') },
+};
+const SUPPORT_FIELDS: FieldMap = {
+  'contact.email': { id: 'support-email', label: tr('Correo') },
+  'contact.whatsappE164': { id: 'support-whatsapp', label: tr('WhatsApp') },
+};
 
 function useCursorPages() {
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
@@ -189,8 +206,8 @@ export function ModerationPage() {
   const search = useProcedure('reputation.admin.search', { query: submitted, cursor: null }, { enabled: submitted.length > 0 });
   const hide = useAction('reputation.admin.hide', { invalidates: ['reputation.admin.search', 'reputation.admin.log'], success: tr('Ocultó la reseña.'), what: tr('la moderación') });
   const unhide = useAction('reputation.admin.unhide', { invalidates: ['reputation.admin.search', 'reputation.admin.log'], success: tr('Volvió a mostrar la reseña.'), what: tr('la moderación') });
-  const hideListing = useAction('inventory.admin.hide', { invalidates: ['inventory.admin.log'], success: tr('Ocultó la publicación.'), what: tr('la moderación') });
-  const unhideListing = useAction('inventory.admin.unhide', { invalidates: ['inventory.admin.log'], success: tr('Volvió a mostrar la publicación.'), what: tr('la moderación') });
+  const hideListing = useAction('inventory.admin.hide', { invalidates: ['inventory.admin.log'], success: tr('Ocultó la publicación.'), what: tr('la moderación'), fields: LISTING_FIELDS });
+  const unhideListing = useAction('inventory.admin.unhide', { invalidates: ['inventory.admin.log'], success: tr('Volvió a mostrar la publicación.'), what: tr('la moderación'), fields: LISTING_FIELDS });
   const [target, setTarget] = useState<{ kind: 'review'; id: string; hidden: boolean; text: string } | null>(null);
   const [reason, setReason] = useState('Spam');
   const [note, setNote] = useState('');
@@ -236,10 +253,12 @@ export function ModerationPage() {
         const input = { listingId: listingId.trim(), reasonCode: listingReason as 'Spam', note: listingNote.trim() || null };
         await (listingHide ? hideListing.run(input) : unhideListing.run(input));
       }}>
-        <TextField label={tr('Identificador de la publicación')} hint={tr('El final de la dirección /publicacion/…')} value={listingId} onChange={(e) => setListingId(e.target.value)} />
+        <TextField id="mod-listingId" label={tr('Identificador de la publicación')} hint={tr('El final de la dirección /publicacion/…')} value={listingId} onChange={(e) => setListingId(e.target.value)}
+          error={hideListing.fieldError('listingId') ?? unhideListing.fieldError('listingId')} />
         <Select label={tr('Acción')} value={listingHide ? 'hide' : 'unhide'} onChange={(e) => setListingHide(e.target.value === 'hide')} options={[{ value: 'hide', label: tr('Ocultar') }, { value: 'unhide', label: tr('Volver a mostrar') }]} />
-        <Select label={tr('Motivo')} value={listingReason} onChange={(e) => setListingReason(e.target.value)} options={LISTING_REASONS.map(([value, label]) => ({ value, label }))} />
-        <Textarea label={tr('Nota')} maxLength={500} rows={2} value={listingNote} onChange={(e) => setListingNote(e.target.value)} />
+        <Select id="mod-listingReason" label={tr('Motivo')} value={listingReason} onChange={(e) => setListingReason(e.target.value)} options={LISTING_REASONS.map(([value, label]) => ({ value, label }))} />
+        <Textarea id="mod-listingNote" label={tr('Nota')} maxLength={500} rows={2} value={listingNote} onChange={(e) => setListingNote(e.target.value)}
+          error={hideListing.fieldError('note') ?? unhideListing.fieldError('note')} />
         <Outcome a={hideListing} /><Outcome a={unhideListing} />
         <Button type="submit" variant={listingHide ? 'destructive' : 'primary'} pending={hideListing.pending || unhideListing.pending}>{listingHide ? tr('Ocultar publicación') : tr('Mostrar publicación')}</Button>
       </form>
@@ -479,9 +498,9 @@ export function AuditPage() {
 export function PoliciesPage() {
   const reasons = useProcedure('verification.reasons.list', {});
   const support = useProcedure('orders.supportContact.get', undefined);
-  const upsert = useAction('verification.reasons.upsert', { invalidates: ['verification.reasons.list'], success: tr('Guardó el motivo.'), what: tr('el motivo') });
+  const upsert = useAction('verification.reasons.upsert', { invalidates: ['verification.reasons.list'], success: tr('Guardó el motivo.'), what: tr('el motivo'), fields: REASON_FIELDS });
   const setActive = useAction('verification.reasons.setActive', { invalidates: ['verification.reasons.list'], success: tr('Cambió el motivo.'), what: tr('el motivo') });
-  const setSupport = useAction('orders.supportContact.set', { invalidates: ['orders.supportContact.get'], success: tr('Guardó el contacto de soporte.'), what: tr('el contacto') });
+  const setSupport = useAction('orders.supportContact.set', { invalidates: ['orders.supportContact.get'], success: tr('Guardó el contacto de soporte.'), what: tr('el contacto'), fields: SUPPORT_FIELDS });
   const [code, setCode] = useState('');
   const [text, setText] = useState('');
   const [barred, setBarred] = useState(false);
@@ -501,10 +520,10 @@ export function PoliciesPage() {
           ]} />}
       </QueryView>
       <form className={styles.card} aria-label={tr('Crear o editar motivo')} onSubmit={(e) => { e.preventDefault(); void upsert.run({ code: code.trim(), textEsCo: text.trim(), policy: barred ? { barred: true } : { barred: false, cooldownDays: Number(days) || 0 } }); }}>
-        <TextField label={tr('Código')} hint={tr('En inglés, sin espacios, empieza en mayúscula. Ej.: DataMismatch')} value={code} onChange={(e) => setCode(e.target.value)} />
-        <Textarea label={tr('Texto para la tienda')} hint={tr('Entre 10 y 300 caracteres')} maxLength={300} rows={2} value={text} onChange={(e) => setText(e.target.value)} />
+        <TextField id="reason-code" label={tr('Código')} hint={tr('En inglés, sin espacios, empieza en mayúscula. Ej.: DataMismatch')} value={code} onChange={(e) => setCode(e.target.value)} error={upsert.fieldError('code')} />
+        <Textarea id="reason-text" label={tr('Texto para la tienda')} hint={tr('Entre 10 y 300 caracteres')} maxLength={300} rows={2} value={text} onChange={(e) => setText(e.target.value)} error={upsert.fieldError('textEsCo')} />
         <Checkbox label={tr('Rechazo definitivo (no puede volver a solicitar)')} checked={barred} onChange={(e) => setBarred(e.target.checked)} />
-        {!barred && <TextField label={tr('Días antes de volver a solicitar')} type="number" min={0} max={365} value={days} onChange={(e) => setDays(e.target.value)} />}
+        {!barred && <TextField id="reason-days" error={upsert.fieldError('policy')} label={tr('Días antes de volver a solicitar')} type="number" min={0} max={365} value={days} onChange={(e) => setDays(e.target.value)} />}
         <Outcome a={upsert} />
         <Button type="submit" variant="primary" pending={upsert.pending}>{tr('Guardar motivo')}</Button>
       </form>
@@ -520,8 +539,8 @@ function SupportForm({ initial, action }: { initial: { email: string; whatsappE1
   const [whatsapp, setWhatsapp] = useState(initial.whatsappE164 ?? '');
   return (
     <form className={styles.card} aria-label={tr('Contacto de soporte')} onSubmit={(e) => { e.preventDefault(); void action.run({ contact: { email: email.trim(), whatsappE164: whatsapp.trim() || null } }); }}>
-      <TextField label={tr('Correo')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <TextField label={tr('WhatsApp (opcional)')} hint={tr('Formato +573XXXXXXXXX')} type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+      <TextField id="support-email" label={tr('Correo')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={action.fieldError('contact.email')} />
+      <TextField id="support-whatsapp" error={action.fieldError('contact.whatsappE164')} label={tr('WhatsApp (opcional)')} hint={tr('Formato +573XXXXXXXXX')} type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
       <Outcome a={action} />
       <Button type="submit" variant="primary" pending={action.pending}>{tr('Guardar contacto')}</Button>
     </form>

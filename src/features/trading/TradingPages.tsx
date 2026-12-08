@@ -130,6 +130,12 @@ function Handoff({ offerId }: { offerId: string }) {
   );
 }
 
+// Opening the counteroffer moves focus to its heading, and closing it puts focus back where it was (QA TRD-12, TEC-02:
+// the form opened below the fold with focus left behind, and cancelling dropped it to <body>). Stable, so it runs once
+// per mount, not on every render.
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+const focusById = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
+
 export function TradePage() {
   const { offerId = '' } = useParams();
   const viewer = useViewer();
@@ -163,7 +169,7 @@ export function TradePage() {
             <p><StateIndicator state={s.cls}>{s.label}</StateIndicator>{t.status === 'Open' && <span className={styles.meta}> · {myTurn ? tr('Es tu turno') : tr('Esperando la respuesta de la otra persona')} {' '}{tr('· vence el {0}', fecha(t.expiresAt))}</span>}</p>
             {actions.map((a, i) => a.refusal ? <ExplainabilityBanner key={i} focusOnMount decision={a.refusal} /> : a.failure ? <Banner key={i} focusOnMount tone="refusal"><p>{a.failure}</p></Banner> : null)}
 
-            <h2>{tr('Historial')}</h2>
+            <h2 id="trade-history" tabIndex={-1}>{tr('Historial')}</h2>
             <ol className={styles.rowList} aria-label={tr('Rondas del intercambio')}>
               {t.rounds.map((r) => (
                 <li key={r.round} className={styles.rowItem}>
@@ -176,7 +182,7 @@ export function TradePage() {
             {myTurn && !countering && (
               <div className={styles.actions}>
                 {iAmSeller && <Button variant="primary" pending={accept.pending} onClick={() => void accept.run({ offerId, expectedVersion: t.version })}>{tr('Aceptar')}</Button>}
-                {current && <Button onClick={() => setCountering(current)}>{tr('Contraofertar')}</Button>}
+                {current && <Button id="counter-open" onClick={() => setCountering(current)}>{tr('Contraofertar')}</Button>}
                 <Button variant="destructive" pending={reject.pending} onClick={() => void reject.run({ offerId, expectedVersion: t.version })}>{tr('Rechazar')}</Button>
               </div>
             )}
@@ -187,13 +193,14 @@ export function TradePage() {
               <form className={styles.card} aria-label={tr('Tu contraoferta')} onSubmit={async (e) => {
                 e.preventDefault();
                 if (isEmptyTerms(countering)) { setCounterTriedEmpty(true); return; }
-                if (await counter.run({ offerId, terms: countering, expectedVersion: t.version })) setCountering(null);
+                if (await counter.run({ offerId, terms: countering, expectedVersion: t.version })) { setCountering(null); focusById('trade-history'); }
               }}>
+                <h2 ref={focusOnMount} tabIndex={-1}>{tr('Tu contraoferta')}</h2>
                 <ErrorSummary items={counterEmptyError ? [{ fieldId: 'counter-search', message: counterEmptyError }] : []} />
                 <TermsEditor value={countering} onChange={setCountering} searchId="counter-search" error={counterEmptyError} />
                 <div className={styles.actions}>
                   <Button type="submit" variant="primary" pending={counter.pending}>{tr('Enviar contraoferta')}</Button>
-                  <Button onClick={() => setCountering(null)}>{tr('Cancelar')}</Button>
+                  <Button onClick={() => { setCountering(null); focusById('counter-open'); }}>{tr('Cancelar')}</Button>
                 </div>
               </form>
             )}

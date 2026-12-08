@@ -44,6 +44,8 @@
     border-radius: 14px;
   }
   :root[data-theme='crt'] .section { border-color: var(--border-strong); }
+  .section[data-invalid] { border-color: var(--status-error); }
+  .section:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
   .section legend { float: left; width: 100%; padding: 0; margin-bottom: var(--space-2); font: var(--type-heading); font-size: 1.875rem; line-height: 1.1; }
   .section legend + * { clear: both; }
   :root[data-theme='crt'] .section legend { text-transform: uppercase; }

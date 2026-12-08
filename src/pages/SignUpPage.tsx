@@ -58,7 +58,8 @@ export default function SignUpPage() {
       intro={<p className={styles.intro}>{tr('Guarda tus cartas con su valor en pesos, compra a tiendas verificadas e intercambia con otros coleccionistas.')}</p>}>
         <ErrorSummary items={summary} />
         {result ? (
-          <Banner tone={result.tone}><p>{result.text}</p></Banner>
+          // The form goes away on success, so focus moves to the result instead of falling to <body> (QA AUTH-03).
+          <Banner key={result.text} focusOnMount tone={result.tone}><p>{result.text}</p></Banner>
         ) : null}
         {result?.tone !== 'done' && (
           <form className={styles.form} onSubmit={onSubmit} noValidate aria-label={tr('Crear cuenta')}>
