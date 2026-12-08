@@ -14,7 +14,6 @@ export const themes = {
     fonts: { body: 'Martian Mono', display: 'VT323', code: 'Martian Mono' },
     background: { landing: 'CRTWarp', app: 'GradientASCII' },
     variants: {
-      ValuationChart: 'AsciiChart',
       Loader: 'TrackingBar',
       Frame: 'BoxFrame',
       CollectionTile: 'TapeSpine',

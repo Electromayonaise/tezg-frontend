@@ -44,6 +44,13 @@ describe('PriceHistoryChart periods', () => {
     expect(yTicks(48_000)).toEqual([0, 20_000, 40_000, 60_000]);
     expect(yTicks(0).length).toBe(2);
   });
+
+  it('fits the axis to prices that move little against their level (QA 2026-12, IPD-11)', () => {
+    expect(yTicks(40_000, 38_000)).toEqual([38_000, 38_500, 39_000, 39_500, 40_000]);
+    expect(yTicks(100, 100)).toEqual([98, 100, 102]);
+    expect(yTicks(160, 100)).toEqual([100, 120, 140, 160]);
+    expect(yTicks(160, 60)).toEqual([0, 50, 100, 150, 200]);
+  });
 });
 
 describe('PriceHistoryChart', () => {
@@ -83,8 +90,33 @@ describe('PriceHistoryChart', () => {
   });
 
   it('draws one platform without the average', () => {
-    render(<PriceHistoryChart series={[cm]} from={FROM} to={TO} label="Precio" />);
+    render(<PriceHistoryChart series={[tcg]} from={FROM} to={TO} label="Precio" />);
     expect(screen.getByRole('slider')).not.toHaveAccessibleDescription(/promedio/);
     expect(screen.queryByText('Barras: promedio de las plataformas')).toBeNull();
+  });
+
+  it('says a price seen once is being tracked, instead of drawing a lone bar (QA 2026-12, CAS-06)', () => {
+    render(<PriceHistoryChart series={[cm]} from={FROM} to={TO} label="Precio" />);
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.getByText('Empezamos a seguir este precio el 2 dic 2026. En unos días verás si sube o baja.')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Último precio de cada plataforma' })).toHaveTextContent('Cardmarket $200');
+  });
+
+  it('draws the average as a dotted line, not bars, on an axis fitted to the data (IPD-11)', () => {
+    const a: PriceSeries = { label: 'TCGplayer', slot: 0, points: [{ at: '2026-12-01T15:00:00Z', cop: 39_000 }, { at: '2026-12-03T15:00:00Z', cop: 40_000 }] };
+    const b: PriceSeries = { label: 'Cardmarket', slot: 1, points: [{ at: '2026-12-01T15:00:00Z', cop: 38_000 }, { at: '2026-12-03T15:00:00Z', cop: 38_500 }] };
+    render(<PriceHistoryChart series={[a, b]} from={FROM} to={TO} label="Precio" />);
+    expect(screen.getByRole('slider')).toHaveAccessibleDescription(/; la línea punteada es el promedio de las plataformas\./);
+    expect(screen.getByText('Línea punteada: promedio de las plataformas')).toBeInTheDocument();
+  });
+
+  it('keeps the floating figures inside the chart (QA 2026-12, CAT-01)', async () => {
+    const user = userEvent.setup();
+    render(<PriceHistoryChart series={[tcg, cm]} from={FROM} to={TO} label="Precio" />);
+    await user.tab();
+    const box = screen.getByText('$160').closest('div')!;
+    const left = parseFloat(box.style.left);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(left).toBeLessThanOrEqual(640);
   });
 });

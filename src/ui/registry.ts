@@ -103,8 +103,8 @@ export const OWN: RegistryEntry[] = [
   own('DataTable', 'patterns', 'Patrones', 'Admin queues, ledger'),
   own('RatingSummary', 'patterns', 'Patrones', 'Seller profile'),
   own('QueryView', 'patterns', 'Patrones', 'Every read'),
-  own('AsciiArt', 'ascii', 'ASCII', 'Valuation chart in CRT/VHS'),
-  own('AsciiChart', 'ascii', 'ASCII', 'Charts in CRT/VHS'),
+  own('AsciiArt', 'ascii', 'ASCII', 'CRT/VHS art'),
+  own('AsciiChart', 'ascii', 'ASCII', 'Unused since QA 2026-12 (BL-46): every look draws the SVG chart'),
   own('VhsOverlay', 'ascii', 'ASCII', 'CRT/VHS screen layer'),
 ];
 

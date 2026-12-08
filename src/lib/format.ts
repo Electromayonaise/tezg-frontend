@@ -87,6 +87,19 @@ export function dia(instant: Instant): string {
   return uiLanguage() === 'en' ? `${name} ${day}, ${year}` : `${day} ${name} ${year}`;
 }
 
+/** "6 oct"; in English "Oct 6": a day on a chart axis, where the year is the axis's. */
+export function diaCorto(instant: Instant): string {
+  const { month, day } = bogota(instant);
+  const name = L().months[month - 1];
+  return uiLanguage() === 'en' ? `${name} ${day}` : `${day} ${name}`;
+}
+
+/** "oct 2026"; in English "Oct 2026" (QA 2026-12, CAT-02: the English axis lost the month). */
+export function mes(instant: Instant): string {
+  const { year, month } = bogota(instant);
+  return `${L().months[month - 1]} ${year}`;
+}
+
 /** "9:40 a. m.", "3:00 p. m."; in English "9:40 AM", "3:00 PM". */
 export function hora(instant: Instant): string {
   const { hour, minute } = bogota(instant);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setUiLanguageForTest } from '../i18n/language';
-import { cop, dia, distance, fecha, hora, percent, relative, usd } from './format';
+import { cop, dia, diaCorto, distance, fecha, hora, mes, percent, relative, usd } from './format';
 
 // Spaces in the output are non-breaking; compare with plain spaces.
 const plain = (s: string) => s.replace(/\u00A0/g, ' ');
@@ -63,6 +63,13 @@ describe('dates, in Bogotá time whatever the device zone', () => {
   });
 });
 
+describe('chart axis dates', () => {
+  it('writes a short day and a month in Spanish', () => {
+    expect(diaCorto('2026-11-06T17:00:00Z')).toBe('6 nov');
+    expect(mes('2025-12-01T05:00:00Z')).toBe('dic 2025');
+  });
+});
+
 describe('the English interface (decision log Impl-2 #67)', () => {
   beforeEach(() => setUiLanguageForTest('en'));
   afterEach(() => setUiLanguageForTest('es'));
@@ -77,6 +84,11 @@ describe('the English interface (decision log Impl-2 #67)', () => {
     expect(dia('2026-10-07T03:00:00Z')).toBe('Oct 6, 2026');
     expect(plain(fecha('2026-09-29T20:00:00Z'))).toBe('Sep 29, 2026, 3:00 PM');
     expect(plain(hora('2026-10-01T05:00:00Z'))).toBe('12:00 AM');
+  });
+
+  it('keeps the month on a chart axis (QA 2026-12, CAT-02: "1, 2026" and "Nov 6,")', () => {
+    expect(mes('2025-12-01T05:00:00Z')).toBe('Dec 2025');
+    expect(diaCorto('2026-11-06T17:00:00Z')).toBe('Nov 6');
   });
 
   it('writes relative times in English', () => {

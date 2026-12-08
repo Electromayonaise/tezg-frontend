@@ -9,7 +9,9 @@
   .nameEn { margin: 0 0 var(--space-2); font: var(--type-heading); font-size: 1.05rem; color: var(--ink-secondary); }
 
   .detail { display: grid; gap: var(--space-8); align-items: start; }
-  @media (min-width: 860px) { .detail { grid-template-columns: minmax(16rem, 22rem) 1fr; } }
+  /* Two columns from an upright iPad (QA 2026-12, BL-39: at 768–859 px the art sat alone above a 350 px gap). */
+  @media (min-width: 768px) { .detail { grid-template-columns: minmax(14rem, 18rem) 1fr; gap: var(--space-6); } }
+  @media (min-width: 960px) { .detail { grid-template-columns: minmax(16rem, 22rem) 1fr; gap: var(--space-8); } }
 
   .detail > * { min-width: 0; }
   /* The language and rarity of a card, beside its set: plain bordered tags, not buttons. */

@@ -173,3 +173,64 @@ test.describe('forms that used to fail in silence', () => {
     await expect(page.getByRole('button', { name: 'Guardar perfil' })).toHaveCount(0);
   });
 });
+
+// Lote 3 (BACKLOG.md §4): the charts and the card page on a phone and an iPad.
+async function firstCard(page: Page): Promise<string> {
+  const input = encodeURIComponent(JSON.stringify({ filters: {}, page: 1, pageSize: 1 }));
+  const body = (await (await page.request.get(`/api/trpc/catalog.browse?input=${input}`)).json()) as { result: { data: { entries: { catalogEntryId: string }[] } } };
+  return body.result.data.entries[0]!.catalogEntryId;
+}
+
+test.describe('charts', () => {
+  test('the price figures stay inside the chart wherever the finger or pointer is (BL-37)', async ({ page }) => {
+    await page.goto(`/c/${await firstCard(page)}?periodo=365`);
+    const plot = page.getByRole('slider', { name: /usa las flechas/ });
+    await expect(plot).toBeVisible();
+    const chart = await plot.boundingBox();
+    const hit = await plot.locator('svg rect[fill="transparent"]').boundingBox();
+    for (const at of [0.02, 0.3, 0.45, 0.6, 0.98]) {
+      await page.mouse.move(hit!.x + hit!.width * at, hit!.y + hit!.height / 2);
+      const tip = plot.locator('[class*="chartTip"]');
+      await expect(tip).toBeVisible();
+      const box = await tip.boundingBox();
+      expect(box!.x, `figures at ${at}`).toBeGreaterThanOrEqual(chart!.x - 1);
+      expect(box!.x + box!.width, `figures at ${at}`).toBeLessThanOrEqual(chart!.x + chart!.width + 1);
+    }
+  });
+
+  test('in English, the one-year axis names the month (BL-37, CAT-02)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tezg.uiLanguage', 'en'));
+    await page.goto(`/c/${await firstCard(page)}?periodo=365`);
+    const plot = page.getByRole('slider');
+    await expect(plot).toBeVisible();
+    const ticks = await plot.locator('svg[class*="chartCanvas"] text').allTextContents();
+    const months = ticks.filter((t) => /^[A-Z][a-z]{2} \d{4}$/.test(t));
+    expect(months.length, ticks.join(' | ')).toBeGreaterThanOrEqual(2);
+    expect(new Set(months).size).toBe(months.length);
+    await plot.focus();
+    await page.keyboard.press('End');
+    await expect(plot).toHaveAttribute('aria-valuetext', /^[A-Z][a-z]{2} \d{4}, /);
+  });
+
+  test('the collection value history is the axed chart, not block characters or a bare line (BL-46)', async ({ page }) => {
+    await signIn(page, CAMILA);
+    const body = (await (await page.request.get(`/api/trpc/collections.list?input=${encodeURIComponent('{}')}`)).json()) as { result: { data: { collections: { collectionId: string }[] } } };
+    await page.goto(`/coleccion/${body.result.data.collections[0]!.collectionId}/valor/historial?periodo=90`);
+    const plot = page.getByRole('slider', { name: /Valor de la colección/ });
+    await expect(plot).toBeVisible();
+    const svg = await plot.locator('svg[class*="chartCanvas"]').boundingBox();
+    expect(svg!.height).toBeGreaterThanOrEqual(200);
+    expect(await plot.locator('svg[class*="chartCanvas"] text').allTextContents()).toContainEqual(expect.stringMatching(/^\$/));
+    await expect(page.locator('.ascii-art')).toHaveCount(0);
+  });
+
+  test('on an upright iPad the card page has two columns (BL-39)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'one column on a phone');
+    await page.goto(`/c/${await firstCard(page)}`);
+    const columns = page.locator('main article > *');
+    await expect(columns.nth(1)).toBeVisible();
+    const [art, data] = [await columns.nth(0).boundingBox(), await columns.nth(1).boundingBox()];
+    expect(data!.x).toBeGreaterThan(art!.x + art!.width - 1);
+    expect(Math.abs(data!.y - art!.y)).toBeLessThan(40);
+  });
+});
