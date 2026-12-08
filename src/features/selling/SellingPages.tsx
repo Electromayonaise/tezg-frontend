@@ -284,10 +284,11 @@ function MyListing({ l, individual }: { l: Mine; individual: boolean }) {
         <StateIndicator state={l.availability === 0 && l.state === 'Active' ? 'inert' : s.cls}>{l.availability === 0 && l.state === 'Active' ? tr('Agotada') : s.label}</StateIndicator>
       </div>
       <div className={styles.actions}>
-        <Button onClick={() => setEditing((v) => !v)}>{editing ? tr('Cerrar') : tr('Editar')}</Button>
+        {/* Each button names its listing: a reader otherwise hears «Editar, Desactivar» once per row (QA 2026-12, TEC-06). */}
+        <Button aria-expanded={editing} aria-label={editing ? tr('Cerrar «{0}»', l.title) : tr('Editar «{0}»', l.title)} onClick={() => setEditing((v) => !v)}>{editing ? tr('Cerrar') : tr('Editar')}</Button>
         {l.state === 'Deactivated'
-          ? <Button pending={reactivate.pending} onClick={() => void reactivate.run({ listingId: l.listingId })}>{tr('Reactivar')}</Button>
-          : <Button pending={deactivate.pending} onClick={() => void deactivate.run({ listingId: l.listingId })}>{tr('Desactivar')}</Button>}
+          ? <Button pending={reactivate.pending} aria-label={tr('Reactivar «{0}»', l.title)} onClick={() => void reactivate.run({ listingId: l.listingId })}>{tr('Reactivar')}</Button>
+          : <Button pending={deactivate.pending} aria-label={tr('Desactivar «{0}»', l.title)} onClick={() => void deactivate.run({ listingId: l.listingId })}>{tr('Desactivar')}</Button>}
       </div>
       {editing && (
         <div className={styles.card} style={{ width: '100%' }}>

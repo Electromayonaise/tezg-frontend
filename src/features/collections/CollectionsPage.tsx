@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../ui/primitives/ConfirmDialog';
 import { TabNav } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
+import { useDisclosure } from '../../ui/primitives/useDisclosure';
 import { spineColor } from './spine';
 import styles from './collections.module.css';
 
@@ -37,6 +38,7 @@ function Cover({ c }: { c: Row }) {
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(c.name);
   const [confirming, setConfirming] = useState(false);
+  const menu = useDisclosure();
   const view = useProcedure('collections.binder', { collectionId: c.collectionId, sort: ['manual' as const], setId: null });
   const firsts = (view.data?.entries ?? []).slice(0, 3);
   const cards = useCardEntries(firsts.flatMap((e) => (e.catalogEntryId ? [e.catalogEntryId] : [])));
@@ -81,7 +83,7 @@ function Cover({ c }: { c: Row }) {
             <p className={styles.count}>{c.entryCount === 0 ? tr('Vacía') : c.entryCount === 1 ? tr('1 carta') : tr('{0} cartas', c.entryCount)}</p>
             <div className={styles.tools}>
               <Link className={styles.toolLink} to={`/coleccion/${c.collectionId}/valor`}>{tr('Ver valor')}</Link>
-              <details className={styles.menu}>
+              <details ref={menu} className={styles.menu}>
                 <summary aria-label={tr('Opciones de «{0}»', c.name)}><span aria-hidden="true">•••</span></summary>
                 <div className={styles.menuList}>
                   <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setRenaming(true); }}>{tr('Cambiar nombre')}</button>

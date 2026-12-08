@@ -80,7 +80,8 @@
   .menu summary:hover, .menu[open] summary { background: var(--accent-soft); color: var(--ink-primary); }
   .menu summary:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .menuList {
-    position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 5;
+    /* It opens downward, so it no longer covers the binder's name (QA 2026-12, IPD-13). */
+    position: absolute; right: 0; top: calc(100% + 4px); z-index: 5;
     display: grid; min-width: 12rem; padding: var(--space-1); white-space: nowrap;
     background: var(--surface-overlay); border: 1px solid var(--border-strong); border-radius: 8px;
     box-shadow: 0 18px 30px -12px rgb(0 0 0 / 0.6);

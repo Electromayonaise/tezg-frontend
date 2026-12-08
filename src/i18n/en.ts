@@ -1317,4 +1317,8 @@ export const en = {
   'debe empezar por https://': 'must start with https://',
   'falta al menos uno': 'at least one is missing',
   'no puede quedar vacío': 'cannot be empty',
+  'Cerrar «{0}»': 'Close “{0}”',
+  'Editar «{0}»': 'Edit “{0}”',
+  'Reactivar «{0}»': 'Reactivate “{0}”',
+  'Desactivar «{0}»': 'Deactivate “{0}”',
 } as const;

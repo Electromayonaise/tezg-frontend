@@ -2,7 +2,7 @@
 // (decision log Impl-2 #67). Native radios in a native disclosure, so it works by keyboard and screen reader with
 // no script beyond the change handler.
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { saveToAccount } from '../../api/preferences';
 import { SESSION_KEY, useViewer, type Viewer } from '../../api/session';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -12,29 +12,14 @@ import {
   type Preferences,
 } from '../../i18n/language';
 import { tr } from '../../i18n/tr';
+import { useDisclosure } from '../../ui/primitives/useDisclosure';
 import styles from './layouts.module.css';
 
 export function LookSwitch({ inDrawer = false }: { inDrawer?: boolean }) {
   const { look, stored, choose } = useTheme();
-  const disclosure = useRef<HTMLDetailsElement>(null);
   // In the header the panel floats over the page, so Escape and a click elsewhere close it, as any menu does
   // (QA 2026-12, BL-27). In the drawer it opens in place and the drawer's own Escape closes everything.
-  useEffect(() => {
-    if (inDrawer) return;
-    const onKey = (e: KeyboardEvent) => {
-      const el = disclosure.current;
-      if (e.key !== 'Escape' || !el?.open) return;
-      el.open = false;
-      el.querySelector('summary')?.focus();
-    };
-    const onPointer = (e: PointerEvent) => {
-      const el = disclosure.current;
-      if (el?.open && !el.contains(e.target as Node)) el.open = false;
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onPointer); };
-  }, [inDrawer]);
+  const disclosure = useDisclosure(!inDrawer);
   const modeChoice = stored.mode ?? 'system';
   const viewer = useViewer();
   const client = useQueryClient();

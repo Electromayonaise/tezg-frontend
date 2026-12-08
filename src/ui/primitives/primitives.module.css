@@ -120,6 +120,17 @@
     border-width: 2px;
   }
 
+  /* The password and its «Mostrar» toggle on one row; the toggle names its field for a screen reader only. */
+  .withReveal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+  .reveal {
+    min-height: var(--target-min); min-width: var(--target-min); padding: 0 var(--space-3);
+    font: inherit; font-weight: 600; color: var(--accent); cursor: pointer;
+    background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  }
+  .reveal[aria-pressed='true'] { background: var(--accent-soft); color: var(--ink-primary); }
+  .reveal:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  .revealName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
   /* iOS zooms into any field under 16 px when it takes focus (QA 2026-12, BL-15). */
   @media (pointer: coarse) {
     .input { font-size: max(1em, 16px); }

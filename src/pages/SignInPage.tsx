@@ -104,6 +104,7 @@ export default function SignInPage() {
           id="signin-password"
           label={t.signIn.password}
           type="password"
+          reveal
           autoComplete="current-password"
           enterKeyHint="go"
           error={errors.password?.message}

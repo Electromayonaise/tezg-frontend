@@ -54,9 +54,9 @@ export function Pager({ hasPrevious, hasNext, onPrevious, onNext, status }: Page
   if (!hasPrevious && !hasNext) return null;
   return (
     <nav aria-label={tr('Paginación')} className={styles.pager}>
-      {hasPrevious ? <Button onClick={onPrevious}><Osd>{tr('◀◀ REW')}</Osd> {' '}{tr('Anterior')}</Button> : <span />}
+      {hasPrevious ? <Button onClick={onPrevious}><span aria-hidden="true" className={styles.pagerArrow}>‹</span><span className={styles.pagerWords}><Osd>{tr('◀◀ REW')}</Osd> {' '}{tr('Anterior')}</span></Button> : <span />}
       {status && <span className={styles.pagerStatus}>{status}</span>}
-      {hasNext ? <Button onClick={onNext}>{tr('Siguiente')}{' '}<Osd>{tr('FF ▶▶')}</Osd></Button> : <span />}
+      {hasNext ? <Button onClick={onNext}><span className={styles.pagerWords}>{tr('Siguiente')}{' '}<Osd>{tr('FF ▶▶')}</Osd></span><span aria-hidden="true" className={styles.pagerArrow}>›</span></Button> : <span />}
     </nav>
   );
 }
