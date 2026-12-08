@@ -1441,4 +1441,5 @@ export const en = {
   'definitivo': 'final',
   '{0} de 5 · {1}': '{0} of 5 · {1}',
   '¿Aprobar la solicitud de {0}?': 'Approve {0}\'s application?',
+  'Elige tu ciudad': 'Choose your city',
 } as const;

@@ -108,8 +108,8 @@ export function FxRating({ value, onChange, label, error, id = 'rating' }: { val
     );
   }
   return (
-    <div id={id} tabIndex={-1} className={styles.segmentWrap}>
-      <span className={styles.segmentLabel}>{label}</span>
+    <div id={id} tabIndex={-1} className={styles.segmentWrap} role="group" aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined}>
+      <span id={`${id}-label`} className={styles.segmentLabel}>{label}</span>
       <Suspense fallback={null}>
         <PeekRatingRB value={value} onChange={(v: number) => onChange(v)} labels={words} starLabels={words.map((w, i) => tr('{0} de 5, {1}', i + 1, w))}
           allowClear={false} activeColor="var(--contrast)" idleColor="var(--ink-disabled)" ariaLabel={label} />

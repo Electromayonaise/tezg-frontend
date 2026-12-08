@@ -6,6 +6,7 @@
   .error { margin: 0; font: var(--type-meta); color: var(--status-error); }
   .error::before { content: '! '; font-weight: 700; }
   .counter { margin: 0; font: var(--type-meta); color: var(--ink-secondary); text-align: right; }
+  .counter:empty { position: absolute; } /* the quiet counter's waiting live region takes no room */
 
   .select, .textarea {
     min-height: var(--target-min);

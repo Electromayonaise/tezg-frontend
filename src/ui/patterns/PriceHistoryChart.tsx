@@ -108,7 +108,7 @@ export function yTicks(max: number, min = 0): number[] {
   const flat = fitted && min === max;
   const ticks = [fitted ? Math.floor(min / step) * step - (flat ? step : 0) : 0];
   while (ticks.length < 2 || ticks[ticks.length - 1]! < max) ticks.push(ticks[ticks.length - 1]! + step);
-  if (flat) ticks.push(max + step);
+  if (flat) ticks.push(ticks[ticks.length - 1]! + step);
   return ticks;
 }
 

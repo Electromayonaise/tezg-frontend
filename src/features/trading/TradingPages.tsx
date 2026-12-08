@@ -114,14 +114,22 @@ type TradeOffer = OutputOf<'trading.mine'>['offers'][number];
 /**
  * The listing behind a trade and the reader's side of it: the seller is whoever published the card. The other side's
  * name is known only when it is the seller (from their public profile); the offer does not carry the proposer's.
+ * A deactivated or hidden listing is not served, so then the side comes from the reader's sent offers (first page):
+ * an offer there is the reader's own, so the proposer can still withdraw it. The offer carrying the reader's role
+ * is Lote B work.
  */
-function useTradeSides(listingId: string) {
+function useTradeSides(listingId: string, offerId: string) {
   const viewer = useViewer();
   const listing = useProcedure('inventory.get', { listingId }, { enabled: Boolean(listingId) });
+  const sent = useProcedure('trading.mine', { side: 'sent', cursor: null }, { enabled: listing.isError });
   const sellerId = listing.data?.sellerId ?? '';
-  const known = Boolean(listing.data && viewer.data);
-  const role: TradeRole = known && sellerId === viewer.data?.userId ? 'seller' : 'proposer';
-  const profile = useProcedure('reputation.profile', { userId: sellerId, page: 1 }, { enabled: known && role === 'proposer' });
+  const fromListing = Boolean(listing.data && viewer.data);
+  const mine = listing.isError && sent.data ? sent.data.offers.some((o) => o.offerId === offerId) : null;
+  // Not on the first page of sent offers is «received» only when there is no other page.
+  const fromSent = mine === true || (mine === false && sent.data?.nextCursor === null);
+  const known = fromListing || fromSent;
+  const role: TradeRole = fromListing ? (sellerId === viewer.data?.userId ? 'seller' : 'proposer') : mine ? 'proposer' : 'seller';
+  const profile = useProcedure('reputation.profile', { userId: sellerId, page: 1 }, { enabled: fromListing && role === 'proposer' });
   const otherName = role === 'proposer' ? profile.data?.seller.displayName ?? null : null;
   return { listing: listing.data ?? null, known, role, otherName };
 }
@@ -132,7 +140,7 @@ function useTradeSides(listingId: string) {
  * never share a link name.
  */
 function TradeRow({ offer: o }: { offer: TradeOffer }) {
-  const { listing, known, role, otherName } = useTradeSides(o.listingId);
+  const { listing, known, role, otherName } = useTradeSides(o.listingId, o.offerId);
   const s = OFFER_STATUS[o.status] ?? { cls: 'inert' as const, label: o.status };
   const last = o.rounds.filter((r) => r.terms).at(-1);
   const lastMove = o.rounds.at(-1);
@@ -191,7 +199,7 @@ const focusById = (id: string) => requestAnimationFrame(() => document.getElemen
 export function TradePage() {
   const { offerId = '' } = useParams();
   const trade = useProcedure('trading.get', { offerId }, { poll: true });
-  const { listing, known, role: myRole, otherName } = useTradeSides(trade.data?.listingId ?? '');
+  const { listing, known, role: myRole, otherName } = useTradeSides(trade.data?.listingId ?? '', offerId);
   const iAmSeller = myRole === 'seller';
   const [confirming, setConfirming] = useState<'reject' | 'withdraw' | null>(null);
   const [countering, setCountering] = useState<Terms | null>(null);

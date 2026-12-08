@@ -1,6 +1,6 @@
 // /publicacion/:listingId — listing detail (FRONTEND_PLAN.md §8): what is for sale, its price and availability, the
 // seller, and the one next step the listing allows: buy from a shop, contact an individual seller, or offer a trade.
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { cardAlt, useCardEntry } from '../../api/catalog';
 import { useProcedure } from '../../api/query';
 import { CardArt } from '../../ui/patterns/CardArt';
@@ -81,26 +81,25 @@ export default function ListingPage() {
 }
 
 /**
- * The owner's own listing: deactivate or reactivate right here, and the rest in Mis publicaciones (QA 2026-12, BL-60:
- * LST-21; the owner had only a link).
+ * The owner's own listing: deactivate it right here, and the rest in Mis publicaciones (QA 2026-12, BL-60: LST-21; the
+ * owner had only a link). A deactivated listing is not served by `inventory.get`, not even to its owner, so after
+ * deactivating the owner goes to Mis publicaciones, where it can be reactivated.
  */
 function OwnerActions({ listingId, state }: { listingId: string; state: string }) {
-  const inv = ['inventory.mine', 'inventory.get'];
-  const deactivate = useAction('inventory.deactivate', { invalidates: inv, success: tr('Desactivaste la publicación.'), what: tr('el cambio') });
-  const reactivate = useAction('inventory.reactivate', { invalidates: inv, success: tr('Reactivaste la publicación.'), what: tr('el cambio') });
-  const refusal = deactivate.refusal ?? reactivate.refusal;
+  const navigate = useNavigate();
+  const deactivate = useAction('inventory.deactivate', { invalidates: ['inventory.mine'], success: tr('Desactivaste la publicación.'), what: tr('el cambio') });
   return (
     <>
     <Banner tone="notice">
       <p>{tr('Esta es tu publicación.')}</p>
       <div className={`${styles.actions} ${styles.ctaColumn}`}>
         <Link className="button-link" to="/vender/publicaciones">{tr('Editar precio o unidades')}</Link>
-        {state === 'Deactivated'
-          ? <Button pending={reactivate.pending} onClick={() => void reactivate.run({ listingId })}>{tr('Reactivar')}</Button>
-          : state === 'Active' && <Button pending={deactivate.pending} onClick={() => void deactivate.run({ listingId })}>{tr('Desactivar')}</Button>}
+        {state === 'Active' && (
+          <Button pending={deactivate.pending} onClick={async () => { if (await deactivate.run({ listingId })) void navigate('/vender/publicaciones'); }}>{tr('Desactivar')}</Button>
+        )}
       </div>
     </Banner>
-    {refusal && <ExplainabilityBanner focusOnMount decision={refusal} />}
+    {deactivate.refusal && <ExplainabilityBanner focusOnMount decision={deactivate.refusal} />}
     </>
   );
 }

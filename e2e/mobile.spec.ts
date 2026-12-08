@@ -431,12 +431,14 @@ test.describe('shop, admin and reviews (Lote 3)', () => {
   });
 
   test('rejecting an application asks for a reason, none chosen for the reviewer (BL-82)', async ({ page }) => {
+    // Opening an application is an audited command (AD-VER-2), so the application is a stubbed answer.
+    await page.route('**/api/trpc/verification.getApplicationForReview**', (route) => route.fulfill({ json: { result: { data: {
+      applicationId: 'stub', businessId: 'stub', businessName: 'Tienda de prueba', city: 'Bogotá',
+      externalPresenceUrl: 'https://example.com/tienda', submittedAt: '2026-12-01T15:00:00.000Z', status: 'Pending',
+      legalIdentity: { type: 'NIT', number: '900123456-7' }, documents: [],
+    } } } }));
     await signIn(page, ADMIN);
-    await page.goto('/admin/solicitudes');
-    const first = page.locator('main a[href^="/admin/solicitudes/"]').first();
-    await expect(first.or(page.getByText(/no hay solicitudes/i)).first()).toBeVisible({ timeout: 15_000 });
-    test.skip(await first.count() === 0, 'no pending application in the demo marketplace');
-    await first.click();
+    await page.goto('/admin/solicitudes/stub');
     await page.getByRole('button', { name: 'Rechazar', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -492,14 +494,14 @@ test.describe('copy (Lote 3)', () => {
         expect(await page.locator('body').innerText(), path).not.toMatch(BAD);
       };
       for (const path of ['/cuenta', '/actividad/intercambios', '/actividad/pedidos', '/mensajes', '/coleccion']) await read(path);
-      for (const [list, prefix] of [['/actividad/intercambios', '/actividad/intercambios/'], ['/actividad/pedidos', '/actividad/pedidos/'], ['/mensajes', '/mensajes/']] as const) {
+      for (const [list, prefix] of [['/actividad/intercambios', '/intercambios/'], ['/actividad/pedidos', '/pedidos/'], ['/mensajes', '/mensajes/']] as const) {
         await page.goto(list);
         await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 });
         await page.waitForTimeout(1_000);
         const links = page.locator(`main a[href^="${prefix}"]`);
         if (await links.count() > 0) await read((await links.first().getAttribute('href'))!);
       }
-      expect(visited.length).toBeGreaterThanOrEqual(5);
+      expect(visited.length, visited.join(', ')).toBeGreaterThanOrEqual(6);
     });
   }
 });

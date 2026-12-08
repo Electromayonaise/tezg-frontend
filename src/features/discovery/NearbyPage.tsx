@@ -95,8 +95,8 @@ export default function NearbyPage() {
       </div>
 
       <div className={`${styles.filterRow} ${styles.filterGrid}`}>
-        <Select label={tr('Ciudad')} value={get('lat') ? '' : city} onChange={(e) => { rememberCity(e.target.value); setLocating('idle'); set({ ciudad: e.target.value || null, lat: null, lng: null }); }}
-          options={[...(get('lat') ? [{ value: '', label: tr('Mi ubicación') }] : []), ...Object.entries(CITIES).map(([value, c]) => ({ value, label: c.label }))]} />
+        <Select label={tr('Ciudad')} value={get('lat') || !chosen ? '' : city} onChange={(e) => { rememberCity(e.target.value); setLocating('idle'); set({ ciudad: e.target.value || null, lat: null, lng: null }); }}
+          options={[...(get('lat') ? [{ value: '', label: tr('Mi ubicación') }] : !chosen ? [{ value: '', label: tr('Elige tu ciudad') }] : []), ...Object.entries(CITIES).map(([value, c]) => ({ value, label: c.label }))]} />
         <Button onClick={useMyLocation} pending={locating === 'busy'} pendingLabel={tr('Ubicando…')}>{tr('Usar mi ubicación')}</Button>
         <Select label={tr('Distancia máxima')} value={String(radiusKm)} onChange={(e) => set({ radio: e.target.value === '25' ? null : e.target.value })}
           options={RADII.map((r) => ({ value: r, label: `${r} km` }))} />

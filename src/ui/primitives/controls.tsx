@@ -61,8 +61,10 @@ export function Textarea({ label, hint, error, id, maxLength, quietCounter, ref,
       <label className={styles.label} htmlFor={tid}>{label}</label>
       {hint && <p id={`${tid}-hint`} className={styles.hint}>{hint}</p>}
       <textarea {...rest} ref={ref} id={tid} value={value} maxLength={maxLength} className={styles.textarea} aria-invalid={error ? true : undefined} aria-describedby={describedBy(tid, hint, error)} />
-      {maxLength !== undefined && (!quietCounter || near) && (
-        <p className={styles.counter} aria-live={near ? 'polite' : 'off'}>{length} / {maxLength}</p>
+      {/* A quiet counter keeps its live region mounted and empty until the limit nears: a region that appears
+          already filled is usually not read out. */}
+      {maxLength !== undefined && (
+        <p className={styles.counter} aria-live={quietCounter || near ? 'polite' : 'off'}>{!quietCounter || near ? `${length} / ${maxLength}` : ''}</p>
       )}
       {error && <p id={`${tid}-error`} className={styles.error}>{error}</p>}
     </div>
