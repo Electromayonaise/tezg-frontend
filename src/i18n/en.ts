@@ -1267,6 +1267,7 @@ export const en = {
   'Ocultar tabla': 'Hide table',
   'Ver como tabla': 'View as table',
   '{0} de 5': '{0} out of 5',
+  '{0} de 5, {1}': '{0} out of 5, {1}',
   'Todavía no tiene reseñas.': 'No reviews yet.',
   'de 5 ·': 'out of 5 ·',
   '1 reseña': '1 review',

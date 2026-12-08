@@ -32,6 +32,8 @@
 
   .holo { display: grid; place-items: center; }
   .tracking { font: 400 1.25rem/1 var(--font-display); letter-spacing: 0.06em; padding: var(--space-6) 0; }
+  .bell { display: inline-flex; border-radius: 22px; }
+  .bell:has(:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .seal { display: inline-grid; place-items: center; width: 84px; height: 84px; color: var(--contrast); font-weight: 700; }
   .check { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); }
 }

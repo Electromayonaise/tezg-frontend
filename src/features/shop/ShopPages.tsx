@@ -255,7 +255,7 @@ export function BalancePage() {
         ) : (
           <>
             <p className={styles.card} style={{ fontSize: '2rem', fontWeight: 600 }}>
-              <FxCountUp value={a.account.balanceCop} format={(n) => cop(n)} prefix={a.account.balanceCop < 0 ? `${MINUS}$` : '$'} />
+              <FxCountUp value={a.account.balanceCop} format={(n) => cop(n)} prefix="$" />
             </p>
             <p><StateIndicator state={a.account.state === 'Funded' ? (a.account.lowBalance ? 'pending' : 'confirmed') : 'error'}>
               {a.account.state === 'Funded' ? (a.account.lowBalance ? tr('Saldo bajo') : tr('Con saldo')) : tr('Sin saldo: tus publicaciones están pausadas{0}', a.account.neededToResumeCop ? `. Recarga al menos ${cop(a.account.neededToResumeCop)} para reanudar` : '')}

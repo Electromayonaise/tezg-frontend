@@ -61,8 +61,8 @@
   .primaryLink:hover { background: var(--accent-pressed); color: var(--ink-on-accent); }
 
   :root[data-theme='crt'] .primaryLink { background: var(--ink-primary); text-transform: uppercase; }
-  :root[data-theme='crt'] .primaryLink::before { content: '[ '; }
-  :root[data-theme='crt'] .primaryLink::after { content: ' ]'; }
+  :root[data-theme='crt'] .primaryLink::before { content: '[\00a0' / ''; }
+  :root[data-theme='crt'] .primaryLink::after { content: '\00a0]' / ''; }
 
   .facts {
     display: grid;

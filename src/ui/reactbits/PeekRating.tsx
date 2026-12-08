@@ -18,6 +18,7 @@ export interface PeekRatingProps {
   shape?: PeekRatingShape;
   icon?: ReactNode;
   labels?: string[];
+  starLabels?: string[]; // TEZG patch: each star's accessible name, in the page's language
   activeColor?: string;
   idleColor?: string;
   tipColor?: string;
@@ -60,6 +61,7 @@ const PeekRating: React.FC<PeekRatingProps> = ({
   shape = 'star',
   icon,
   labels = [],
+  starLabels = [], // TEZG patch
   activeColor = '#f5b400',
   idleColor = '#52525b',
   tipColor = '#27272a',
@@ -317,7 +319,7 @@ const PeekRating: React.FC<PeekRatingProps> = ({
         {interactive && showTip ? <span ref={tipEl} className="peek-rating__tip" aria-hidden="true" /> : null}
         {Array.from({ length: count }, (_, i) => {
           const checked = value === i + 1;
-          const label = labels[i] ? `${i + 1} of ${count}, ${labels[i]}` : `${i + 1} of ${count}`;
+          const label = starLabels[i] ?? (labels[i] ? `${i + 1} of ${count}, ${labels[i]}` : `${i + 1} of ${count}`); // TEZG patch: starLabels first
           return (
             <Star
               key={i}

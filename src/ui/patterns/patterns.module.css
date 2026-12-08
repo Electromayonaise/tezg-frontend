@@ -256,6 +256,8 @@
 
   .stars { color: var(--contrast); letter-spacing: 0.1em; }
   .starsOff { color: var(--ink-disabled); }
+  /* The left half in the star colour, the right half off; forced colours fall back to a whole star. */
+  .starHalf { background: linear-gradient(90deg, var(--contrast) 50%, var(--ink-disabled) 50%); background-clip: text; -webkit-background-clip: text; color: transparent; }
   .rating { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .review { padding: var(--space-4) 0; border-bottom: 1px solid var(--border-hairline); }
 }

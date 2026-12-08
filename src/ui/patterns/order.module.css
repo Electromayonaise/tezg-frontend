@@ -9,4 +9,9 @@
   :root[data-theme='crt'] .steps li[data-done] .dot { background: none; }
   :root[data-theme='crt'] .steps li[data-done] .dot::before { content: '[OK]'; color: var(--status-confirmed); }
   .when { font: var(--type-meta); color: var(--ink-secondary); }
+  /* On a phone the date goes under its step, so the label keeps the width (QA 2026-12, ORD-10: 3–4 lines in CRT). */
+  @media (max-width: 480px) {
+    .steps li { grid-template-columns: auto 1fr; row-gap: 0; }
+    .steps .when { grid-column: 2; }
+  }
 }

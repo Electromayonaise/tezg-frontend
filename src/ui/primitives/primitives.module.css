@@ -51,14 +51,18 @@
     background: transparent;
   }
 
+  /* In CRT a button keeps a fill, so it still reads as one; its brackets stay with the words when they wrap and are not
+     part of its name (QA 2026-12, BL-16). */
   :root[data-theme='crt'] .button {
     text-transform: uppercase;
     border-color: var(--border-strong);
-    background: transparent;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface-raised));
   }
 
-  :root[data-theme='crt'] .button > span:last-child::before { content: '[ '; }
-  :root[data-theme='crt'] .button > span:last-child::after { content: ' ]'; }
+  :root[data-theme='crt'] .quiet { background: transparent; }
+
+  :root[data-theme='crt'] .button > span:last-child::before { content: '[\00a0' / ''; }
+  :root[data-theme='crt'] .button > span:last-child::after { content: '\00a0]' / ''; }
 
   :root[data-theme='crt'] .primary {
     background: var(--ink-primary);

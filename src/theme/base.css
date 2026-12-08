@@ -117,9 +117,10 @@
   .button-link:hover { color: var(--accent-pressed); border-color: var(--accent); }
   .button-link.primary { background: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); }
   .button-link.primary:hover { background: var(--accent-pressed); color: var(--ink-on-accent); }
-  :root[data-theme='crt'] .button-link { text-transform: uppercase; background: transparent; }
-  :root[data-theme='crt'] .button-link::before { content: '[ '; }
-  :root[data-theme='crt'] .button-link::after { content: ' ]'; }
+  /* Brackets out of the accessible name, kept beside the words, and a fill so the link reads as a button (QA 2026-12, BL-16). */
+  :root[data-theme='crt'] .button-link { text-transform: uppercase; background: color-mix(in srgb, var(--accent) 14%, var(--surface-raised)); }
+  :root[data-theme='crt'] .button-link::before { content: '[\00a0' / ''; }
+  :root[data-theme='crt'] .button-link::after { content: '\00a0]' / ''; }
   :root[data-theme='crt'] .button-link.primary { background: var(--ink-primary); color: var(--ink-on-accent); }
 
   /* A text link that stands alone on its line ("Volver a la carpeta", "Ver valor"): it stays a link but gets the

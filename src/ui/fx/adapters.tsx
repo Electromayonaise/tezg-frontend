@@ -19,16 +19,18 @@ const CircularTextRB = lazy(() => import('../reactbits/CircularText'));
 const BellToggleRB = lazy(() => import('../reactbits/BellToggle'));
 const SpringCheckRB = lazy(() => import('../reactbits/SpringCheck'));
 
-/** CountUp: the final value is in the DOM from the first frame (for readers and copy); the count is decoration. */
+/** CountUp: the final value is in the DOM from the first frame (for readers and copy); the count is decoration. It counts
+ *  the absolute value, with the sign ahead of the prefix: a negative balance reads «−$1.200» (QA 2026-12, BL-12). */
 export function FxCountUp({ value, format, prefix = '' }: { value: number; format: (n: number) => string; prefix?: string }) {
   const { animate } = useEffectsLevel();
+  const sign = value < 0 ? '−' : '';
   if (!animate) return <span>{format(value)}</span>;
   return (
     <span>
       <VisuallyHidden>{format(value)}</VisuallyHidden>
       <span aria-hidden="true">
         <Suspense fallback={format(value)}>
-          <CountUpRB to={value} duration={1.2} separator="." prefix={prefix} />
+          <CountUpRB to={Math.abs(value)} duration={1.2} separator="." prefix={sign + prefix} />
         </Suspense>
       </span>
     </span>
@@ -42,7 +44,8 @@ export function FxFade({ children }: { children: ReactNode }) {
   return <Suspense fallback={<>{children}</>}><FadeContentRB duration={0.6} once>{children}</FadeContentRB></Suspense>;
 }
 
-/** PulseHeart as the wishlist toggle (plan component 40): a real toggle button with aria-pressed in every look. */
+/** PulseHeart as the wishlist toggle (plan component 40): a real toggle button with aria-pressed in every look. It has
+ *  no count to show, so the vendored «0» is off (QA 2026-12, BL-12). */
 export function FxHeart({ pressed, onToggle, label, disabled = false }: { pressed: boolean; onToggle: (next: boolean) => void; label: string; disabled?: boolean }) {
   const { decorate } = useEffectsLevel();
   if (!decorate) {
@@ -51,7 +54,7 @@ export function FxHeart({ pressed, onToggle, label, disabled = false }: { presse
   return (
     <span className={styles.heart}>
       <Suspense fallback={<button type="button" aria-pressed={pressed}>{label}</button>}>
-        <PulseHeartRB liked={pressed} onChange={(liked: boolean) => onToggle(liked)} label={label} likedColor="var(--contrast)" disabled={disabled} />
+        <PulseHeartRB liked={pressed} onChange={(liked: boolean) => onToggle(liked)} label={label} likedColor="var(--contrast)" disabled={disabled} showCount={false} />
       </Suspense>
       <span aria-hidden="true">{label}</span>
     </span>
@@ -84,7 +87,8 @@ export function FxSegment({ label, options, value, onChange }: { label: string; 
   );
 }
 
-/** PeekRating as the rating input of a review (plan component 38). */
+/** PeekRating as the rating input of a review (plan component 38). A review always has a rating, so touching the chosen
+ *  star keeps it, and each star is named in the page's language (QA 2026-12, BL-12). */
 export function FxRating({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
   const { decorate } = useEffectsLevel();
   const words = [tr('Muy mala'), tr('Mala'), tr('Regular'), tr('Buena'), tr('Excelente')];
@@ -102,7 +106,8 @@ export function FxRating({ value, onChange, label }: { value: number; onChange: 
     <div className={styles.segmentWrap}>
       <span className={styles.segmentLabel}>{label}</span>
       <Suspense fallback={null}>
-        <PeekRatingRB value={value} onChange={(v: number) => onChange(v)} labels={words} activeColor="var(--contrast)" idleColor="var(--ink-disabled)" ariaLabel={label} />
+        <PeekRatingRB value={value} onChange={(v: number) => onChange(v)} labels={words} starLabels={words.map((w, i) => tr('{0} de 5, {1}', i + 1, w))}
+          allowClear={false} activeColor="var(--contrast)" idleColor="var(--ink-disabled)" ariaLabel={label} />
       </Suspense>
     </div>
   );
@@ -142,12 +147,13 @@ export function FxLoader({ label }: { label: string }) {
   return <Suspense fallback={<div role="status">{label}</div>}><LatticeLoaderRB label={label} color="var(--accent)" /></Suspense>;
 }
 
-/** CircularText as a seal: the verified-shop badge, in mint (plan component 23). The words are the label. */
+/** CircularText as a seal: the verified-shop badge, in mint (plan component 23). The words are the label. It turns only
+ *  at effects `full`: the vendored guard reads the system setting, not the person's (QA 2026-12, BL-13). */
 export function FxSeal({ text, label }: { text: string; label: string }) {
-  const { decorate } = useEffectsLevel();
+  const { decorate, animate } = useEffectsLevel();
   return (
     <span className={styles.seal} role="img" aria-label={label}>
-      {decorate ? <Suspense fallback={null}><CircularTextRB text={text} size={84} color="var(--contrast)" spinDuration={24} /></Suspense> : <span aria-hidden="true">✓</span>}
+      {decorate ? <Suspense fallback={null}><CircularTextRB text={text} size={84} color="var(--contrast)" spinDuration={animate ? 24 : 0} /></Suspense> : <span aria-hidden="true">✓</span>}
     </span>
   );
 }
@@ -155,13 +161,18 @@ export function FxSeal({ text, label }: { text: string; label: string }) {
 /** BellToggle as a conversation's notifications switch (plan component 53): pressed = notifications on, aria-pressed in
  *  every look. The vendored defaults are English words on a grey pill, so the words and colours always come from here. */
 export function FxBell({ pressed, onToggle, label, offText, onText }: { pressed: boolean; onToggle: (next: boolean) => void; label: string; offText: string; onText: string }) {
-  const { decorate } = useEffectsLevel();
+  const { decorate, animate } = useEffectsLevel();
   if (!decorate) return <button type="button" className={styles.toggle} aria-pressed={pressed} onClick={() => onToggle(!pressed)}>{label}</button>;
   return (
-    <Suspense fallback={null}>
-      <BellToggleRB pressed={pressed} onChange={(on: boolean) => onToggle(on)} label={label} offLabel={offText} onLabel={onText}
-        color="var(--ink-primary)" background="var(--surface-raised)" onColor="var(--surface-base)" onBackground="var(--accent)" badge={false} />
-    </Suspense>
+    // The vendored button clips itself and drops its outline, so the focus ring is drawn on this wrapper; the bell rings
+    // only at effects `full` (QA 2026-12, BL-13).
+    <span className={styles.bell}>
+      <Suspense fallback={null}>
+        <BellToggleRB pressed={pressed} onChange={(on: boolean) => onToggle(on)} label={label} offLabel={offText} onLabel={onText}
+          color="var(--ink-primary)" background="var(--surface-raised)" onColor="var(--surface-base)" onBackground="var(--accent)" badge={false}
+          ringPasses={animate ? 5 : 0} waves={animate} />
+      </Suspense>
+    </span>
   );
 }
 

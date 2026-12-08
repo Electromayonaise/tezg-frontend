@@ -4,11 +4,15 @@ import { dia } from '../../lib/format';
 import styles from './patterns.module.css';
 
 import { tr } from '../../i18n/tr';
+/** Stars to the nearest half: 4,5 draws four and a half, not five (QA 2026-12, BL-12: REV-03, MAY-15). */
 export function Stars({ value, label }: { value: number; label?: string }) {
-  const rounded = Math.round(value);
+  const halves = Math.round(Math.min(5, Math.max(0, value)) * 2);
+  const full = Math.floor(halves / 2);
+  const half = halves % 2 === 1;
   return (
     <span className={styles.stars} role="img" aria-label={label ?? tr('{0} de 5', value.toString().replace('.', ','))}>
-      {'★'.repeat(rounded)}<span className={styles.starsOff}>{'★'.repeat(5 - rounded)}</span>
+      {'★'.repeat(full)}{half && <span className={styles.starHalf}>★</span>}
+      <span className={styles.starsOff}>{'★'.repeat(5 - full - (half ? 1 : 0))}</span>
     </span>
   );
 }
