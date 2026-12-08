@@ -6,6 +6,7 @@ import { horizontalOverflow } from './layout';
 
 const CAMILA = ['camila.demo@tezg.test', 'clave-demo-camila'] as const;
 const VALENTINA = ['valentina.demo@tezg.test', 'clave-demo-valentina'] as const;
+const JULIAN = ['julian.demo@tezg.test', 'clave-demo-julian'] as const;
 
 async function signIn(page: Page, [email, password]: readonly [string, string]) {
   await page.goto('/ingresar');
@@ -286,5 +287,71 @@ test.describe('catalog and collections (Lote 3)', () => {
     await expect(region).toBeVisible();
     const box = await region.boundingBox();
     expect(box!.height).toBeLessThanOrEqual(page.viewportSize()!.height * 0.7);
+  });
+});
+
+// Lote 3, group 4 (BACKLOG.md §4): trading and selling. Every dialog is cancelled; nothing is sent.
+test.describe('trading and selling (Lote 3)', () => {
+  test('«Vender» is in the navigation for everyone (BL-56)', async ({ page }) => {
+    await page.goto('/catalogo');
+    const nav = isCompact(page)
+      ? (await page.getByRole('button', { name: 'Menú' }).click(), page.getByRole('dialog', { name: 'Menú' }))
+      : page.locator('header');
+    await expect(nav.getByRole('link', { name: 'Vender', exact: true })).toBeVisible();
+  });
+
+  test('the card page leads to a sell form with the card chosen and a price guide (BL-60)', async ({ page }) => {
+    await signIn(page, CAMILA);
+    await page.goto(`/c/${await firstCard(page)}`);
+    await page.getByRole('link', { name: 'Véndela o cámbiala' }).click();
+    await expect(page).toHaveURL(/\/vender\/nueva\?carta=/);
+    await expect(page.getByText(/Referencia: |La publicación más barata: /).first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('the owner of a listing manages it from the listing itself (BL-60)', async ({ page }) => {
+    await signIn(page, VALENTINA);
+    await page.goto('/vender/publicaciones');
+    const first = page.locator('a[href^="/publicacion/"]').first();
+    await expect(first).toBeVisible({ timeout: 15_000 });
+    await page.goto((await first.getAttribute('href'))!);
+    await expect(page.getByText('Esta es tu publicación.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Editar precio o unidades' })).toBeVisible();
+  });
+
+  test('each trade row has its own name and says whose turn it is (BL-62)', async ({ page }) => {
+    await signIn(page, VALENTINA);
+    await page.goto('/actividad/intercambios');
+    const rows = page.locator('main a[href^="/intercambios/"]');
+    await expect(rows.first()).toBeVisible({ timeout: 15_000 });
+    const names = (await rows.allTextContents()).map((t) => t.trim());
+    expect(new Set(names).size, 'trade link names are unique').toBe(names.length);
+    await expect(page.getByText(/^(Te toca|Esperando a .+|Esperando respuesta)$/).first()).toBeVisible();
+  });
+
+  test('rejecting or withdrawing an offer asks first (BL-63)', async ({ page }) => {
+    for (const who of [VALENTINA, JULIAN, CAMILA]) {
+      await page.context().clearCookies();
+      await signIn(page, who);
+      await page.goto('/actividad/intercambios');
+      await page.locator('main h1').first().waitFor();
+      await page.waitForLoadState('networkidle');
+      const hrefs = await page.locator('main a[href^="/intercambios/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+      for (const href of hrefs) {
+        await page.goto(href);
+        await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 });
+        await page.waitForLoadState('networkidle');
+        const action = page.getByRole('button', { name: /^(Rechazar|Retirar mi oferta)$/ });
+        if (!(await action.first().isVisible())) continue;
+        await action.first().click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('heading')).toHaveText(/^¿(Rechazar la oferta|Retirar tu oferta)\?$/);
+        await dialog.getByRole('button', { name: 'Volver' }).click();
+        await expect(dialog).toHaveCount(0);
+        await expect(action.first()).toBeFocused();
+        return;
+      }
+    }
+    test.skip(true, 'no open trade in the demo marketplace');
   });
 });

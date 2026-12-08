@@ -4,6 +4,12 @@
   .filters > div { flex: 1 1 16rem; margin-bottom: 0; }
   .filterRow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); margin-bottom: var(--space-4); }
   .filterRow > * { margin-bottom: 0; }
+  /* Filters of one kind in equal columns, not each as wide as its longest option (QA 2026-12, LST-19). */
+  .filterGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+  /* A row with a thumbnail before its text (Mis publicaciones, LST-20). */
+  .thumbRow { display: flex; gap: var(--space-3); align-items: flex-start; min-width: 0; }
+  /* The visitor's actions on a listing: one column of full-width buttons on a phone (LST-21). */
+  @media (max-width: 479.98px) { .ctaColumn { flex-direction: column; align-items: stretch; } .ctaColumn > * { text-align: center; justify-content: center; } }
   /* BL-40: the phone's folded filters; the summary is a full-width 44 px row. */
   .filterPanel { margin-bottom: var(--space-4); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
   .filterPanel > summary { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-3); font: var(--type-body); font-weight: 600; cursor: pointer; list-style: none; }
@@ -68,6 +74,35 @@
   .rowItem { position: relative; min-block-size: var(--target-min); }
   .rowItem h3 a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
   .rowItem :is(button, input, select, textarea, label, form, details, .card, a:not(h3 a)) { position: relative; z-index: 1; }
+  /* Whatever follows a list of rows (actions, a form, a card) keeps a gap from it (QA 2026-12, TRD-10). */
+  .rowList + :is(.card, .actions, form) { margin-top: var(--space-6); }
+  /* A row of a form (the offer's cards, BL-68: TRD-11): name, condition, quantity and «Quitar» side by side, wrapping on
+     a phone. Not a .rowItem, which is a list row whose title link covers it. */
+  .termList { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-3); }
+  .termRow {
+    display: grid; gap: var(--space-3); align-items: end; padding: var(--space-3) var(--space-4);
+    grid-template-columns: minmax(0, 1fr) auto; border: 1px solid var(--border-hairline); border-radius: var(--radius-md);
+  }
+  .termName { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
+  .termRow > :last-child { justify-self: end; }
+  @media (min-width: 640px) { .termRow { grid-template-columns: minmax(0, 1fr) 11rem 6rem auto; } .termName { grid-column: auto; align-self: center; } }
+  /* The search results of the offer form: a compact list, a 40 px thumbnail per card (BL-68). */
+  .pickList { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: var(--space-2); }
+  .pickList li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border-bottom: 1px solid var(--border-hairline); }
+  .pickList li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  /* A row's states on the right: whose turn, then the status (BL-62). */
+  .rowStates { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; justify-content: flex-end; }
+  .steps { margin: 0 0 var(--space-4); padding-inline-start: var(--space-6); display: grid; gap: var(--space-2); }
+  /* «Das» and «Recibes» (BL-63): two columns from a tablet up, stacked on a phone. */
+  .ledger { display: grid; gap: var(--space-4); margin-block: var(--space-4); }
+  @media (min-width: 560px) { .ledger { grid-template-columns: 1fr 1fr; } }
+  .ledgerColumn { padding: var(--space-4); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); background: var(--surface-raised); }
+  .ledgerColumn h3 { margin: 0 0 var(--space-2); }
+  .ledgerColumn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  .ledgerColumn li, .ledgerTotal { display: flex; justify-content: space-between; gap: var(--space-3); }
+  .ledgerColumn li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  .ledgerColumn li > :last-child, .ledgerTotal > :last-child { flex: none; font-variant-numeric: tabular-nums; }
+  .ledgerTotal { margin: var(--space-3) 0 0; padding-top: var(--space-2); border-top: 1px solid var(--border-hairline); }
   .split { display: grid; gap: var(--space-6); }
   /* Grid items default to min-width: auto; a select with long option labels would widen the column past the screen. */
   .split > * { min-width: 0; }

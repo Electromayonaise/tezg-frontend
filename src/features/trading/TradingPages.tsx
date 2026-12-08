@@ -5,6 +5,7 @@
 // The timeline polls every 30 s, since it shows the other party's moves; a lost race re-renders the current state.
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import type { OutputOf } from '../../api/client';
 import { useProcedure } from '../../api/query';
 import { useViewer } from '../../api/session';
 import { fecha } from '../../lib/format';
@@ -21,8 +22,9 @@ import { ConfirmDialog } from '../../ui/primitives/ConfirmDialog';
 import { Select } from '../../ui/primitives/controls';
 import { Pager } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
+import { VisuallyHidden } from '../../ui/primitives/VisuallyHidden';
 import styles from '../../ui/patterns/page.module.css';
-import { EMPTY_TERMS_MESSAGE, isEmptyTerms, TermsEditor, TermsSummary, type Terms } from './TermsEditor';
+import { EMPTY_TERMS_MESSAGE, isEmptyTerms, TermsEditor, TermsSummary, TradeLedger, type Terms, type TradeRole } from './TermsEditor';
 
 import { tr } from '../../i18n/tr';
 const EMPTY: Terms = { offeredItems: [], cashCop: 0, requestedQty: 1 };
@@ -63,13 +65,14 @@ export function OfferPage() {
     <QueryView query={listing} what={tr('esta publicación')} notAvailable={{ message: tr('Esta publicación ya no está disponible.') }}>
       {(l) => (
         <section className={styles.narrow}>
+          <p><Link className="standalone-link" to={`/publicacion/${listingId}`}>{tr('Volver a la publicación')}</Link></p>
           <PageHeading>{tr('Ofrecer un intercambio')}</PageHeading>
           <p>{tr('Por:')}{' '}<Link to={`/publicacion/${listingId}`}>{l.title}</Link></p>
           {!l.openToTrade && <Banner tone="inert"><p>{tr('Esta carta no está abierta a intercambios. Puedes contactar al vendedor para comprarla.')}</p></Banner>}
           <form className={styles.card} onSubmit={submit} aria-label={tr('Tu oferta')}>
             <ErrorSummary items={emptyError ? [{ fieldId: 'offer-search', message: emptyError }] : []} />
             <TermsEditor value={terms} onChange={setTerms} searchId="offer-search" error={emptyError} />
-            <p>{tr('Tu oferta:')}{' '}<TermsSummary terms={terms} /></p>
+            <TradeLedger terms={terms} side="proposer" listingEntryId={l.catalogEntryId ?? null} listingTitle={l.title} />
             <p className={styles.meta}>{tr('La oferta vence en 7 días si nadie responde.')}</p>
             {offer.refusal && <ExplainabilityBanner focusOnMount decision={offer.refusal} />}
             {offer.failure && <Banner focusOnMount tone="refusal"><p>{offer.failure}</p></Banner>}
@@ -95,20 +98,7 @@ export function MyTradesPage() {
         {(data) => data.offers.length === 0 ? <EmptyState>{tr('No tienes intercambios todavía.')}</EmptyState> : (
           <>
             <ul className={styles.rowList} aria-label={tr('Tus intercambios')}>
-              {data.offers.map((o) => {
-                const s = OFFER_STATUS[o.status] ?? { cls: 'inert' as const, label: o.status };
-                const last = o.rounds.filter((r) => r.terms).at(-1);
-                return (
-                  <li key={o.offerId} className={styles.rowItem}>
-                    <div>
-                      <h3><Link to={`/intercambios/${o.offerId}`}>{tr('Intercambio · ronda {0}', o.roundCount)}</Link></h3>
-                      {last?.terms && <p className={styles.meta}>{tr('Última oferta:')}{' '}<TermsSummary terms={last.terms} /></p>}
-                      {o.status === 'Open' && <p className={styles.meta}>{tr('Vence el {0}', fecha(o.expiresAt))}</p>}
-                    </div>
-                    <StateIndicator state={s.cls}>{s.label}</StateIndicator>
-                  </li>
-                );
-              })}
+              {data.offers.map((o) => <TradeRow key={o.offerId} offer={o} />)}
             </ul>
             <Pager hasPrevious={cursors.length > 1} hasNext={data.nextCursor !== null}
               onPrevious={() => setCursors((c) => c.slice(0, -1))} onNext={() => setCursors((c) => [...c, data.nextCursor])} />
@@ -119,12 +109,70 @@ export function MyTradesPage() {
   );
 }
 
-function Handoff({ offerId }: { offerId: string }) {
+type TradeOffer = OutputOf<'trading.mine'>['offers'][number];
+
+/**
+ * The listing behind a trade and the reader's side of it: the seller is whoever published the card. The other side's
+ * name is known only when it is the seller (from their public profile); the offer does not carry the proposer's.
+ */
+function useTradeSides(listingId: string) {
+  const viewer = useViewer();
+  const listing = useProcedure('inventory.get', { listingId }, { enabled: Boolean(listingId) });
+  const sellerId = listing.data?.sellerId ?? '';
+  const known = Boolean(listing.data && viewer.data);
+  const role: TradeRole = known && sellerId === viewer.data?.userId ? 'seller' : 'proposer';
+  const profile = useProcedure('reputation.profile', { userId: sellerId, page: 1 }, { enabled: known && role === 'proposer' });
+  const otherName = role === 'proposer' ? profile.data?.seller.displayName ?? null : null;
+  return { listing: listing.data ?? null, known, role, otherName };
+}
+
+/**
+ * One trade in «Mis intercambios» (QA 2026-12, BL-62: TRD-04, TRA-04, TEC-03): which card, sent or received, and whose
+ * turn it is. Its link names the card and the other party, plus the last move's time for screen readers, so two rows
+ * never share a link name.
+ */
+function TradeRow({ offer: o }: { offer: TradeOffer }) {
+  const { listing, known, role, otherName } = useTradeSides(o.listingId);
+  const s = OFFER_STATUS[o.status] ?? { cls: 'inert' as const, label: o.status };
+  const last = o.rounds.filter((r) => r.terms).at(-1);
+  const lastMove = o.rounds.at(-1);
+  const title = listing?.title;
+  const name = !title ? tr('Intercambio · ronda {0}', o.roundCount)
+    : otherName ? tr('{0}, con {1}', title, otherName) : tr('Intercambio por {0}', title);
+  const myTurn = o.status === 'Open' && known && o.turn === role;
+  return (
+    <li className={styles.rowItem}>
+      <div>
+        <h3><Link to={`/intercambios/${o.offerId}`}>{name}{lastMove && <VisuallyHidden>{`, ${fecha(lastMove.at)}`}</VisuallyHidden>}</Link></h3>
+        {known && <p className={styles.meta}>{role === 'seller' ? tr('Oferta que recibiste') : tr('Oferta que enviaste')}</p>}
+        {last?.terms && <p className={styles.meta}>{tr('Última oferta:')}{' '}<TermsSummary terms={last.terms} /></p>}
+        {o.status === 'Open' && <p className={styles.meta}>{tr('Vence el {0}', fecha(o.expiresAt))}</p>}
+      </div>
+      <div className={styles.rowStates}>
+        {o.status === 'Open' && known && (myTurn
+          ? <StateIndicator state="pending">{tr('Te toca')}</StateIndicator>
+          : <span className={styles.meta}>{otherName ? tr('Esperando a {0}', otherName) : tr('Esperando respuesta')}</span>)}
+        <StateIndicator state={s.cls}>{s.label}</StateIndicator>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * After the seller accepts, the next step in so many words (QA 2026-12, BL-67: TRD-15): who to write to, where to meet,
+ * and how to close the trade here. The message itself still comes from the server.
+ */
+function Handoff({ offerId, otherName }: { offerId: string; otherName: string | null }) {
   const handoff = useProcedure('trading.handoff', { offerId });
   if (!handoff.data) return null;
   return (
     <div className={styles.card}>
-      <h2>{tr('Para encontrarse')}</h2>
+      <h2>{tr('Siguiente paso')}</h2>
+      <ol className={styles.steps}>
+        <li>{otherName ? tr('Escríbele a {0} por WhatsApp con el mensaje de abajo.', otherName) : tr('Escríbele a la otra persona por WhatsApp con el mensaje de abajo.')}</li>
+        <li>{tr('Acuerden un lugar público y una hora para encontrarse.')}</li>
+        <li>{tr('Cuando hagan el cambio, toquen «Ya hicimos el intercambio» aquí.')}</li>
+      </ol>
       <p className={styles.copyBox}>{handoff.data.text}</p>
       <div className={styles.actions}>
         <a className="button-link primary" href={handoff.data.externalUrl} target="_blank" rel="noopener noreferrer">{tr('Abrir WhatsApp')}</a>
@@ -142,9 +190,10 @@ const focusById = (id: string) => requestAnimationFrame(() => document.getElemen
 
 export function TradePage() {
   const { offerId = '' } = useParams();
-  const viewer = useViewer();
   const trade = useProcedure('trading.get', { offerId }, { poll: true });
-  const listing = useProcedure('inventory.get', { listingId: trade.data?.listingId ?? '' }, { enabled: Boolean(trade.data?.listingId) });
+  const { listing, known, role: myRole, otherName } = useTradeSides(trade.data?.listingId ?? '');
+  const iAmSeller = myRole === 'seller';
+  const [confirming, setConfirming] = useState<'reject' | 'withdraw' | null>(null);
   const [countering, setCountering] = useState<Terms | null>(null);
   const [counterTriedEmpty, setCounterTriedEmpty] = useState(false);
   const counterEmptyError = counterTriedEmpty && countering && isEmptyTerms(countering) ? EMPTY_TERMS_MESSAGE : undefined;
@@ -160,24 +209,31 @@ export function TradePage() {
   return (
     <QueryView query={trade} what={tr('el intercambio')} notAvailable={{ message: tr('No encontramos este intercambio en tu cuenta.'), back: { to: '/actividad/intercambios', label: tr('Volver a tus intercambios') } }}>
       {(t) => {
-        const iAmSeller = Boolean(listing.data && viewer.data && listing.data.sellerId === viewer.data.userId);
-        const myRole = iAmSeller ? 'seller' : 'proposer';
-        const myTurn = t.status === 'Open' && t.turn === myRole;
+        // Until the listing and the session load, the reader's side is unknown, so no action shows (a seller saw
+        // «Retirar mi oferta» for a moment).
+        const myTurn = known && t.status === 'Open' && t.turn === myRole;
         const s = OFFER_STATUS[t.status] ?? { cls: 'inert' as const, label: t.status };
         const current = t.rounds.filter((r) => r.terms).at(-1)?.terms ?? null;
         const actions = [counter, accept, reject, withdraw, complete, cancel];
         return (
           <section className={styles.narrow}>
-            <PageHeading>{tr('Intercambio')}</PageHeading>
-            {listing.data && <p>{tr('Por:')}{' '}<Link to={`/publicacion/${t.listingId}`}>{listing.data.title}</Link></p>}
-            <p><StateIndicator state={s.cls}>{s.label}</StateIndicator>{t.status === 'Open' && <span className={styles.meta}> · {myTurn ? tr('Es tu turno') : tr('Esperando la respuesta de la otra persona')} {' '}{tr('· vence el {0}', fecha(t.expiresAt))}</span>}</p>
+            <p><Link className="standalone-link" to="/actividad/intercambios">{tr('Volver a Mis intercambios')}</Link></p>
+            <PageHeading>{otherName ? tr('Intercambio con {0}', otherName) : tr('Intercambio')}</PageHeading>
+            {listing && <p>{tr('Por:')}{' '}<Link to={`/publicacion/${t.listingId}`}>{listing.title}</Link></p>}
+            <p><StateIndicator state={s.cls}>{s.label}</StateIndicator>{t.status === 'Open' && known && <span className={styles.meta}> · {myTurn ? tr('Te toca') : otherName ? tr('Esperando a {0}', otherName) : tr('Esperando la respuesta de la otra persona')} {' '}{tr('· vence el {0}', fecha(t.expiresAt))}</span>}</p>
+            {current && listing && known && (
+              <>
+                <h2>{t.status === 'Open' ? tr('La oferta actual') : tr('La última oferta')}</h2>
+                <TradeLedger terms={current} side={myRole} listingEntryId={listing.catalogEntryId ?? null} listingTitle={listing.title} />
+              </>
+            )}
             {actions.map((a, i) => a.refusal ? <ExplainabilityBanner key={i} focusOnMount decision={a.refusal} /> : a.failure ? <Banner key={i} focusOnMount tone="refusal"><p>{a.failure}</p></Banner> : null)}
 
             <h2 id="trade-history" tabIndex={-1}>{tr('Historial')}</h2>
             <ol className={styles.rowList} aria-label={tr('Rondas del intercambio')}>
               {t.rounds.map((r) => (
                 <li key={r.round} className={styles.rowItem}>
-                  <span>{r.actor === myRole ? <strong>{MY_ACTION_WORDS[r.action] ?? r.action}</strong> : <><strong>{r.actor === 'seller' ? tr('Vendedor') : tr('Quien ofrece')}</strong> {ACTION_WORDS[r.action] ?? r.action}</>}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
+                  <span>{r.actor === myRole ? <strong>{MY_ACTION_WORDS[r.action] ?? r.action}</strong> : <><strong>{r.actor === 'seller' ? otherName ?? tr('Vendedor') : tr('Quien ofrece')}</strong> {ACTION_WORDS[r.action] ?? r.action}</>}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
                   <span className={styles.meta}>{fecha(r.at)}</span>
                 </li>
               ))}
@@ -187,11 +243,11 @@ export function TradePage() {
               <div className={styles.actions}>
                 {iAmSeller && <Button variant="primary" pending={accept.pending} onClick={() => void accept.run({ offerId, expectedVersion: t.version })}>{tr('Aceptar')}</Button>}
                 {current && <Button id="counter-open" onClick={() => setCountering(current)}>{tr('Contraofertar')}</Button>}
-                <Button variant="destructive" pending={reject.pending} onClick={() => void reject.run({ offerId, expectedVersion: t.version })}>{tr('Rechazar')}</Button>
+                <Button variant="destructive" onClick={() => setConfirming('reject')}>{tr('Rechazar')}</Button>
               </div>
             )}
-            {t.status === 'Open' && !iAmSeller && (
-              <div className={styles.actions}><Button pending={withdraw.pending} onClick={() => void withdraw.run({ offerId, expectedVersion: t.version })}>{tr('Retirar mi oferta')}</Button></div>
+            {known && t.status === 'Open' && !iAmSeller && !countering && (
+              <div className={styles.actions}><Button onClick={() => setConfirming('withdraw')}>{tr('Retirar mi oferta')}</Button></div>
             )}
             {countering && (
               <form className={styles.card} aria-label={tr('Tu contraoferta')} onSubmit={async (e) => {
@@ -201,7 +257,8 @@ export function TradePage() {
               }}>
                 <h2 ref={focusOnMount} tabIndex={-1}>{tr('Tu contraoferta')}</h2>
                 <ErrorSummary items={counterEmptyError ? [{ fieldId: 'counter-search', message: counterEmptyError }] : []} />
-                <TermsEditor value={countering} onChange={setCountering} searchId="counter-search" error={counterEmptyError} />
+                <TermsEditor value={countering} onChange={setCountering} searchId="counter-search" error={counterEmptyError} side={myRole} />
+                {listing && <TradeLedger terms={countering} side={myRole} listingEntryId={listing.catalogEntryId ?? null} listingTitle={listing.title} />}
                 <div className={styles.actions}>
                   <Button type="submit" variant="primary" pending={counter.pending}>{tr('Enviar contraoferta')}</Button>
                   <Button onClick={() => { setCountering(null); focusById('counter-open'); }}>{tr('Cancelar')}</Button>
@@ -210,13 +267,22 @@ export function TradePage() {
             )}
             {t.status === 'Accepted' && (
               <>
-                <Handoff offerId={offerId} />
+                <Handoff offerId={offerId} otherName={otherName} />
                 <div className={styles.actions}>
                   <Button variant="primary" pending={complete.pending} onClick={() => void complete.run({ offerId })}>{tr('Ya hicimos el intercambio')}</Button>
                   <Button variant="destructive" onClick={() => setCancelling(true)}>{tr('Cancelar intercambio')}</Button>
                 </div>
               </>
             )}
+            {/* Rejecting or withdrawing ends the trade for both, so it is asked once (QA 2026-12, BL-65: TRD-05). */}
+            <ConfirmDialog open={confirming === 'reject'} title={tr('¿Rechazar la oferta?')} confirmLabel={tr('Rechazar oferta')} cancelLabel={tr('Volver')} pending={reject.pending}
+              onCancel={() => setConfirming(null)} onConfirm={async () => { await reject.run({ offerId, expectedVersion: t.version }); setConfirming(null); }}>
+              <p>{tr('El intercambio se cierra y nadie podrá contraofertar. La otra persona verá que lo rechazaste.')}</p>
+            </ConfirmDialog>
+            <ConfirmDialog open={confirming === 'withdraw'} title={tr('¿Retirar tu oferta?')} confirmLabel={tr('Retirar oferta')} cancelLabel={tr('Volver')} pending={withdraw.pending}
+              onCancel={() => setConfirming(null)} onConfirm={async () => { await withdraw.run({ offerId, expectedVersion: t.version }); setConfirming(null); }}>
+              <p>{tr('El intercambio se cierra. Si cambias de opinión, tendrás que enviar una oferta nueva.')}</p>
+            </ConfirmDialog>
             <ConfirmDialog open={cancelling} title={tr('¿Cancelar el intercambio?')} confirmLabel={tr('Cancelar intercambio')} cancelLabel={tr('Volver')} pending={cancel.pending}
               onCancel={() => setCancelling(false)} onConfirm={async () => { if (await cancel.run({ offerId })) setCancelling(false); }}>
               <p>{tr('Se cancelará el intercambio aceptado y la carta volverá a estar disponible. La otra persona verá que lo cancelaste.')}</p>

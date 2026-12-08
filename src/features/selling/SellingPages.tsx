@@ -3,8 +3,9 @@
 // individual seller needs the profile step first; a business lists while its application is reviewed (unverified)
 // and sells once approved and funded. Every refusal is the server's own explanation, above the button.
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { cardAlt, CONDITION_LABEL, setAndNumber, type CatalogEntry } from '../../api/catalog';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { cardAlt, CONDITION_LABEL, setAndNumber, useCardEntry, type CatalogEntry } from '../../api/catalog';
+import { cop } from '../../lib/format';
 import type { Decision } from '../../api/errors';
 import { useProcedure } from '../../api/query';
 import { useViewer } from '../../api/session';
@@ -156,7 +157,16 @@ function SingleForm() {
   const navigate = useNavigate();
   const viewer = useViewer();
   const individual = viewer.data?.sellerKind === 'individual';
-  const [card, setCard] = useState<CatalogEntry | null>(null);
+  const [picked, setCard] = useState<CatalogEntry | null>(null);
+  // «Véndela» on a card's page arrives with that card chosen, until another is picked (CAS-12).
+  const [params] = useSearchParams();
+  const preset = useCardEntry(params.get('carta'));
+  const card = picked ?? preset.data?.entry ?? null;
+  // The chosen card's reference price and cheapest listing, beside the price (QA 2026-12, BL-60: VEN-13).
+  const detail = useCardEntry(card?.catalogEntryId);
+  const reference = detail.data?.provenance.lastTransactionReference?.cop ?? null;
+  const cheapest = detail.data?.listingPriceCop ?? null;
+  const guide = [reference !== null ? tr('Referencia: {0}', cop(reference)) : null, cheapest !== null ? tr('La publicación más barata: {0}', cop(cheapest)) : null].filter(Boolean).join(' · ');
   const [triedWithoutCard, setTriedWithoutCard] = useState(false);
   const [condition, setCondition] = useState('NM');
   const [price, setPrice] = useState('');
@@ -182,7 +192,7 @@ function SingleForm() {
       {card?.kind !== 'sealedProduct' && (
         <Select id="sell-condition" label={tr('Estado')} value={condition} onChange={(e) => setCondition(e.target.value)} options={['NM', 'LP', 'MP', 'HP', 'DMG'].map((c) => ({ value: c, label: CONDITION_LABEL[c]! }))} error={create.fieldError('condition')} />
       )}
-      <TextField id="sell-priceCop" label={tr('Precio')} hint={tr('Entre $1.000 y $100.000.000, sin decimales')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={create.fieldError('priceCop')} />
+      <TextField id="sell-priceCop" label={tr('Precio')} hint={guide ? `${guide}. ${tr('Entre $1.000 y $100.000.000, sin decimales')}` : tr('Entre $1.000 y $100.000.000, sin decimales')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} error={create.fieldError('priceCop')} />
       <TextField id="sell-quantity" label={tr('Unidades')} type="number" min={1} max={999} value={qty} onChange={(e) => setQty(e.target.value)} error={create.fieldError('quantity')} />
       <Textarea id="sell-description" label={tr('Descripción (opcional)')} maxLength={1000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} error={create.fieldError('description')} />
       {individual && <Checkbox label={tr('Abierta a intercambios')} checked={trade} onChange={(e) => setTrade(e.target.checked)} />}
@@ -263,7 +273,14 @@ const LISTING_STATE: Record<string, { cls: StateClass; label: string }> = {
   Deactivated: { cls: 'inert', label: tr('Desactivada') },
 };
 
-type Mine = { listingId: string; title: string; priceCop: number; availability: number; openToTrade: boolean; state: string; version?: number; kind: 'single' | 'bundle'; decision: Decision };
+type Mine = { listingId: string; catalogEntryId?: string | null; title: string; priceCop: number; availability: number; openToTrade: boolean; state: string; version?: number; kind: 'single' | 'bundle'; decision: Decision };
+
+/** The card's picture beside its row, so each listing is known at a glance (QA 2026-12, BL-60: LST-20). */
+function ListingThumb({ catalogEntryId }: { catalogEntryId: string | null }) {
+  const card = useCardEntry(catalogEntryId);
+  if (!card.data) return null;
+  return <CardArt src={card.data.entry.imageUrl} alt={cardAlt(card.data.entry)} size="xs" />;
+}
 
 function MyListing({ l, individual }: { l: Mine; individual: boolean }) {
   const [editing, setEditing] = useState(false);
@@ -278,10 +295,13 @@ function MyListing({ l, individual }: { l: Mine; individual: boolean }) {
   const actions = [update, restock, deactivate, reactivate];
   return (
     <li className={styles.rowItem}>
-      <div>
+      <div className={styles.thumbRow}>
+        <ListingThumb catalogEntryId={l.catalogEntryId ?? null} />
+        <div>
         <h3><Link to={`/publicacion/${l.listingId}`}>{l.title}</Link></h3>
-        <p><Price value={l.priceCop} size="sm" /> {' '}{tr('· {0} disponibles', l.availability)}{l.openToTrade ? tr(' · abierta a intercambios') : ''}</p>
+        <p><Price value={l.priceCop} size="sm" /> {' '}{l.availability === 1 ? tr('· 1 disponible') : tr('· {0} disponibles', l.availability)}{l.openToTrade ? tr(' · abierta a intercambios') : ''}</p>
         <StateIndicator state={l.availability === 0 && l.state === 'Active' ? 'inert' : s.cls}>{l.availability === 0 && l.state === 'Active' ? tr('Agotada') : s.label}</StateIndicator>
+        </div>
       </div>
       <div className={styles.actions}>
         {/* Each button names its listing: a reader otherwise hears «Editar, Desactivar» once per row (QA 2026-12, TEC-06). */}

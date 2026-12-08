@@ -9,7 +9,7 @@ export interface CardArtProps {
   src: string | null;
   /** The accessible name: "Charizard ex, 151 #006". */
   alt: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
 export function CardArt({ src, alt, size = 'md' }: CardArtProps) {

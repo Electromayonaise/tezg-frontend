@@ -22,6 +22,8 @@ interface NavItem {
   label: string;
   /** Who sees it: everyone, a signed-in viewer, a business, an admin. */
   show?: (viewer: Viewer | null) => boolean;
+  /** Marks it as current for every page under this path, not only its own. */
+  section?: string;
 }
 
 // The five roots of EXPERIENCE.md → Information Architecture, then the shop desk and the admin panel by role.
@@ -29,6 +31,9 @@ const NAV: NavItem[] = [
   { to: '/catalogo', label: t.nav.catalog },
   { to: '/cerca', label: t.nav.nearby },
   { to: '/coleccion', label: t.nav.collection, show: (v) => v !== null },
+  // Selling had no way in but the camera icon and a link low on the landing (QA 2026-12, BL-56: VEN-10, CAS-12). It shows
+  // signed out too: following it asks to sign in first.
+  { to: '/vender/publicaciones', label: t.nav.sell, section: '/vender/' },
   { to: '/actividad/pedidos', label: t.nav.activity, show: (v) => v !== null },
   { to: '/cuenta', label: t.nav.account, show: (v) => v !== null },
   { to: '/tienda/pedidos', label: t.nav.shopDesk, show: (v) => v?.sellerKind === 'business' },
@@ -72,7 +77,7 @@ export function Shell() {
       <ul>
         {NAV.filter((item) => !item.show || item.show(viewer.data ?? null)).map((item) => (
           <li key={item.to}>
-            <NavLink to={item.to} className={({ isActive }) => (isActive ? styles.active : undefined)}>{item.label}</NavLink>
+            <NavLink to={item.to} className={({ isActive }) => (isActive || (item.section && pathname.startsWith(item.section)) ? styles.active : undefined)}>{item.label}</NavLink>
           </li>
         ))}
       </ul>

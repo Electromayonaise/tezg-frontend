@@ -45,8 +45,9 @@ export default function AccountPage() {
         <>
           <p>{tr('Puedes vender como persona (acuerdas la entrega con quien te compra) o como tienda (vendes dentro de TEZG). Una cuenta solo puede ser una de las dos.')}</p>
           <div className={styles.actions}>
-            <Link className="button-link primary" to="/vender/perfil">{tr('Vender como persona')}</Link>
-            <Link className="button-link" to="/tienda/solicitud">{tr('Registrar mi tienda')}</Link>
+            {/* Two equal ways, neither highlighted, and the shop's verb is the landing's (QA 2026-12, BL-56: TND-07). */}
+            <Link className="button-link" to="/vender/perfil">{tr('Vender como persona')}</Link>
+            <Link className="button-link" to="/tienda/solicitud">{tr('Verificar mi tienda')}</Link>
           </div>
         </>
       )}

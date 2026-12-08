@@ -94,7 +94,7 @@ export default function NearbyPage() {
         <p>{tr('Publicaciones ordenadas por distancia')}{' '}{get('lat') ? tr('desde tu ubicación') : tr('desde {0}', CITIES[city].label)}.</p>
       </div>
 
-      <div className={styles.filterRow}>
+      <div className={`${styles.filterRow} ${styles.filterGrid}`}>
         <Select label={tr('Ciudad')} value={get('lat') ? '' : city} onChange={(e) => { rememberCity(e.target.value); setLocating('idle'); set({ ciudad: e.target.value || null, lat: null, lng: null }); }}
           options={[...(get('lat') ? [{ value: '', label: tr('Mi ubicación') }] : []), ...Object.entries(CITIES).map(([value, c]) => ({ value, label: c.label }))]} />
         <Button onClick={useMyLocation} pending={locating === 'busy'} pendingLabel={tr('Ubicando…')}>{tr('Usar mi ubicación')}</Button>

@@ -22,12 +22,19 @@ export function useCardEntry(catalogEntryId: string | null | undefined) {
   return useQuery({ ...detailQuery(catalogEntryId ?? ''), enabled: Boolean(catalogEntryId) });
 }
 
-/** The entries of many cards at once, keyed by id; missing ones are simply absent while they load. */
-export function useCardEntries(ids: readonly string[]): Map<string, CatalogEntry> {
+/** The details of many cards at once (entry and reference price), keyed by id; missing ones are absent while they load. */
+export function useCardDetails(ids: readonly string[]): Map<string, CardDetail> {
   const distinct = [...new Set(ids)];
   const results = useQueries({ queries: distinct.map((id) => detailQuery(id)) });
+  const map = new Map<string, CardDetail>();
+  results.forEach((r) => { if (r.data) map.set(r.data.entry.catalogEntryId, r.data); });
+  return map;
+}
+
+/** The entries of many cards at once, keyed by id; missing ones are simply absent while they load. */
+export function useCardEntries(ids: readonly string[]): Map<string, CatalogEntry> {
   const map = new Map<string, CatalogEntry>();
-  results.forEach((r) => { if (r.data) map.set(r.data.entry.catalogEntryId, r.data.entry); });
+  useCardDetails(ids).forEach((d, id) => map.set(id, d.entry));
   return map;
 }
 

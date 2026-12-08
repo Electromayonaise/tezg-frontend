@@ -165,6 +165,8 @@ export default function CardDetailPage() {
                 {entry.rarity && entry.rarity.toLowerCase() !== 'none' && <li className={styles.tag}>{entry.rarity}</li>}
               </ul>
               {viewer.data && <WishlistToggle catalogEntryId={catalogEntryId} name={title} />}
+              {/* A way from a card's price to selling it (QA 2026-12, BL-56: CAS-12). */}
+              <p className={styles.meta}>{tr('¿Tienes esta carta?')}{' '}<Link to={`/vender/nueva?carta=${catalogEntryId}`}>{tr('Véndela o cámbiala')}</Link></p>
 
               <SectionHeader title={tr('Precio de referencia')} />
               {last ? (

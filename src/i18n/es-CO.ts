@@ -14,6 +14,7 @@ export const t = {
     catalog: tr('Catálogo'),
     nearby: tr('Cerca de ti'),
     collection: tr('Mi colección'),
+    sell: tr('Vender'),
     activity: tr('Actividad'),
     account: tr('Cuenta'),
     signIn: tr('Ingresar'),

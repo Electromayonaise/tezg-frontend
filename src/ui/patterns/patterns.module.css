@@ -148,6 +148,11 @@
       var(--surface-raised);
     box-shadow: inset 0 0 0 1px var(--border-strong), inset 0 0 0 6px var(--surface-raised), inset 0 0 0 7px var(--border-hairline);
   }
+  /* A thumbnail beside a row of text (the offer form's search results, BL-68): the frame shrinks with it, and a missing
+     picture keeps its name for screen readers only. */
+  .cardArt[data-size='xs'] { width: 2.5rem; flex: none; }
+  .cardArt[data-size='xs'] img { box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .cardArt[data-size='xs'] .cardPlaceholder { padding: 0; font-size: 0; }
   .cardArt[data-size='sm'] { width: 7rem; }
   .cardArt[data-size='md'] { width: 12rem; }
   .cardArt[data-size='lg'] { width: min(22rem, 100%); }
