@@ -77,9 +77,9 @@ test('UJ-2: Julián offers Valentina a trade and she accepts', async ({ browser 
   const offerUrl = new URL(julian.url()).pathname;
 
   await valentina.goto(offerUrl);
-  await expect(valentina.getByText('Es tu turno')).toBeVisible();
+  await expect(valentina.getByText('Te toca')).toBeVisible();
   await valentina.getByRole('button', { name: 'Aceptar' }).click();
-  await expect(valentina.getByRole('heading', { name: 'Para encontrarse' })).toBeVisible();
+  await expect(valentina.getByRole('heading', { name: 'Siguiente paso' })).toBeVisible();
 
   await julian.reload();
   await expect(julian.getByText('Aceptada')).toBeVisible();
@@ -131,6 +131,8 @@ test('UJ-4: the admin approves Pokeparadise, which then reads as verified', asyn
   await admin.getByRole('link', { name: 'Tienda Pokeparadise' }).click();
   await expect(admin.getByText(/NIT \d+/)).toBeVisible();
   await admin.getByRole('button', { name: 'Aprobar' }).click();
+  // Approving asks first, and says what the shop will see (QA 2026-12, BL-82).
+  await admin.getByRole('dialog').getByRole('button', { name: 'Aprobar solicitud' }).click();
   await expect(admin.getByText('Aprobada', { exact: true })).toBeVisible();
 
   const laura = await as(browser, 'paradise.demo@tezg.test', 'clave-demo-paradise');

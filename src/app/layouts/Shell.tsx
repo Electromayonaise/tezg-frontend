@@ -1,8 +1,10 @@
 // The frame of every page: skip link, header (brand, navigation, look switch, session), main, footer.
 // Below 1024 px the header is one row (brand, the camera or the sign-in links, «Menú») and the navigation, the look
 // switch and the session move into a drawer, a modal <dialog> (QA 2026-12, BL-01/BL-03): two to four rows of tabs
-// cost a phone or an iPad a fifth of its screen and hid tabs behind the fade.
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+// cost a phone or an iPad a fifth of its screen and hid tabs behind the fade. Wider than that, the header still takes
+// the drawer whenever its one row does not fit: the CRT look's wider letters, a shop's «Mi tienda» or an admin's tab
+// wrapped it to two rows on an iPad held sideways (QA 2026-12, Lote 3).
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSignOut, useViewer, type Viewer } from '../../api/session';
 import { t } from '../../i18n/es-CO';
@@ -52,12 +54,15 @@ export function Shell() {
   // The landing runs edge to edge; every other page sits in the content column.
   const bleed = pathname === '/';
   const signedIn = Boolean(viewer.data);
-  const compact = useMediaQuery('(max-width: 1023.98px)');
+  const narrow = useMediaQuery('(max-width: 1023.98px)');
+  const header = useRef<HTMLElement>(null);
+  const items = NAV.filter((item) => !item.show || item.show(viewer.data ?? null));
+  const crowded = useCrowdedRow(header, narrow, items.map((item) => item.to).join(' '));
+  const compact = narrow || crowded;
   // Only where room is short: on a phone the auth screen's own form is the action (AUTH-11).
   const onAuthPage = compact && AUTH_PATHS.some((p) => pathname.startsWith(p));
   // Another set-name language repaints the page: remounting it is one line, and its reads come back from the cache.
   const setNames = useSyncExternalStore(subscribeSetNameLanguage, setNameLanguage);
-  const header = useRef<HTMLElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
 
   // The header's real height, for scroll-padding-top: focus and anchors land below it, whatever it wraps to (BL-04).
@@ -75,7 +80,7 @@ export function Shell() {
   const nav = (
     <nav aria-label={t.nav.label} className={styles.nav}>
       <ul>
-        {NAV.filter((item) => !item.show || item.show(viewer.data ?? null)).map((item) => (
+        {items.map((item) => (
           <li key={item.to}>
             <NavLink to={item.to} className={({ isActive }) => (isActive || (item.section && pathname.startsWith(item.section)) ? styles.active : undefined)}>{item.label}</NavLink>
           </li>
@@ -159,6 +164,54 @@ export function Shell() {
       </footer>
     </div>
   );
+}
+
+/**
+ * Whether the header's full row (brand, tabs, look switch, session) wraps at the current width. It is measured, not
+ * guessed from a breakpoint: the tabs depend on who is signed in and the letters on the look. When the row is seen to
+ * wrap, the width is remembered and anything up to it gets the drawer; a wider header tries the full row again, and so
+ * does another look or another set of tabs.
+ */
+function useCrowdedRow(header: RefObject<HTMLElement | null>, narrow: boolean, tabs: string): boolean {
+  const look = useSyncExternalStore(subscribeLook, currentLook);
+  const key = `${tabs}|${look}`;
+  const [seen, setSeen] = useState({ key: '', upTo: 0 });
+  const [width, setWidth] = useState(0);
+  const upTo = seen.key === key ? seen.upTo : 0;
+  useLayoutEffect(() => {
+    const el = header.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    // A wrap changes the header's height, so the observer hears it: a viewer that loaded, a font that arrived.
+    const observer = new ResizeObserver(() => {
+      const w = el.clientWidth;
+      setWidth(w);
+      if (el.dataset.compact === undefined && rowWraps(el)) setSeen({ key, upTo: w });
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [header, key]);
+  return !narrow && upTo > 0 && width <= upTo;
+}
+
+/** Whether anything after the brand sits below it, or the tabs wrapped inside their own list. */
+function rowWraps(el: HTMLElement): boolean {
+  const [brand, ...rest] = Array.from(el.children) as HTMLElement[];
+  if (!brand) return false;
+  const first = brand.getBoundingClientRect();
+  return rest.some((child) => {
+    const box = child.getBoundingClientRect();
+    return box.height > 0 && (Math.abs(box.top - first.top) > 8 || box.height > first.height + 8);
+  });
+}
+
+function subscribeLook(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'lang'] });
+  return () => observer.disconnect();
+}
+
+function currentLook(): string {
+  return `${document.documentElement.dataset.theme ?? ''} ${document.documentElement.lang}`;
 }
 
 function MenuIcon() {
