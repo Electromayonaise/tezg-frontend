@@ -109,16 +109,17 @@ function Explorer({ names, templates }: { names: readonly ProcedureName[]; templ
   );
 }
 
+// Each row's title is an h3 whose link covers the row, as everywhere else (QA 2026-12, BL-18: a 25 px link on a phone).
 export function DevIndexPage() {
   return (
     <section>
       <PageHeading>Consolas de desarrollo</PageHeading>
       <p>Actúan con su sesión, en tiempo real, contra el backend al que apunta el proxy. Los datos son de prueba.</p>
       <ul className={styles.rowList}>
-        <li className={styles.rowItem}><Link to="/dev/api">Explorador de la API ({ALL.length} procedimientos)</Link></li>
-        {Object.entries(CONSOLES).map(([slug, c]) => <li key={slug} className={styles.rowItem}><Link to={`/dev/${slug}`}>{c.title}</Link><span className={styles.meta}>Página {c.spec}</span></li>)}
-        <li className={styles.rowItem}><Link to="/dev/tareas">Tareas programadas</Link></li>
-        <li className={styles.rowItem}><Link to="/lab">Biblioteca de componentes</Link></li>
+        <li className={styles.rowItem}><h3><Link to="/dev/api">Explorador de la API ({ALL.length} procedimientos)</Link></h3></li>
+        {Object.entries(CONSOLES).map(([slug, c]) => <li key={slug} className={styles.rowItem}><h3><Link to={`/dev/${slug}`}>{c.title}</Link></h3><span className={styles.meta}>Página {c.spec}</span></li>)}
+        <li className={styles.rowItem}><h3><Link to="/dev/tareas">Tareas programadas</Link></h3></li>
+        <li className={styles.rowItem}><h3><Link to="/lab">Biblioteca de componentes</Link></h3></li>
       </ul>
     </section>
   );
