@@ -119,7 +119,7 @@ Ratios are against the screen `#0D0714` / window `#150B22`.
 | `--surface-base` | `#0D0714` | | The screen |
 | `--surface-raised` | `#150B22` | | Windows: cards, tables, dialogs |
 | `--ink-primary` | `#C9A7FF` | 9.9 / 9.5 | Phosphor text |
-| `--ink-secondary` | `#8E6FD1` | 5.1 / 4.8 | Dim text, labels |
+| `--ink-secondary` | `#9F84E3` | 6.5 / 6.2 (5.6 on accent-soft; BL-11) | Dim text, labels |
 | `--ink-bright` (maps to `--accent`) | `#F3E8FF` | 16.8 / 16.1 | Headings, key figures, button labels |
 | `--ink-on-accent` | `#0D0714` | 9.9 on phosphor | Inverse-video buttons |
 | `--contrast` | `#7CF0D8` | 14.5 | Mint highlight, same role as in Classic |
@@ -127,7 +127,7 @@ Ratios are against the screen `#0D0714` / window `#150B22`.
 | `--status-confirmed` | `#8CF5B5` | 15.0 | `[OK]` |
 | `--status-pending` | `#FFC56B` | 12.7 | `[..]` |
 | `--status-error` | `#FF7A90` | 8.0 | `[!!]` |
-| `--status-inert` | `#8E6FD1` | 5.1 | `[--]` |
+| `--status-inert` | `#9F84E3` | 6.5 | `[--]` |
 | Fringe magenta, cyan | `#FF4FD8`, `#4FE3FF` | | Effects only, never a UI colour |
 | Blue screen | `#2A1FC7` with `#FFFFFF` | 9.9 | "SIN SEÑAL" pages |
 

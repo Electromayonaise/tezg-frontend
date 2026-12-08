@@ -133,7 +133,7 @@
     --surface-sunken: #0A0510; /* provisional */
     --surface-overlay: #1C0F2E; /* provisional */
     --ink-primary: #C9A7FF;
-    --ink-secondary: #8E6FD1;
+    --ink-secondary: #9F84E3; /* QA 2026-12 BL-11: 5.6:1 on every CRT surface, under the scanlines too */
     --ink-disabled: #4E3A7A; /* provisional */
     --ink-on-accent: #0D0714;
     --accent: #F3E8FF; /* --ink-bright */
@@ -148,7 +148,7 @@
     --status-confirmed: #8CF5B5;
     --status-pending: #FFC56B;
     --status-error: #FF7A90;
-    --status-inert: #8E6FD1;
+    --status-inert: #9F84E3;
     --trend-positive: #8CF5B5; /* provisional */
     --trend-negative: #FF7A90; /* provisional */
     /* Price-history chart: the dark pair, checks passed on #0D0714. */

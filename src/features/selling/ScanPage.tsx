@@ -153,7 +153,7 @@ function Review({ grid, photoUrl, drafts, setDrafts, decision, individual, onRet
     <>
       <div className={page.split}>
         <div>
-          <img src={photoUrl} alt={tr('La foto de la página que tomaste')} className={styles.photo} />
+          <img src={photoUrl} alt={tr('La foto de la página que tomaste')} className={`${styles.photo} vhs-exempt`} />
           <Button onClick={onRetake}>{tr('Tomar otra foto')}</Button>
         </div>
         <div>

@@ -130,7 +130,7 @@ export function FxHolo({ image, alt, fallback }: { image: string; alt: string; f
   const { decorate } = useEffectsLevel();
   if (!decorate) return <>{fallback}</>;
   return (
-    <div role="img" aria-label={alt} className={styles.holo}>
+    <div role="img" aria-label={alt} className={`${styles.holo} vhs-exempt`}>
       {/* The vendored card is role="img" itself; this wrapper already names it, so hide the inner one. */}
       <div aria-hidden="true"><Suspense fallback={fallback}><HoloCardRB image={image} alt="" width={300} /></Suspense></div>
     </div>
