@@ -43,11 +43,18 @@ export function SellerProfileStepPage() {
   const [phone, setPhone] = useState('+573');
   const [city, setCity] = useState('Bogotá');
   const [consent, setConsent] = useState(false);
+  // Submitting without the consent used to do nothing at all (QA 2026-12, VEN-09): now it says why and points at the box.
+  const [askedConsent, setAskedConsent] = useState(false);
   const complete = useAction('access.completeIndividualProfile', { invalidates: ['auth'], success: tr('Completaste tu perfil de vendedor.'), what: tr('tu perfil') });
+  const consentError = !consent && (askedConsent || complete.issues.length > 0) ? tr('Debes aceptar para vender como persona.') : undefined;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const c = CITIES.find((x) => x.value === city)!;
-    if (!consent) return;
+    if (!consent) {
+      setAskedConsent(true);
+      document.getElementById('profile-consent')?.focus();
+      return;
+    }
     const ok = await complete.run({ displayName: name.trim(), contactPhone: phone.trim(), phoneSharingConsent: true, phoneSharingConsentVersion: 'phone-v1', defaultMeetingPoint: { lat: c.lat, lng: c.lng, city: c.value } });
     if (ok) navigate('/vender/nueva');
   };
@@ -75,13 +82,16 @@ export function SellerProfileStepPage() {
     <section className={styles.narrow}>
       <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
       <p>{tr('Antes de publicar como persona, cuéntales a los compradores cómo te llamas, cómo contactarte y dónde se pueden encontrar. Toma un minuto.')}</p>
-      <ErrorSummary items={complete.issues.map((i) => ({ fieldId: `profile-${i.field}`, message: i.issue }))} />
+      <ErrorSummary items={[
+        ...complete.issues.map((i) => ({ fieldId: `profile-${i.field}`, message: i.issue })),
+        ...(consentError ? [{ fieldId: 'profile-consent', message: consentError }] : []),
+      ]} />
       <form className={styles.card} onSubmit={submit} aria-label={tr('Perfil de vendedor')}>
         <TextField id="profile-displayName" label={tr('Nombre visible')} hint={tr('Entre 2 y 40 caracteres')} value={name} onChange={(e) => setName(e.target.value)} />
         <TextField id="profile-contactPhone" label={tr('Celular de contacto')} hint={tr('Formato +573XXXXXXXXX')} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         <Select id="profile-city" label={tr('Punto de encuentro habitual')} value={city} onChange={(e) => setCity(e.target.value)} options={CITIES.map((c) => ({ value: c.value, label: c.value }))} />
         <Checkbox id="profile-consent" label={tr('Acepto que TEZG muestre mi celular a quien quiera comprarme o intercambiar conmigo.')} checked={consent} onChange={(e) => setConsent(e.target.checked)}
-          error={!consent && complete.issues.length > 0 ? tr('Debes aceptar para vender como persona.') : undefined} />
+          error={consentError} />
         {complete.refusal && <ExplainabilityBanner focusOnMount decision={complete.refusal} />}
         <Button type="submit" variant="primary" pending={complete.pending}>{tr('Guardar perfil')}</Button>
       </form>

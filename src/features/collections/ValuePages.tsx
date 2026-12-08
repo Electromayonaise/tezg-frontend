@@ -11,7 +11,6 @@ import { Facts, Meta, Trend } from '../../ui/patterns/basics';
 import { Banner } from '../../ui/patterns/Banner';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { ValuationChart } from '../../ui/patterns/ValuationChart';
-import { Select } from '../../ui/primitives/controls';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
 
@@ -21,21 +20,20 @@ const NOT_VALUED: Record<string, string> = { ExternalEntryNotInCatalog: tr('agre
 
 export function ValuePage() {
   const { collectionId = '' } = useParams();
-  const { get, set } = useUrlState();
-  const period = Number(get('periodo', '30')) as 7 | 30 | 90 | 365;
+  const { period, setPeriod } = usePeriod();
   const value = useProcedure('valuation.current', { collectionId });
   const trend = useProcedure('valuation.trend', { collectionId, period });
   return (
     <section className={styles.narrow}>
       <PageHeading>{tr('Valor de la colección')}</PageHeading>
-      <p><Link to={`/coleccion/${collectionId}`}>{tr('Volver a la carpeta')}</Link></p>
+      <p><Link className="standalone-link" to={`/coleccion/${collectionId}`}>{tr('Volver a la carpeta')}</Link></p>
       <QueryView query={value} what={tr('el valor de tu colección')} notAvailable={{ message: tr('No encontramos esta colección en tu cuenta.'), back: { to: '/coleccion', label: tr('Volver a Mi colección') } }}>
         {(v) => (
           <>
             <p className={styles.card} style={{ fontSize: '2rem', fontWeight: 600 }}><FxCountUp value={v.totalCop} format={(n) => cop(n)} prefix="$" /></p>
             <Meta>{v.valuedCount === 1 ? tr('1 carta valorada') : tr('{0} cartas valoradas', v.valuedCount)} {' '}{tr('· al {0}', dia(v.asOf))}</Meta>
             {v.staleCount > 0 && <Banner tone="notice"><p>{v.staleCount === 1 ? tr('1 carta tiene') : tr('{0} cartas tienen', v.staleCount)} {' '}{tr('un precio desactualizado: el feed no se actualiza desde hace días.')}</p></Banner>}
-            <FxSegment label={tr('Período')} value={String(period)} onChange={(p) => set({ periodo: p === '30' ? null : p })} options={PERIODS} />
+            <FxSegment label={tr('Período')} value={String(period)} onChange={setPeriod} options={PERIODS} />
             {trend.data && (
               <Facts items={[
                 { label: tr('Tus cartas actuales valían'), value: cop(trend.data.valueAtStartCop) },
@@ -50,7 +48,7 @@ export function ValuePage() {
                 <ul>{v.notValued.map((n) => <li key={n.entryId}>{tr('Una carta')}{' '}{NOT_VALUED[n.reasonCode] ?? tr('sin valor')}</li>)}</ul>
               </>
             )}
-            <p><Link className="button-link" to={`/coleccion/${collectionId}/valor/historial`}>{tr('Ver historial')}</Link></p>
+            <p><Link className="button-link" to={`/coleccion/${collectionId}/valor/historial${periodQuery(period)}`}>{tr('Ver historial')}</Link></p>
           </>
         )}
       </QueryView>
@@ -58,17 +56,26 @@ export function ValuePage() {
   );
 }
 
+/** The value and its history share one period control and one `periodo` in the URL, so moving between them keeps the
+ *  period (QA 2026-12, BL-14 and IPD-14: the history had its own select, defaulting to 90 days). */
+function usePeriod() {
+  const { get, set } = useUrlState();
+  const asked = get('periodo', '30');
+  const period = (PERIODS.some((p) => p.value === asked) ? Number(asked) : 30) as 7 | 30 | 90 | 365;
+  return { period, setPeriod: (p: string) => set({ periodo: p === '30' ? null : p }) };
+}
+
+const periodQuery = (period: number) => (period === 30 ? '' : `?periodo=${period}`);
+
 export function HistoryPage() {
   const { collectionId = '' } = useParams();
-  const { get, set } = useUrlState();
-  const days = Number(get('dias', '90'));
-  const history = useProcedure('valuation.history', { collectionId, days });
+  const { period, setPeriod } = usePeriod();
+  const history = useProcedure('valuation.history', { collectionId, days: period });
   return (
     <section>
       <PageHeading>{tr('Historial de valor')}</PageHeading>
-      <p><Link to={`/coleccion/${collectionId}/valor`}>{tr('Volver al valor')}</Link></p>
-      <Select label={tr('Mostrar')} value={String(days)} onChange={(e) => set({ dias: e.target.value === '90' ? null : e.target.value })}
-        options={[{ value: '30', label: tr('Últimos 30 días') }, { value: '90', label: tr('Últimos 90 días') }, { value: '365', label: tr('Último año') }]} />
+      <p><Link className="standalone-link" to={`/coleccion/${collectionId}/valor${periodQuery(period)}`}>{tr('Volver al valor')}</Link></p>
+      <FxSegment label={tr('Período')} value={String(period)} onChange={setPeriod} options={PERIODS} />
       <QueryView query={history} what={tr('el historial')}>
         {(h) => h.points.length === 0 ? <p>{tr('Aún no hay historial para esta colección.')}</p> : (
           <>

@@ -94,14 +94,14 @@ export function ApplicationReviewPage() {
   return (
     <section className={styles.narrow}>
       <PageHeading>{tr('Revisar solicitud')}</PageHeading>
-      <p><Link to="/admin/solicitudes">{tr('Volver a Solicitudes')}</Link></p>
+      <p><Link className="standalone-link" to="/admin/solicitudes">{tr('Volver a Solicitudes')}</Link></p>
       <Outcome a={review} />
       {app && (
         <>
           <Facts items={[
             { label: tr('Tienda'), value: app.businessName },
             { label: tr('Ciudad'), value: app.city },
-            { label: tr('Enlace'), value: <a href={app.externalPresenceUrl} target="_blank" rel="noopener noreferrer">{app.externalPresenceUrl}</a> },
+            { label: tr('Enlace'), value: <a className="standalone-link" href={app.externalPresenceUrl} target="_blank" rel="noopener noreferrer">{app.externalPresenceUrl}</a> },
             { label: tr('Documento legal'), value: `${app.legalIdentity.type} ${app.legalIdentity.number}` },
             { label: tr('Enviada'), value: fecha(app.submittedAt) },
             { label: tr('Estado'), value: APPLICATION_STATUS[app.status] ?? app.status },
@@ -278,7 +278,7 @@ export function CatalogConsolePage() {
       <div className={styles.actions}>
         <Button variant="primary" pending={running} pendingLabel={tr('Ingestando…')} onClick={() => void runFeed()}>{tr('Ejecutar ingesta')}</Button>
         <Button pending={fx.pending} onClick={() => void fx.run({})}>{tr('Traer la TRM')}</Button>
-        <Link to="/admin/catalogo/entregas">{tr('Entregas fallidas')}</Link>
+        <Link className="standalone-link" to="/admin/catalogo/entregas">{tr('Entregas fallidas')}</Link>
       </div>
       <Outcome a={start} /><Outcome a={cont} /><Outcome a={fx} />
       {tick.data && (

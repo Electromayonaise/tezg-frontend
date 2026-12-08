@@ -243,7 +243,7 @@ export function BalancePage() {
             <p><StateIndicator state={a.account.state === 'Funded' ? (a.account.lowBalance ? 'pending' : 'confirmed') : 'error'}>
               {a.account.state === 'Funded' ? (a.account.lowBalance ? tr('Saldo bajo') : tr('Con saldo')) : tr('Sin saldo: tus publicaciones están pausadas{0}', a.account.neededToResumeCop ? `. Recarga al menos ${cop(a.account.neededToResumeCop)} para reanudar` : '')}
             </StateIndicator></p>
-            <p><Link to="/tienda/movimientos">{tr('Ver movimientos')}</Link></p>
+            <p><Link className="standalone-link" to="/tienda/movimientos">{tr('Ver movimientos')}</Link></p>
           </>
         )}
       </QueryView>
@@ -282,7 +282,7 @@ export function LedgerPage() {
   return (
     <section>
       <PageHeading>{tr('Movimientos')}</PageHeading>
-      <p><Link to="/tienda/saldo">{tr('Volver al saldo')}</Link></p>
+      <p><Link className="standalone-link" to="/tienda/saldo">{tr('Volver al saldo')}</Link></p>
       <QueryView query={account} what={tr('tus movimientos')}>
         {(a) => (
           <>

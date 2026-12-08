@@ -121,4 +121,10 @@
   :root[data-theme='crt'] .button-link::before { content: '[ '; }
   :root[data-theme='crt'] .button-link::after { content: ' ]'; }
   :root[data-theme='crt'] .button-link.primary { background: var(--ink-primary); color: var(--ink-on-accent); }
+
+  /* A text link that stands alone on its line ("Volver a la carpeta", "Ver valor"): it stays a link but gets the
+     44 px touch target that a link inside a sentence does not need (QA 2026-12, BL-10). */
+  .standalone-link { display: inline-flex; align-items: center; min-height: var(--target-min); overflow-wrap: anywhere; }
+  /* A disclosure toggle is a 44 px target too (QA 2026-12, BL-09); padding keeps its marker, which display:flex drops. */
+  summary { padding-block: max(0px, calc((var(--target-min) - 1lh) / 2)); cursor: pointer; }
 }

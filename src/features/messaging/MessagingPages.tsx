@@ -94,7 +94,7 @@ export function ThreadPage() {
         <section className={styles.narrow}>
           <PageHeading>{row?.counterpartName ?? tr('Conversación')}</PageHeading>
           <div className={styles.actions}>
-            <Link to="/mensajes">{tr('Volver a Mensajes')}</Link>
+            <Link className="standalone-link" to="/mensajes">{tr('Volver a Mensajes')}</Link>
             {row && <FxBell pressed={!row.muted} label={tr('Avisos de esta conversación')} offText={tr('Silenciada')} onText={tr('Con avisos')} onToggle={(on) => void mute.run({ conversationId, muted: !on })} />}
           </div>
           <ol className={chat.thread} aria-label={tr('Mensajes')}>

@@ -37,7 +37,7 @@
   .spineCount { font: var(--type-data-label); color: var(--ink-secondary); white-space: nowrap; }
   .layout[data-dragging] .spine[data-binder-drop] { border-style: dashed; border-color: var(--spine); }
   .spine[data-over] { transform: translateX(6px) scale(1.03); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--spine); }
-  .railAll { font: var(--type-meta); }
+  .railAll { font: var(--type-meta); display: inline-flex; align-items: center; min-height: var(--target-min); }
 
   /* ---------------------------------------------------------------- head */
   .main { min-width: 0; display: grid; gap: var(--space-4); }

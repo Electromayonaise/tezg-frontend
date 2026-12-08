@@ -12,6 +12,19 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   ref?: Ref<HTMLInputElement>;
 }
 
+// What a phone keyboard should do for each kind of field (QA 2026-12, BL-14): an e-mail never starts with a capital
+// or gets "corrected", a name is capitalized word by word, a phone opens the dial pad. Explicit props still win.
+function keyboardDefaults(type: string | undefined, autoComplete: string | undefined): InputHTMLAttributes<HTMLInputElement> {
+  if (type === 'email' || autoComplete === 'email' || autoComplete === 'username') {
+    return { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
+  }
+  if (type === 'password') return { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
+  if (type === 'number') return { inputMode: 'numeric' };
+  if (type === 'tel') return { inputMode: 'tel', autoCorrect: 'off', spellCheck: false };
+  if (autoComplete === 'name' || autoComplete === 'nickname') return { autoCapitalize: 'words', autoCorrect: 'off' };
+  return {};
+}
+
 export function TextField({ label, hint, error, id, className, ref, ...rest }: TextFieldProps) {
   const generated = useId();
   const inputId = id ?? generated;
@@ -23,6 +36,7 @@ export function TextField({ label, hint, error, id, className, ref, ...rest }: T
       <label className={styles.label} htmlFor={inputId}>{label}</label>
       {hint && <p id={hintId} className={styles.hint}>{hint}</p>}
       <input
+        {...keyboardDefaults(rest.type, rest.autoComplete)}
         {...rest}
         ref={ref}
         id={inputId}

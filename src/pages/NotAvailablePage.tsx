@@ -11,7 +11,7 @@ export function NotAvailablePage({ message = t.notAvailable.page, back }: { mess
     <section className={styles.narrow}>
       <PageHeading>{t.notAvailable.title}</PageHeading>
       <p>{message}</p>
-      <p><Link to={back?.to ?? '/'}>{back?.label ?? t.notAvailable.home}</Link></p>
+      <p><Link className="standalone-link" to={back?.to ?? '/'}>{back?.label ?? t.notAvailable.home}</Link></p>
     </section>
   );
 }

@@ -14,6 +14,7 @@ tokens, the reduced-motion guard, lazy loading, an accessible name and a native 
 |---|---|---|
 | Every `*.tsx` | A first line `// @ts-nocheck -- vendored React Bits source; ...` | The project type-checks with `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. The vendored sources were written for looser settings: they produced 1,675 errors, none of them a runtime defect we found. The pragma keeps the code byte-identical otherwise, and the declared prop types are still exported, so the `ui/fx/` adapters stay typed. ESLint skips the folder (`tools/eslint-base.mjs`). |
 | `RubberSegment.tsx` | `measure()` ends with `edgeR.dirty()` (marked `TEZG patch`) | The thumb's clip is a computed motion value. A remount (React StrictMode in dev, a Suspense retry) cancels the first scheduled update, and the second `measure()` sets the same numbers, so nothing changed and the thumb stayed full width: every option looked selected until the first click. |
+| `RubberSegment.css` | `.rubber-segment__item` gets `min-height: var(--target-min, 44px)` (marked `tezg patch`) | The size presets make 22–38 px segments; the QA pass (BL-09) asks for 44 px touch targets on every control. |
 
 ## Updating a component
 

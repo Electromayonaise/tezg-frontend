@@ -21,6 +21,8 @@
   .select { max-width: 100%; min-width: 0; }
   .textarea { min-height: 6rem; resize: vertical; }
   .select[aria-invalid='true'], .textarea[aria-invalid='true'] { border: 2px solid var(--status-error); }
+  /* iOS zooms into any field under 16 px when it takes focus (QA 2026-12, BL-15). */
+  @media (pointer: coarse) { .select, .textarea { font-size: max(1em, 16px); } }
 
   .checkField {
     display: grid;
@@ -31,7 +33,36 @@
   }
 
   .checkField .error { grid-column: 1 / -1; }
-  .checkbox { width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; accent-color: var(--accent); }
+  /* A 24 px box with a strong border on every surface, and a label row of at least 44 px that is the touch target
+     (QA 2026-12, BL-09: the 20 px native box read as a dark square on dark, MAY-09). */
+  .checkbox {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin: calc((var(--target-min) - 1.5rem) / 2) 0;
+    background: var(--surface-sunken);
+    border: 2px solid var(--ink-primary);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .checkbox::before {
+    content: '';
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background: var(--ink-on-accent);
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    transform: scale(0);
+  }
+
+  .checkbox:checked { background: var(--accent); border-color: var(--accent); }
+  .checkbox:checked::before { transform: scale(1); }
+  .checkbox:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  .checkbox[aria-invalid='true'] { border-color: var(--status-error); }
+  .checkField > label { display: flex; align-items: center; min-block-size: var(--target-min); cursor: pointer; }
+  @media (forced-colors: active) { .checkbox { appearance: auto; } }
 
   .tag {
     display: inline-flex;

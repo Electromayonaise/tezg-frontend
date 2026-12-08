@@ -62,9 +62,9 @@ export default function SignUpPage() {
         ) : null}
         {result?.tone !== 'done' && (
           <form className={styles.form} onSubmit={onSubmit} noValidate aria-label={tr('Crear cuenta')}>
-            <TextField id="signup-name" label={tr('Tu nombre')} hint={tr('Así te verán otros coleccionistas.')} autoComplete="name" error={errors.name?.message} {...register('name')} />
-            <TextField id="signup-email" label={tr('Correo electrónico')} type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
-            <TextField id="signup-password" label={tr('Contraseña')} type="password" hint={tr('Mínimo 10 caracteres.')} autoComplete="new-password" error={errors.password?.message} {...register('password')} />
+            <TextField id="signup-name" label={tr('Tu nombre')} hint={tr('Así te verán otros coleccionistas.')} autoComplete="name" enterKeyHint="next" error={errors.name?.message} {...register('name')} />
+            <TextField id="signup-email" label={tr('Correo electrónico')} type="email" autoComplete="email" inputMode="email" enterKeyHint="next" error={errors.email?.message} {...register('email')} />
+            <TextField id="signup-password" label={tr('Contraseña')} type="password" hint={tr('Mínimo 10 caracteres.')} autoComplete="new-password" enterKeyHint="next" error={errors.password?.message} {...register('password')} />
             <Checkbox id="signup-consent" label={<>{tr('Acepto el')}{' '}<Link to="/privacidad" target="_blank" rel="noopener">{tr('aviso de privacidad')}<VisuallyHidden> {' '}{tr('(se abre en una pestaña nueva)')}</VisuallyHidden></Link> {' '}{tr('de TEZG y el tratamiento de mis datos según la Ley 1581 de 2012.')}</>} error={errors.consent?.message} {...register('consent')} />
             <Button type="submit" variant="primary" pending={isSubmitting} pendingLabel={tr('Creando cuenta…')}>{tr('Crear cuenta')}</Button>
           </form>

@@ -14,7 +14,7 @@ export function NotAvailable({ message = t.notAvailable.page, back }: { message?
       <Osd>{tr('SIN SEÑAL')}</Osd>
       <PageHeading>{t.notAvailable.title}</PageHeading>
       <p>{message}</p>
-      <p><Link to={back?.to ?? '/'}>{back?.label ?? t.notAvailable.home}</Link></p>
+      <p><Link className="standalone-link" to={back?.to ?? '/'}>{back?.label ?? t.notAvailable.home}</Link></p>
     </section>
   );
 }

@@ -16,6 +16,11 @@
   :root[data-theme='crt'] .row { border-color: var(--border-strong); }
   .body { min-width: 0; }
   .title { font-size: 1.0625rem; margin: 0 0 var(--space-1); }
+  /* The whole card opens the listing, not only its 17 px title (QA 2026-12, BL-18). */
+  .row { position: relative; }
+  .title a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .title a:focus-visible { outline: none; }
+  .title a:focus-visible::after { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .meta { font: var(--type-meta); color: var(--ink-secondary); margin: 0 0 var(--space-2); }
   .facts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-2); font: var(--type-meta); }
   .explanation { margin: 0 0 var(--space-1); }

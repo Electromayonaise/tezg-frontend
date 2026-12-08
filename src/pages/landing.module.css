@@ -50,7 +50,7 @@
   :root[data-theme='crt'] .sectionTitle { font-size: clamp(2.75rem, 5.2vw, 5rem); text-transform: uppercase; line-height: 0.95; }
 
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-  .rowLink { font-weight: 600; }
+  .rowLink { font-weight: 600; display: inline-flex; align-items: center; min-height: var(--target-min); }
 
   /* A real card's picture. */
   .art {

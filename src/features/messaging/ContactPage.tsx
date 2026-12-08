@@ -28,7 +28,7 @@ export default function ContactPage() {
   return (
     <section className={styles.narrow}>
       <PageHeading>{tr('Contactar al vendedor')}</PageHeading>
-      <p><Link to={`/publicacion/${listingId}`}>{tr('Volver a la publicación')}</Link></p>
+      <p><Link className="standalone-link" to={`/publicacion/${listingId}`}>{tr('Volver a la publicación')}</Link></p>
       {contact.pending && <DelayedLoader label={tr('Preparando tu mensaje…')} />}
       {contact.refusal && <ExplainabilityBanner focusOnMount decision={contact.refusal} />}
       {contact.failure && <Banner focusOnMount tone="refusal"><p>{contact.failure}</p></Banner>}

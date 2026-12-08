@@ -39,6 +39,9 @@
 
   .cameraActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
   .fileLabel { font-weight: 600; }
+  /* The native picker button is the touch target here (QA 2026-12, BL-09). */
+  .cameraActions input[type='file'] { min-width: 0; max-width: 100%; }
+  .cameraActions input[type='file']::file-selector-button { min-height: var(--target-min); padding: 0 var(--space-4); margin-right: var(--space-3); }
   .hint { font: var(--type-meta); color: var(--ink-secondary); margin: 0; }
   .problem { color: var(--ink-primary); font-weight: 600; margin: 0; }
 

@@ -67,7 +67,7 @@
   .count { margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
 
   .tools { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
-  .toolLink { font: var(--type-meta); }
+  .toolLink { font: var(--type-meta); display: inline-flex; align-items: center; min-height: var(--target-min); }
 
   .menu { position: relative; }
   .menu summary {

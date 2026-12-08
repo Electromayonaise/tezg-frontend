@@ -45,6 +45,8 @@
   justify-content: center;
   gap: 6px;
   height: calc(var(--rs-h) - var(--rs-inset) * 2);
+  /* tezg patch (BL-09): every segment is a 44 px touch target, whatever the size preset. */
+  min-height: var(--target-min, 44px);
   min-width: var(--rs-min);
   margin: 0;
   padding: 0 var(--rs-pad);

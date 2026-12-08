@@ -96,6 +96,7 @@ export default function SignInPage() {
           type="email"
           autoComplete="email"
           inputMode="email"
+          enterKeyHint="next"
           error={errors.email?.message}
           {...register('email')}
         />
@@ -104,6 +105,7 @@ export default function SignInPage() {
           label={t.signIn.password}
           type="password"
           autoComplete="current-password"
+          enterKeyHint="go"
           error={errors.password?.message}
           {...register('password')}
         />

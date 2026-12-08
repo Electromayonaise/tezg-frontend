@@ -109,7 +109,7 @@ export default function AddEntryPage() {
   return (
     <section>
       <PageHeading>{tr('Agregar carta')}</PageHeading>
-      <p><Link to={`/coleccion/${collectionId}`}>{tr('Volver a la carpeta')}</Link></p>
+      <p><Link className="standalone-link" to={`/coleccion/${collectionId}`}>{tr('Volver a la carpeta')}</Link></p>
       <div className={styles.split}>
         <CatalogAdd collectionId={collectionId} />
         <ExternalAdd collectionId={collectionId} />

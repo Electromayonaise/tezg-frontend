@@ -116,6 +116,11 @@
     border-width: 2px;
   }
 
+  /* iOS zooms into any field under 16 px when it takes focus (QA 2026-12, BL-15). */
+  @media (pointer: coarse) {
+    .input { font-size: max(1em, 16px); }
+  }
+
   .fieldError {
     margin: 0;
     font: var(--type-meta);
