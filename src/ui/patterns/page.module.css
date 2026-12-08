@@ -24,6 +24,7 @@
     padding: var(--space-6);
     margin-bottom: var(--space-4);
     background: var(--surface-raised);
+    --scroll-cover: var(--surface-raised);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-md);
     box-shadow: var(--elevation-1);

@@ -294,16 +294,37 @@
 
   .sectionBody {
     display: grid;
+    /* One column that never grows past the page: an auto column took a wide table's width as its own. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
   }
 
-  /* Below the side-by-side breakpoint the rail wraps as a row (mark under the active area): a nine-link column
-     pushed the admin content below the first screen on a phone. */
-
   .sectionContent { min-width: 0; }
 
+  /* Below the side-by-side breakpoint the rail is one row that scrolls sideways (QA 2026-12, BL-20: five wrapped rows
+     on the admin panel). */
+  @media (max-width: 1023px) {
+    .rail ul {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      border-bottom: 1px solid var(--border-hairline);
+      /* Shadows at an edge that still has content past it: the two covers scroll with the content (local), the shadows
+         stay with the box (scroll), so a shadow shows only where a cover has moved away (QA 2026-12, BL-19/20). */
+      background:
+        linear-gradient(to right, var(--scroll-cover, var(--surface-base)) 30%, transparent) left / 2rem 100% no-repeat local,
+        linear-gradient(to left, var(--scroll-cover, var(--surface-base)) 30%, transparent) right / 2rem 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ink-primary) 30%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ink-primary) 30%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
+    }
+    .rail li { flex: none; scroll-snap-align: start; }
+    .rail a { white-space: nowrap; }
+  }
+
   @media (min-width: 1024px) {
-    .sectionBody { grid-template-columns: 14rem 1fr; }
+    .sectionBody { grid-template-columns: 11rem minmax(0, 1fr); }
     .rail ul { flex-direction: column; }
     .rail .active { box-shadow: inset 3px 0 0 var(--contrast); }
   }

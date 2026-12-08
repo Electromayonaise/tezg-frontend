@@ -94,15 +94,28 @@
   .dialogBody { margin-bottom: var(--space-6); }
   .dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
 
+  /* One row that scrolls sideways instead of three wrapped rows on a phone (QA 2026-12, BL-20). */
   .tabs ul {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: var(--space-1);
     margin: 0 0 var(--space-6);
     padding: 0;
     list-style: none;
     border-bottom: 1px solid var(--border-hairline);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    /* Shadows at an edge that still has content past it: the two covers scroll with the content (local), the shadows
+       stay with the box (scroll), so a shadow shows only where a cover has moved away (QA 2026-12, BL-19/20). */
+    background:
+      linear-gradient(to right, var(--scroll-cover, var(--surface-base)) 30%, transparent) left / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--scroll-cover, var(--surface-base)) 30%, transparent) right / 2rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--ink-primary) 30%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--ink-primary) 30%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
   }
+  .tabs li { flex: none; scroll-snap-align: start; }
 
   .tabs a {
     display: inline-flex;
@@ -111,6 +124,7 @@
     padding: 0 var(--space-4);
     color: var(--ink-secondary);
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .tabs a:hover { color: var(--ink-primary); }
