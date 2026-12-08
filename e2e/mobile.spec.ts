@@ -355,3 +355,56 @@ test.describe('trading and selling (Lote 3)', () => {
     test.skip(true, 'no open trade in the demo marketplace');
   });
 });
+
+// Lote 3, group 5 (BACKLOG.md §4): orders and messages.
+test.describe('orders and messages (Lote 3)', () => {
+  test('with the keyboard up the thread keeps room, and a failed send is in sight (BL-70, BL-71)', async ({ page }) => {
+    await signIn(page, CAMILA);
+    const inbox = (await (await page.request.get(`/api/trpc/messaging.inbox?input=${encodeURIComponent(JSON.stringify({ cursor: null }))}`)).json()) as { result: { data: { rows: { conversationId: string }[] } } };
+    const first = inbox.result.data.rows[0];
+    test.skip(!first, 'Camila has no conversation in the demo marketplace');
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.goto(`/mensajes/${first!.conversationId}`);
+    const composer = page.locator('form[aria-label="Escribir mensaje"]');
+    await expect(composer).toBeVisible({ timeout: 15_000 });
+    const room = () => page.evaluate(() => {
+      const header = document.querySelector('header')!;
+      const pinned = ['sticky', 'fixed'].includes(getComputedStyle(header).position);
+      const top = pinned ? header.getBoundingClientRect().bottom : 0;
+      return document.querySelector('form[aria-label="Escribir mensaje"]')!.getBoundingClientRect().top - top;
+    });
+    expect(await room(), 'thread height above the composer (px)').toBeGreaterThanOrEqual(240);
+
+    await page.route('**/api/trpc/messaging.send**', (route) => route.abort());
+    await page.getByRole('textbox', { name: 'Mensaje' }).fill('Hola, ¿todavía la tienes?');
+    await page.getByRole('button', { name: 'Enviar' }).click();
+    const notice = composer.locator(':scope > :first-child');
+    await expect(notice).toBeVisible();
+    const onTop = await notice.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return Boolean(hit && el.contains(hit));
+    });
+    expect(onTop, 'the failure notice is not covered').toBe(true);
+    await expect(page.getByRole('textbox', { name: 'Mensaje' })).toHaveValue('Hola, ¿todavía la tienes?');
+  });
+
+  test('a message with a web address shows it as a link (BL-74)', async ({ page }) => {
+    // Nothing is sent: the thread is rendered from a stubbed answer.
+    await signIn(page, CAMILA);
+    const inbox = (await (await page.request.get(`/api/trpc/messaging.inbox?input=${encodeURIComponent(JSON.stringify({ cursor: null }))}`)).json()) as { result: { data: { rows: { conversationId: string }[] } } };
+    const first = inbox.result.data.rows[0];
+    test.skip(!first, 'Camila has no conversation in the demo marketplace');
+    await page.route('**/api/trpc/messaging.thread**', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { result: { data: { messages: { body: string }[] } } };
+      const last = body.result.data.messages.at(-1);
+      if (last) last.body = 'Fotos aquí: https://example.com/fotos/carta.';
+      await route.fulfill({ response, json: body });
+    });
+    await page.goto(`/mensajes/${first!.conversationId}`);
+    const link = page.getByRole('link', { name: 'https://example.com/fotos/carta' });
+    await expect(link).toBeVisible({ timeout: 15_000 });
+    await expect(link).toHaveAttribute('rel', /noopener/);
+  });
+});

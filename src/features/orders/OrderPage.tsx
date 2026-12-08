@@ -33,6 +33,19 @@ const TO_BUYER: Record<string, string> = {
   OrderCancelled: tr('Cancelaste el pedido antes de pagarlo.'),
 };
 
+// Who to write to when an order goes wrong, on every order (QA 2026-12, BL-74: ORD-14).
+function SupportLine() {
+  const contact = useProcedure('orders.supportContact.get', undefined);
+  if (!contact.data) return null;
+  const { email, whatsappE164 } = contact.data;
+  return (
+    <p className={styles.meta}>
+      {tr('¿Problemas con este pedido? Escríbenos a')}{' '}<a href={`mailto:${email}`}>{email}</a>
+      {whatsappE164 && <>{' '}{tr('o por')}{' '}<a href={`https://wa.me/${whatsappE164.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{tr('WhatsApp')}</a></>}.
+    </p>
+  );
+}
+
 export default function OrderPage() {
   const { orderId = '' } = useParams();
   const { announce } = useAnnouncer();
@@ -109,8 +122,12 @@ export default function OrderPage() {
               </div>
             )}
             {o.status === 'Closed' && o.businessId && (
-              <p><Link className="button-link" to={`/resenas/${o.businessId}`}>{tr('Reseñar a {0}', shopName)}</Link> <Link className="button-link" to="/actividad/sugerencias">{tr('Agregar a mi colección')}</Link></p>
+              <div className={styles.actions}>
+                <Link className="button-link" to={`/resenas/${o.businessId}`}>{tr('Reseñar a {0}', shopName)}</Link>
+                <Link className="button-link" to="/actividad/sugerencias">{tr('Agregar a mi colección')}</Link>
+              </div>
             )}
+            <SupportLine />
             <ConfirmDialog open={cancelling} title={tr('¿Cancelar este pedido?')} confirmLabel={tr('Cancelar pedido')} cancelLabel={tr('Volver')} pending={cancel.pending}
               onCancel={() => setCancelling(false)}
               onConfirm={async () => { if (await cancel.run({ orderId })) setCancelling(false); }}>

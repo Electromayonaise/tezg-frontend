@@ -69,6 +69,13 @@
   .rowItem { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); align-items: center; padding: var(--space-4); background: var(--surface-raised); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
   :root[data-theme='crt'] .rowItem { border-color: var(--border-strong); }
   .rowItem h3 { margin: 0; font-size: 1.0625rem; }
+  /* A row whose last item is a price keeps it in one column at the right, whatever the length of the status beside the
+     title (QA 2026-12, BL-73: ORD-12). */
+  .rowItem.rowPriced { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  /* The manual copy, when the clipboard is denied: a block the width of its card, at body size (BL-73: ORD-07). */
+  .copyButton:has(.copyFallback) { flex: 1 1 100%; }
+  .copyFallback { display: grid; gap: var(--space-1); width: 100%; margin-top: var(--space-3); }
+  .copyFallback textarea { width: 100%; font-size: max(1rem, 16px); }
   /* The row is the touch target of its title link (QA 2026-12, BL-18: 17–25 px links): the link's ::after covers the
      row, and every other control of the row sits above it so it keeps its own click. */
   .rowItem { position: relative; min-block-size: var(--target-min); }

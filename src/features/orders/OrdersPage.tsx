@@ -27,7 +27,7 @@ export default function OrdersPage() {
           <>
             <ul className={styles.rowList} aria-label={tr('Tus pedidos')}>
               {data.items.map((o) => (
-                <li key={o.orderId} className={styles.rowItem}>
+                <li key={o.orderId} className={`${styles.rowItem} ${styles.rowPriced}`}>
                   <div>
                     <h3><Link to={`/pedidos/${o.orderId}`}>{o.listingTitle}{o.qty > 1 ? ` ×${o.qty}` : ''}</Link></h3>
                     <StateIndicator state={ORDER_STATUS[o.status].cls}>{ORDER_STATUS[o.status].label}</StateIndicator>

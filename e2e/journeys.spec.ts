@@ -34,7 +34,7 @@ test('UJ-1: Camila buys from Cartas Andrés, pays with a comprobante, Andrés co
 
   const camila = await as(browser, 'camila.demo@tezg.test', 'clave-demo-camila');
   await camila.goto(`/comprar/${listing.listingId}`);
-  await camila.getByRole('button', { name: 'Reservar y pagar' }).click();
+  await camila.getByRole('button', { name: 'Reservar y ver cómo pagar' }).click();
   await expect(camila).toHaveURL(/\/pedidos\/\w+$/);
   const orderId = camila.url().split('/').pop()!;
   await expect(camila.getByRole('heading', { name: 'Cómo pagar' })).toBeVisible();

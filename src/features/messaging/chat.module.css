@@ -7,6 +7,11 @@
   :root[data-theme='crt'] .thread li { border: 1px solid var(--border-strong); border-radius: 0; background: transparent; }
   :root[data-theme='crt'] .mine::before { content: '> '; color: var(--contrast); }
   .time { font: var(--type-meta); color: var(--ink-secondary); }
-  .composer { position: sticky; bottom: 0; padding: var(--space-3) 0; background: var(--surface-base); }
+  .composer { position: sticky; bottom: 0; display: grid; gap: var(--space-2); padding: var(--space-3) 0; background: var(--surface-base); }
+  /* One row: the field takes the width, «Enviar» sits at its foot (QA 2026-12, BL-70: ORD-04). */
+  .composerRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
+  .composerRow > div { margin: 0; }
+  .composer textarea { min-height: var(--target-min); max-height: 10rem; resize: none; overflow-y: auto; }
+  .thread a { overflow-wrap: anywhere; }
   .unread { color: var(--contrast); }
 }

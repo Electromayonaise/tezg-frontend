@@ -46,10 +46,12 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   id?: string;
   /** Shows "n / max" and announces it at 90 % and 100 % (EXPERIENCE.md → Forms). */
   maxLength?: number;
+  /** Shows the count only from 90 %, for a field that is one line most of the time (the message composer). */
+  quietCounter?: boolean;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
-export function Textarea({ label, hint, error, id, maxLength, ref, className, value, ...rest }: TextareaProps) {
+export function Textarea({ label, hint, error, id, maxLength, quietCounter, ref, className, value, ...rest }: TextareaProps) {
   const auto = useId();
   const tid = id ?? auto;
   const length = typeof value === 'string' ? [...value].length : 0;
@@ -59,7 +61,7 @@ export function Textarea({ label, hint, error, id, maxLength, ref, className, va
       <label className={styles.label} htmlFor={tid}>{label}</label>
       {hint && <p id={`${tid}-hint`} className={styles.hint}>{hint}</p>}
       <textarea {...rest} ref={ref} id={tid} value={value} maxLength={maxLength} className={styles.textarea} aria-invalid={error ? true : undefined} aria-describedby={describedBy(tid, hint, error)} />
-      {maxLength !== undefined && (
+      {maxLength !== undefined && (!quietCounter || near) && (
         <p className={styles.counter} aria-live={near ? 'polite' : 'off'}>{length} / {maxLength}</p>
       )}
       {error && <p id={`${tid}-error`} className={styles.error}>{error}</p>}

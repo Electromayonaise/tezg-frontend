@@ -64,7 +64,7 @@ export default function ListingPage() {
             {own ? (
               <OwnerActions listingId={listingId} state={l.state} />
             ) : live ? (
-              <ListingActions listingId={listingId} sellerId={l.sellerId} openToTrade={l.openToTrade} />
+              <ListingActions listingId={listingId} sellerId={l.sellerId} openToTrade={l.openToTrade} catalogEntryId={l.catalogEntryId ?? null} />
             ) : (
               // Sold out or closed: a way on, not a dead end (QA 2026-12, BL-60: LST-18).
               <div className={`${styles.actions} ${styles.ctaColumn}`}>
@@ -105,11 +105,13 @@ function OwnerActions({ listingId, state }: { listingId: string; state: string }
   );
 }
 
-function ListingActions({ listingId, sellerId, openToTrade }: { listingId: string; sellerId: string; openToTrade: boolean }) {
+function ListingActions({ listingId, sellerId, openToTrade, catalogEntryId }: { listingId: string; sellerId: string; openToTrade: boolean; catalogEntryId: string | null }) {
   const profile = useProcedure('reputation.profile', { userId: sellerId, page: 1 });
   const business = profile.data?.seller.kind === 'business';
   if (!profile.data) return null;
+  // What each button does, said where it is chosen (QA 2026-12, BL-72: MAY-06, MAY-07).
   return (
+    <>
     <div className={`${styles.actions} ${styles.ctaColumn}`}>
       {business ? (
         <>
@@ -123,6 +125,11 @@ function ListingActions({ listingId, sellerId, openToTrade }: { listingId: strin
         </>
       )}
     </div>
+    {business
+      ? <p className={styles.meta}>{tr('«Comprar» te aparta la carta; todavía no pagas. Después ves cómo transferirle a la tienda.')}</p>
+      : <p className={styles.meta}>{tr('Esta persona vende por su cuenta: se ponen de acuerdo por WhatsApp. Las tiendas verificadas venden dentro de TEZG.')}
+          {catalogEntryId && <>{' '}<Link to={`/c/${catalogEntryId}`}>{tr('Ver otras publicaciones de esta carta')}</Link></>}</p>}
+    </>
   );
 }
 
