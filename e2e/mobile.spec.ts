@@ -475,3 +475,31 @@ test.describe('shop, admin and reviews (Lote 3)', () => {
     await expect(page.locator('#review-rating')).toBeFocused();
   });
 });
+
+// Lote 3, transversal copy (BACKLOG.md §4): the strings the QA pass found must not come back on the pages it walked.
+test.describe('copy (Lote 3)', () => {
+  const BAD = /Tú ofreció|a\. m\.\.|p\. m\.\.|\b1 elementos\b|\b1 caracteres\b/;
+  for (const who of [CAMILA, JULIAN]) {
+    test(`${who[0].split('.')[0]} never reads «Tú ofreció», «a. m..» or «1 elementos» (BL-28, BL-21)`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await signIn(page, who);
+      const visited: string[] = [];
+      const read = async (path: string) => {
+        await page.goto(path);
+        await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 });
+        await page.waitForTimeout(1_000); // the pages poll, so the network never goes idle
+        visited.push(path);
+        expect(await page.locator('body').innerText(), path).not.toMatch(BAD);
+      };
+      for (const path of ['/cuenta', '/actividad/intercambios', '/actividad/pedidos', '/mensajes', '/coleccion']) await read(path);
+      for (const [list, prefix] of [['/actividad/intercambios', '/actividad/intercambios/'], ['/actividad/pedidos', '/actividad/pedidos/'], ['/mensajes', '/mensajes/']] as const) {
+        await page.goto(list);
+        await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 });
+        await page.waitForTimeout(1_000);
+        const links = page.locator(`main a[href^="${prefix}"]`);
+        if (await links.count() > 0) await read((await links.first().getAttribute('href'))!);
+      }
+      expect(visited.length).toBeGreaterThanOrEqual(5);
+    });
+  }
+});
