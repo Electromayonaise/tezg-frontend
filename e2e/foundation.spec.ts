@@ -43,7 +43,8 @@ for (const look of LOOKS) {
       await page.reload();
       await expect(page.getByText('Hola, Julián.')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Salir' }).click();
+      // Cuenta ends with its own «Salir» (BL-08), the one a phone reaches without the menu.
+      await page.getByRole('main').getByRole('button', { name: 'Salir' }).click();
       await expect(page).toHaveURL(/\/$/);
       await page.goto('/cuenta');
       await expect(page).toHaveURL(/\/ingresar/);

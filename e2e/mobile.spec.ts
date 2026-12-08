@@ -73,6 +73,40 @@ test.describe('header and footer', () => {
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
   });
+
+  test('a short page keeps its footer at the bottom of the screen (BL-06)', async ({ page }) => {
+    await page.goto('/ruta-que-no-existe');
+    await expect(page.getByRole('heading', { level: 1, name: 'No disponible' })).toBeVisible();
+    await expect(page.getByText('No encontramos esta página.')).toBeVisible();
+    const bottom = await page.locator('footer').evaluate((f) => f.getBoundingClientRect().bottom);
+    expect(Math.abs(bottom - page.viewportSize()!.height), 'gap under the footer (px)').toBeLessThanOrEqual(1);
+  });
+
+  test('the skip link opens above the header instead of covering it (BL-07)', async ({ page }) => {
+    await page.goto('/catalogo');
+    await expect(page.locator('main h1').first()).toBeVisible({ timeout: 15_000 });
+    const skip = page.getByRole('link', { name: 'Saltar al contenido' });
+    await skip.focus();
+    const [link, header] = await Promise.all([skip.boundingBox(), page.locator('header').first().boundingBox()]);
+    expect(link!.height, 'skip link height').toBeGreaterThan(20);
+    expect(header!.y, 'header top').toBeGreaterThanOrEqual(link!.y + link!.height - 1);
+  });
+
+  test('the landing scenes stay inside their screens, below the channel mark (BL-06)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('CH 04')).toBeAttached({ timeout: 15_000 });
+    const scenes = await page.locator('[class*="pillarScreen"]').evaluateAll((screens) => screens.map((s) => {
+      const box = s.getBoundingClientRect();
+      const channel = s.querySelector('[class*="channel"]')!.getBoundingClientRect();
+      const scene = s.querySelector('[class*="pillarScene"]')!.firstElementChild!.getBoundingClientRect();
+      return { channel: (s.querySelector('[class*="channel"]')!.textContent ?? '').trim(), top: Math.round(scene.top - channel.bottom), bottom: Math.round(box.bottom - scene.bottom) };
+    }));
+    expect(scenes.length).toBe(4);
+    for (const s of scenes) {
+      expect(s.top, `${s.channel}: scene top below the channel mark`).toBeGreaterThanOrEqual(0);
+      expect(s.bottom, `${s.channel}: scene bottom inside the screen`).toBeGreaterThanOrEqual(0);
+    }
+  });
 });
 
 test.describe('long data', () => {

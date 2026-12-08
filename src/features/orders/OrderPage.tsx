@@ -75,7 +75,7 @@ export default function OrderPage() {
               <>
                 <div className={styles.card}>
                   <h2>{tr('Cómo pagar')}</h2>
-                  <p>{tr('Transfiere')}{' '}<strong><Price value={o.totalCop} suffix /></strong> {' '}{tr('a {0} antes del', shopName)}{' '}<strong>{fecha(o.expiresAt)}</strong>.</p>
+                  <p>{tr('Transfiere')}{' '}<strong><Price value={o.totalCop} suffix /></strong> {' '}{tr('a {0} antes del', shopName)}{' '}<strong>{fecha(o.expiresAt)}</strong>{/* the es-CO time already ends in «m.»: no second period (QA 2026-12, BL-28) */}{/\.$/.test(fecha(o.expiresAt)) ? '' : '.'}</p>
                   {pi ? (
                     <>
                       <Facts items={[

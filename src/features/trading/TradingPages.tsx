@@ -40,6 +40,10 @@ export const OFFER_STATUS: Record<string, { cls: StateClass; label: string }> = 
 const ACTION_WORDS: Record<string, string> = {
   offer: tr('ofreció'), counter: tr('contraofertó'), accept: tr('aceptó'), reject: tr('rechazó'), withdraw: tr('retiró la oferta'), markedUnfulfillable: tr('la carta dejó de estar disponible'), cancel: tr('canceló'),
 };
+/** Your own rounds, in the second person: «Ofreciste», never «Tú ofreció» (QA 2026-12, BL-28). */
+const MY_ACTION_WORDS: Record<string, string> = {
+  offer: tr('Ofreciste'), counter: tr('Contraofertaste'), accept: tr('Aceptaste'), reject: tr('Rechazaste'), withdraw: tr('Retiraste la oferta'), markedUnfulfillable: tr('La carta dejó de estar disponible'), cancel: tr('Cancelaste'),
+};
 
 export function OfferPage() {
   const { listingId = '' } = useParams();
@@ -173,7 +177,7 @@ export function TradePage() {
             <ol className={styles.rowList} aria-label={tr('Rondas del intercambio')}>
               {t.rounds.map((r) => (
                 <li key={r.round} className={styles.rowItem}>
-                  <span><strong>{r.actor === myRole ? tr('Tú') : r.actor === 'seller' ? tr('Vendedor') : tr('Quien ofrece')}</strong> {ACTION_WORDS[r.action] ?? r.action}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
+                  <span>{r.actor === myRole ? <strong>{MY_ACTION_WORDS[r.action] ?? r.action}</strong> : <><strong>{r.actor === 'seller' ? tr('Vendedor') : tr('Quien ofrece')}</strong> {ACTION_WORDS[r.action] ?? r.action}</>}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
                   <span className={styles.meta}>{fecha(r.at)}</span>
                 </li>
               ))}

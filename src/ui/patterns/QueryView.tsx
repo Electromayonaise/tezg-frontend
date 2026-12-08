@@ -3,7 +3,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { isNotAvailable, isRefusal } from '../../api/errors';
-import { t } from '../../i18n/es-CO';
 import { DelayedLoader } from './DelayedLoader';
 import { ExplainabilityBanner } from './ExplainabilityBanner';
 import { NotAvailable } from './NotAvailable';
@@ -21,7 +20,7 @@ export function QueryView<T>({ query, what, children, notAvailable }: QueryViewP
   if (query.isPending) return <DelayedLoader />;
   if (query.isError) {
     const error = query.error;
-    if (isNotAvailable(error)) return <NotAvailable message={notAvailable?.message ?? t.notAvailable.page} {...(notAvailable?.back ? { back: notAvailable.back } : {})} />;
+    if (isNotAvailable(error)) return <NotAvailable message={notAvailable?.message}{...(notAvailable?.back ? { back: notAvailable.back } : {})} />;
     if (isRefusal(error)) return <ExplainabilityBanner decision={error.decision} />;
     return <TransportErrorPanel error={error} what={what} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
   }

@@ -120,6 +120,8 @@ export const t = {
   notAvailable: {
     title: tr('No disponible'),
     page: tr('No encontramos esta página en tu cuenta.'),
+    /** With no session there is no account to speak of (QA 2026-12, BL-08). */
+    pageSignedOut: tr('No encontramos esta página.'),
     home: tr('Ir al inicio'),
   },
 

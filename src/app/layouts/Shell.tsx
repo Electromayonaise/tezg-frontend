@@ -8,6 +8,7 @@ import { useSignOut, useViewer, type Viewer } from '../../api/session';
 import { t } from '../../i18n/es-CO';
 import { setNameLanguage, subscribeSetNameLanguage } from '../../i18n/language';
 import { useMediaQuery } from '../../lib/media';
+import { signInPath } from '../../lib/return-path';
 import { Banner } from '../../ui/patterns/Banner';
 import { Button } from '../../ui/primitives/Button';
 import { Wordmark } from '../../ui/primitives/Wordmark';
@@ -42,7 +43,7 @@ export function Shell() {
   const signOut = useSignOut();
   const navigate = useNavigate();
   const online = useOnline();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   // The landing runs edge to edge; every other page sits in the content column.
   const bleed = pathname === '/';
   const signedIn = Boolean(viewer.data);
@@ -94,7 +95,8 @@ export function Shell() {
   );
   const authLinks = (
     <>
-      <Link className={styles.headerLink} to="/ingresar">{t.nav.signIn}</Link>
+      {/* Signing in comes back to the page it was asked from, not to Cuenta (QA 2026-12, BL-34); an auth page is never a destination. */}
+      <Link className={styles.headerLink} to={AUTH_PATHS.some((p) => pathname.startsWith(p)) ? '/ingresar' : signInPath(`${pathname}${search}${hash}`)}>{t.nav.signIn}</Link>
       <Link className={`${styles.headerLink} ${styles.headerCta}`} to="/registrarse">{t.nav.signUp}</Link>
     </>
   );

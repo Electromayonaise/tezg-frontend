@@ -422,6 +422,16 @@
   .reviewCards .art + .art { margin-left: -1.75rem; }
   .reviewCards .art:nth-child(1) { rotate: -6deg; }
   .reviewCards .art:nth-child(3) { rotate: 6deg; }
+  /* On a phone the scene starts below the channel mark, and the screen is tall enough for the review card:
+     at 390 px it stood 402 px in a 352 px screen, under «CH 04» (QA 2026-12, BL-06). */
+  @media (max-width: 959px) {
+    .pillarScreen { height: 26rem; }
+    .pillarScene { inset: calc(var(--space-4) + 2.25rem) var(--space-4) var(--space-4); }
+    .channel { right: var(--space-4); }
+    .review { padding: var(--space-4); }
+    .reviewText { font-size: 1rem; }
+    .reviewCards .art { width: 4.5rem; }
+  }
 
   /* ------------------------------------------------------------------ the live catalog */
   .shelf { --p: 0.5; padding: var(--space-16) 0 calc(var(--space-16) + var(--space-8)); }

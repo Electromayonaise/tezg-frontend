@@ -1,24 +1,28 @@
 @layer components {
   .shell {
     min-height: 100vh;
+    min-height: 100dvh;
     display: grid;
+    /* Skip link, header, main and footer: main takes the spare height, so the footer sits at the bottom of a short page. */
     grid-template-rows: auto auto 1fr auto;
     /* One column no wider than the screen: a long row of tabs scrolls inside the header instead of widening it. */
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* The skip link is the shell's first row, with no height until it has focus: then it opens as a strip above the
+     header and pushes it down, instead of covering the logo (QA 2026-12, BL-07). Being in the flow also keeps the
+     grid's four rows on four children, where the spare height had fallen to the footer (BL-06). */
   .skipLink {
-    position: absolute;
-    left: var(--space-2);
-    top: -10rem;
-    z-index: 70;
-    padding: var(--space-2) var(--space-4);
+    display: block;
+    block-size: 0;
+    overflow: hidden;
+    padding: 0 var(--space-4);
     background: var(--accent);
     color: var(--ink-on-accent);
-    border-radius: var(--radius-sm);
+    text-align: center;
   }
 
-  .skipLink:focus { top: var(--space-2); color: var(--ink-on-accent); }
+  .skipLink:focus { block-size: auto; padding-block: var(--space-2); color: var(--ink-on-accent); }
 
   .header {
     position: sticky;

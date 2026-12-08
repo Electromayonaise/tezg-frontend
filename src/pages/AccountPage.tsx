@@ -1,9 +1,11 @@
 // /cuenta — the Cuenta root (EXPERIENCE.md → Information Architecture): who is signed in, and the way into selling
-// for each role. The look and effects live in the header switch; this page repeats where to find them.
-import { Link } from 'react-router';
-import { useViewer } from '../api/session';
+// for each role. The look and effects live in the header switch; this page repeats where to find them, and ends with
+// «Salir», which on a phone otherwise sits only in the menu (QA 2026-12, BL-08).
+import { Link, useNavigate } from 'react-router';
+import { useSignOut, useViewer } from '../api/session';
 import { t } from '../i18n/es-CO';
 import { Facts, StateIndicator } from '../ui/patterns/basics';
+import { Button } from '../ui/primitives/Button';
 import { PageHeading } from '../ui/primitives/PageHeading';
 import styles from '../ui/patterns/page.module.css';
 
@@ -12,6 +14,8 @@ const VERIFICATION: Record<string, string> = { Pending: tr('Solicitud en revisi�
 
 export default function AccountPage() {
   const { data: viewer } = useViewer();
+  const signOut = useSignOut();
+  const navigate = useNavigate();
   if (!viewer) return null; // RequireSession renders this page only with a viewer
   return (
     <section className={styles.narrow}>
@@ -24,8 +28,9 @@ export default function AccountPage() {
       ]} />
       {!viewer.emailVerified && <p className={styles.meta}>{t.account.emailUnverifiedHint}</p>}
 
-      <h2>{tr('Vender')}</h2>
-      {viewer.sellerKind === 'business' ? (
+      {/* The admin account does not sell: no selling block for it (BL-85). */}
+      {!viewer.isAdmin && <h2>{tr('Vender')}</h2>}
+      {viewer.isAdmin ? null : viewer.sellerKind === 'business' ? (
         <div className={styles.actions}>
           <Link className="button-link primary" to="/tienda/pedidos">{tr('Ir a Mi tienda')}</Link>
           <Link className="button-link" to="/vender/nueva">{tr('Nueva publicación')}</Link>
@@ -47,7 +52,10 @@ export default function AccountPage() {
       )}
       {viewer.sellerKind !== null && <p><Link to={`/perfil/${viewer.userId}`}>{tr('Ver mi perfil público y mis reseñas')}</Link></p>}
       {viewer.isAdmin && <p><Link className="button-link" to="/admin/solicitudes">{tr('Ir a Administración')}</Link></p>}
-      <p className={styles.meta}>{tr('El estilo (Día y noche, o CRT/VHS), el modo y los efectos se cambian en «Apariencia», arriba.')}</p>
+      <p className={styles.meta}>{tr('El estilo (Día y noche, o CRT/VHS), el modo y los efectos se cambian en «Apariencia», arriba o, en el celular, en el menú.')}</p>
+      <div className={styles.actions}>
+        <Button variant="quiet" pending={signOut.isPending} onClick={() => signOut.mutate(undefined, { onSuccess: () => navigate('/') })}>{t.nav.signOut}</Button>
+      </div>
     </section>
   );
 }
