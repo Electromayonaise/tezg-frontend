@@ -4,12 +4,13 @@
 import { Link, useParams } from 'react-router';
 import { useProcedure } from '../../api/query';
 import { useViewer } from '../../api/session';
+import { mes } from '../../lib/format';
 import { useUrlState } from '../../lib/url-state';
 import { FxSeal } from '../../ui/fx/adapters';
 import { EmptyState } from '../../ui/patterns/basics';
 import { QueryView } from '../../ui/patterns/QueryView';
 import { RatingSummary, ReviewCard } from '../../ui/patterns/Rating';
-import { Tag } from '../../ui/primitives/controls';
+import { SellerKindTag } from '../../ui/patterns/SellerBadge';
 import { Pager } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
@@ -41,10 +42,14 @@ export default function SellerProfilePage() {
       {(p) => (
         <section className={styles.narrow}>
           <div className={styles.actions}>
-            {p.seller.kind === 'business' && <FxSeal text={tr('TIENDA*EN*TEZG*')} label={tr('Tienda en TEZG')} />}
+            {/* The seal is the verified shop's own mark (QA 2026-12, BL-86: REV-04); a shop not yet verified says so in its tag. */}
+            {p.seller.kind === 'business' && p.seller.verified && <FxSeal text={tr('TIENDA*EN*TEZG*')} label={tr('Tienda verificada')} />}
             <div>
               <PageHeading>{p.seller.displayName ?? tr('Vendedor')}</PageHeading>
-              <Tag>{p.seller.kind === 'business' ? tr('Tienda') : tr('Vendedor individual')}</Tag>
+              <p className={styles.meta}>
+                <SellerKindTag kind={p.seller.kind === 'business' ? 'business' : 'individual'} verified={p.seller.verified ?? false} />
+                {p.seller.memberSince && <> {tr('En TEZG desde {0}', mes(p.seller.memberSince))}</>}
+              </p>
             </div>
           </div>
           <RatingSummary averageTenths={p.aggregate.averageTenths} count={p.aggregate.count} />

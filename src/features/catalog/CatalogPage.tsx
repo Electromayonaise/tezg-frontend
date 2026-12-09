@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import { cardAlt, cardTitle, englishNameOf, KIND_LABEL, LANGUAGE_LABEL, LANGUAGES, setNameOf } from '../../api/catalog';
 import { call } from '../../api/client';
 import { procedureKey, useProcedure } from '../../api/query';
+import { cop } from '../../lib/format';
 import { useUrlState } from '../../lib/url-state';
 import { FxSegment } from '../../ui/fx/adapters';
 import { EmptyState, Meta } from '../../ui/patterns/basics';
@@ -41,6 +42,10 @@ export default function CatalogPage() {
     ...(language ? { language } : {}),
   };
   const browse = useProcedure('catalog.browse', { filters, page, pageSize: PAGE_SIZE }, { placeholderData: (previous) => previous });
+  // A reference price on every tile (QA 2026-12, BL-38: CAT-03), read in one call for the whole page.
+  const pageIds = browse.data?.entries.map((e) => e.catalogEntryId) ?? [];
+  const prices = useProcedure('catalog.provenance', { catalogEntryIds: pageIds, period: 30 }, { enabled: pageIds.length > 0 });
+  const priceOf = new Map((prices.data?.items ?? []).map((i) => [i.catalogEntryId, i.lastTransactionReference?.cop ?? null]));
 
   const setFacet = browse.data?.facets.find((f) => f.name === 'setId')?.values ?? [];
   const known = new Map((browse.data?.entries ?? []).map((e) => [e.setId, setNameOf(e) ?? '']));
@@ -98,6 +103,7 @@ export default function CatalogPage() {
                     <Link to={`/c/${e.catalogEntryId}`} className={listing.tileLink}>{cardTitle(e)}</Link>
                     {englishNameOf(e) && <span className={styles.meta} lang="en">{englishNameOf(e)}</span>}
                     <span className={styles.meta}>{setNameOf(e)}</span>
+                    {prices.data && <span className={styles.meta}>{priceOf.get(e.catalogEntryId) != null ? tr('Referencia: {0}', cop(priceOf.get(e.catalogEntryId)!)) : tr('Sin precio de referencia')}</span>}
                   </li>
                 ))}
               </ul>

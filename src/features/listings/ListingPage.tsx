@@ -1,7 +1,8 @@
 // /publicacion/:listingId — listing detail (FRONTEND_PLAN.md §8): what is for sale, its price and availability, the
 // seller, and the one next step the listing allows: buy from a shop, contact an individual seller, or offer a trade.
 import { Link, useNavigate, useParams } from 'react-router';
-import { cardAlt, useCardEntry } from '../../api/catalog';
+import { CONDITION_LABEL, cardAlt, useCardEntry } from '../../api/catalog';
+import type { OutputOf } from '../../api/client';
 import { useProcedure } from '../../api/query';
 import { CardArt } from '../../ui/patterns/CardArt';
 import { useViewer } from '../../api/session';
@@ -9,12 +10,13 @@ import { Facts, Price, StateIndicator, type StateClass } from '../../ui/patterns
 import { Banner } from '../../ui/patterns/Banner';
 import { ExplainabilityBanner } from '../../ui/patterns/ExplainabilityBanner';
 import { QueryView } from '../../ui/patterns/QueryView';
-import { RatingSummary } from '../../ui/patterns/Rating';
+import { SellerBadge } from '../../ui/patterns/SellerBadge';
 import { useAction } from '../../ui/patterns/useAction';
 import { Button } from '../../ui/primitives/Button';
 import { Tag } from '../../ui/primitives/controls';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import styles from '../../ui/patterns/page.module.css';
+import { HiddenReasonBanner } from '../../ui/patterns/HiddenReason';
 
 import { tr } from '../../i18n/tr';
 const STATE: Record<string, { cls: StateClass; label: string }> = {
@@ -26,16 +28,19 @@ const STATE: Record<string, { cls: StateClass; label: string }> = {
   Deactivated: { cls: 'inert', label: tr('Desactivada por quien la publicó') },
 };
 
-function SellerBlock({ sellerId }: { sellerId: string }) {
-  const profile = useProcedure('reputation.profile', { userId: sellerId, page: 1 });
+/** Who sells: the name, whether the shop is verified, since when they are on TEZG and their rating (QA 2026-12, BL-86:
+ *  LST-16 said "Tienda verificada" for every shop, verified or not). The listing read carries the seller facts; the
+ *  profile adds the rating. */
+function SellerBlock({ listing }: { listing: OutputOf<'inventory.get'> }) {
+  const profile = useProcedure('reputation.profile', { userId: listing.sellerId, page: 1 });
   if (!profile.data) return null;
   const { seller, aggregate } = profile.data;
   return (
     <div className={styles.card}>
       <h2>{tr('Vendedor')}</h2>
-      <p><Link to={`/perfil/${sellerId}`}>{seller.displayName ?? tr('Vendedor')}</Link> {/* The list's own words: a business seller is a verified shop (QA 2026-12, BL-60: LST-16). */}
-        {seller.kind === 'business' ? <Tag special>{tr('Tienda verificada')}</Tag> : <Tag>{tr('Vendedor individual')}</Tag>}</p>
-      <RatingSummary averageTenths={aggregate.averageTenths} count={aggregate.count} />
+      <SellerBadge userId={listing.sellerId} name={listing.sellerName ?? seller.displayName ?? null} kind={seller.kind === 'business' ? 'business' : 'individual'}
+        verified={listing.sellerVerified ?? false} since={listing.sellerSince ?? null}
+        rating={{ averageTenths: aggregate.averageTenths, count: aggregate.count }} />
     </div>
   );
 }
@@ -58,9 +63,25 @@ export default function ListingPage() {
             <p><StateIndicator state={l.availability > 0 ? state.cls : 'inert'}>{l.availability > 0 ? state.label : tr('Agotada')}</StateIndicator></p>
             <Facts items={[
               { label: tr('Tipo'), value: l.kind === 'bundle' ? tr('Lote') : tr('Carta o producto') },
+              ...(l.condition ? [{ label: tr('Estado'), value: CONDITION_LABEL[l.condition] ?? l.condition }] : []),
               { label: tr('Disponibles'), value: String(l.availability) },
-              ...(l.openToTrade ? [{ label: tr('Intercambios'), value: <Tag special>{tr('Abierta a intercambios')}</Tag> }] : []),
+              ...(l.openToTrade ? [{ label: tr('Intercambios'), value: <Tag special>{tr('Acepta intercambio')}</Tag> }] : []),
             ]} />
+            {l.description && <p>{l.description}</p>}
+            {l.components && l.components.length > 0 && (
+              // What the bundle holds (QA 2026-12, BL-57: LST-07): the buyer reads every card before asking for it.
+              <section aria-labelledby="bundle-heading">
+                <h2 id="bundle-heading">{tr('Qué incluye el lote')}</h2>
+                <ul>
+                  {l.components.map((c) => (
+                    <li key={`${c.catalogEntryId}-${c.condition}`}>
+                      <Link to={`/c/${c.catalogEntryId}`}>{c.name}</Link> · {CONDITION_LABEL[c.condition] ?? c.condition} · {tr('{0} por lote', c.perBundleQty)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {own && l.state === 'Hidden' && <HiddenReasonBanner reason={l.hiddenReason} />}
             {own ? (
               <OwnerActions listingId={listingId} state={l.state} />
             ) : live ? (
@@ -72,7 +93,7 @@ export default function ListingPage() {
                 <Link className="button-link" to={`/perfil/${l.sellerId}`}>{tr('Ver más de este vendedor')}</Link>
               </div>
             )}
-            <SellerBlock sellerId={l.sellerId} />
+            <SellerBlock listing={l} />
           </article>
         );
       }}

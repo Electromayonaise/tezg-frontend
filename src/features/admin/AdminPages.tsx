@@ -22,6 +22,7 @@ import { Pager } from '../../ui/primitives/nav';
 import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
 import styles from '../../ui/patterns/page.module.css';
+import { HIDE_REASONS } from '../../ui/patterns/HiddenReason';
 
 import { tr } from '../../i18n/tr';
 // Backend enums are English codes; these are the words a person reads.
@@ -254,7 +255,7 @@ export function TopUpsPage() {
 // ------------------------------------------------------------------ 11.3 moderation
 
 const REVIEW_REASONS = [['Harassment', tr('Acoso')], ['PersonalData', tr('Datos personales')], ['Spam', 'Spam'], ['OffTopic', tr('Fuera de tema')], ['Other', tr('Otro')]] as const;
-const LISTING_REASONS = [['Counterfeit', tr('Falsificación')], ['ProhibitedItem', tr('Producto prohibido')], ['MisleadingListing', tr('Engañosa')], ['PersonalData', tr('Datos personales')], ['Spam', 'Spam'], ['Other', tr('Otro')]] as const;
+const LISTING_REASONS = HIDE_REASONS;
 
 export function ModerationPage() {
   const [query, setQuery] = useState('');

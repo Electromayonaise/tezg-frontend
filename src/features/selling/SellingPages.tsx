@@ -25,6 +25,7 @@ import { PageHeading } from '../../ui/primitives/PageHeading';
 import { TextField } from '../../ui/primitives/TextField';
 import styles from '../../ui/patterns/page.module.css';
 import prim from '../../ui/primitives/primitives.module.css';
+import { HiddenReasonBanner, type HideReason } from '../../ui/patterns/HiddenReason';
 
 import { tr } from '../../i18n/tr';
 const CITIES = [
@@ -313,7 +314,7 @@ const LISTING_STATE: Record<string, { cls: StateClass; label: string }> = {
   Deactivated: { cls: 'inert', label: tr('Desactivada') },
 };
 
-type Mine = { listingId: string; catalogEntryId?: string | null; title: string; priceCop: number; availability: number; openToTrade: boolean; state: string; version?: number; kind: 'single' | 'bundle'; decision: Decision };
+type Mine = { listingId: string; catalogEntryId?: string | null; title: string; priceCop: number; availability: number; openToTrade: boolean; state: string; version?: number; kind: 'single' | 'bundle'; decision: Decision; hiddenReason?: HideReason | null };
 
 /** The card's picture beside its row, so each listing is known at a glance (QA 2026-12, BL-60: LST-20). */
 function ListingThumb({ catalogEntryId }: { catalogEntryId: string | null }) {
@@ -339,7 +340,7 @@ function MyListing({ l, individual }: { l: Mine; individual: boolean }) {
         <ListingThumb catalogEntryId={l.catalogEntryId ?? null} />
         <div>
         <h3><Link to={`/publicacion/${l.listingId}`}>{l.title}</Link></h3>
-        <p><Price value={l.priceCop} size="sm" /> {' '}{l.availability === 1 ? tr('· 1 disponible') : tr('· {0} disponibles', l.availability)}{l.openToTrade ? tr(' · abierta a intercambios') : ''}</p>
+        <p><Price value={l.priceCop} size="sm" /> {' '}{l.availability === 1 ? tr('· 1 disponible') : tr('· {0} disponibles', l.availability)}{l.openToTrade ? tr(' · acepta intercambio') : ''}</p>
         <StateIndicator state={l.availability === 0 && l.state === 'Active' ? 'inert' : s.cls}>{l.availability === 0 && l.state === 'Active' ? tr('Agotada') : s.label}</StateIndicator>
         </div>
       </div>
@@ -368,7 +369,8 @@ function MyListing({ l, individual }: { l: Mine; individual: boolean }) {
         </div>
       )}
       {actions.map((a, i) => a.refusal ? <ExplainabilityBanner key={i} focusOnMount decision={a.refusal} /> : null)}
-      {l.state !== 'Active' && <ExplainabilityBanner decision={l.decision} />}
+      {/* A hidden listing names the moderator's reason and where to ask (QA 2026-12, BL-54: LST-02). */}
+      {l.state === 'Hidden' ? <HiddenReasonBanner reason={l.hiddenReason} /> : l.state !== 'Active' && <ExplainabilityBanner decision={l.decision} />}
     </li>
   );
 }

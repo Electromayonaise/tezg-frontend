@@ -7,6 +7,7 @@ import { distance } from '../../lib/format';
 import { Tag } from '../primitives/controls';
 import { Price, StateIndicator } from './basics';
 import { CardArt } from './CardArt';
+import { SellerBadge } from './SellerBadge';
 import styles from './listing.module.css';
 
 import { tr } from '../../i18n/tr';
@@ -24,14 +25,18 @@ export function ListingRow({ row, entries, explain = true }: { row: SearchRow; e
         {first && cards.length === 1 && <p className={styles.meta}>{setAndNumber(first)}</p>}
         {cards.length > 1 && <p className={styles.meta}>{cards.map((c) => c.name).join(' · ')}</p>}
         <p className={styles.facts}>
-          <Tag>{row.sellerKind === 'business' ? tr('Tienda') : tr('Vendedor individual')}</Tag>
-          {row.verified && <Tag special>{tr('Tienda verificada')}</Tag>}
+          <SellerBadge inline name={row.sellerName ?? null} kind={row.sellerKind} verified={row.verified} since={row.sellerSince ?? null} />
+          {row.openToTrade && <Tag>{tr('Acepta intercambio')}</Tag>}
           {row.distanceKm !== null && <span>{tr('a {0}', distance(row.distanceKm))}</span>}
         </p>
         <p className={styles.explanation}>
+          {row.paused ? (
+            <StateIndicator state="inert">{tr('Pausada por ahora: el vendedor no la está ofreciendo')}</StateIndicator>
+          ) : (
           <StateIndicator state={row.purchasable ? 'confirmed' : row.sellerKind === 'business' ? 'inert' : 'pending'}>
             {row.purchasable ? tr('Se puede comprar en TEZG') : row.sellerKind === 'business' ? tr('Aún no se puede comprar') : tr('Se acuerda con el vendedor')}
           </StateIndicator>
+          )}
         </p>
         {explain && <p className={styles.meta}>{row.explanation.humanMessage}</p>}
       </div>

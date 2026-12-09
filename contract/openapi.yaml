@@ -2612,6 +2612,8 @@ paths:
                     type: "boolean"
                   includeSoldOut:
                     type: "boolean"
+                  openToTradeOnly:
+                    type: "boolean"
                   page:
                     type: "integer"
                     minimum: 1
@@ -15708,6 +15710,49 @@ components:
             - type: "string"
               pattern: "^[a-z][0-9a-z]{23}$"
             - type: "null"
+        condition:
+          anyOf:
+            - "$ref": "#/components/schemas/Condition"
+            - type: "null"
+        description:
+          type: "string"
+        components:
+          anyOf:
+            - type: "array"
+              items:
+                type: "object"
+                additionalProperties: false
+                properties:
+                  catalogEntryId:
+                    type: "string"
+                    pattern: "^[a-z][0-9a-z]{23}$"
+                  name:
+                    type: "string"
+                  condition:
+                    "$ref": "#/components/schemas/Condition"
+                  perBundleQty:
+                    type: "number"
+                required:
+                  - "catalogEntryId"
+                  - "name"
+                  - "condition"
+                  - "perBundleQty"
+            - type: "null"
+        hiddenReason:
+          anyOf:
+            - "$ref": "#/components/schemas/ListingHideReason"
+            - type: "null"
+        sellerName:
+          anyOf:
+            - type: "string"
+            - type: "null"
+        sellerVerified:
+          type: "boolean"
+        sellerSince:
+          anyOf:
+            - type: "string"
+              format: "date-time"
+            - type: "null"
         decision:
           "$ref": "#/components/schemas/ExplanationDTO"
       required:
@@ -16383,6 +16428,13 @@ components:
           anyOf:
             - type: "string"
             - type: "null"
+        verified:
+          type: "boolean"
+        memberSince:
+          anyOf:
+            - type: "string"
+              format: "date-time"
+            - type: "null"
       required:
         - "userId"
         - "kind"
@@ -16779,6 +16831,19 @@ components:
         pickupAvailable:
           type: "boolean"
         purchasable:
+          type: "boolean"
+        sellerName:
+          anyOf:
+            - type: "string"
+            - type: "null"
+        sellerSince:
+          anyOf:
+            - type: "string"
+              format: "date-time"
+            - type: "null"
+        openToTrade:
+          type: "boolean"
+        paused:
           type: "boolean"
         explanation:
           "$ref": "#/components/schemas/ExplanationDTO"

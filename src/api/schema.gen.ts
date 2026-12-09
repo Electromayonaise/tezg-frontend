@@ -2772,6 +2772,18 @@ export type components = {
             state: components["schemas"]["ListingState"] | "Hidden" | "Withdrawn" | "Deactivated";
             version?: number;
             catalogEntryId?: string | null;
+            condition?: components["schemas"]["Condition"] | null;
+            description?: string;
+            components?: {
+                catalogEntryId: string;
+                name: string;
+                condition: components["schemas"]["Condition"];
+                perBundleQty: number;
+            }[] | null;
+            hiddenReason?: components["schemas"]["ListingHideReason"] | null;
+            sellerName?: string | null;
+            sellerVerified?: boolean;
+            sellerSince?: string | null;
             decision: components["schemas"]["ExplanationDTO"];
         };
         /** @enum {string} */
@@ -2970,6 +2982,8 @@ export type components = {
             /** @enum {string} */
             kind: "business" | "individual";
             displayName: string | null;
+            verified?: boolean;
+            memberSince?: string | null;
         };
         PromptRowDTO: {
             promptId: string;
@@ -3098,6 +3112,10 @@ export type components = {
             verified: boolean;
             pickupAvailable: boolean;
             purchasable: boolean;
+            sellerName?: string | null;
+            sellerSince?: string | null;
+            openToTrade?: boolean;
+            paused?: boolean;
             explanation: components["schemas"]["ExplanationDTO"];
         };
         SellerAggregateDTO: {
@@ -5208,6 +5226,7 @@ export interface operations {
                     condition?: components["schemas"]["Condition"][];
                     purchasableOnly?: boolean;
                     includeSoldOut?: boolean;
+                    openToTradeOnly?: boolean;
                     page: number;
                     /** @constant */
                     pageSize: 24;

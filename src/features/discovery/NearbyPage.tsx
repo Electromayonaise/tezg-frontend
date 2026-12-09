@@ -56,6 +56,7 @@ export default function NearbyPage() {
   const conditions = get('estado').split(',').filter(Boolean);
   const maxPrice = Number(get('max')) || undefined;
   const purchasableOnly = get('comprables') === '1';
+  const tradeOnly = get('intercambio') === '1';
   const [locating, setLocating] = useState<'idle' | 'busy' | 'denied' | 'located'>('idle');
   const [maxDraft, setMaxDraft] = useState(get('max'));
 
@@ -65,6 +66,7 @@ export default function NearbyPage() {
     ...(conditions.length ? { condition: conditions as ('NM' | 'LP' | 'MP' | 'HP' | 'DMG' | 'Sealed')[] } : {}),
     ...(maxPrice ? { maxPriceCop: maxPrice } : {}),
     ...(purchasableOnly ? { purchasableOnly: true } : {}),
+    ...(tradeOnly ? { openToTradeOnly: true } : {}),
     page,
     pageSize: 24,
   }, { placeholderData: (previous) => previous });
@@ -79,7 +81,7 @@ export default function NearbyPage() {
     );
   };
 
-  const filtered = conditions.length > 0 || Boolean(maxPrice) || purchasableOnly;
+  const filtered = conditions.length > 0 || Boolean(maxPrice) || purchasableOnly || tradeOnly;
 
   const toggleCondition = (value: string, on: boolean) => {
     const next = on ? [...conditions, value] : conditions.filter((c) => c !== value);
@@ -123,6 +125,7 @@ export default function NearbyPage() {
           <Button type="submit">{tr('Aplicar precio')}</Button>
         </form>
         <Checkbox label={tr('Solo las que se pueden comprar en TEZG')} checked={purchasableOnly} onChange={(e) => set({ comprables: e.target.checked ? '1' : null })} />
+        <Checkbox label={tr('Solo las que aceptan intercambio')} checked={tradeOnly} onChange={(e) => set({ intercambio: e.target.checked ? '1' : null })} />
       </details>
 
       <QueryView query={search} what={tr('las publicaciones cercanas')}>
@@ -133,7 +136,7 @@ export default function NearbyPage() {
                 <EmptyState action={<Button onClick={() => set({ radio: String(Math.min(MAX_RADIUS, radiusKm * 2)) })}>{tr('Ampliar a {0} km', Math.min(MAX_RADIUS, radiusKm * 2))}</Button>}>
                   {tr('Ninguna publicación coincide con estos filtros dentro de {0} km.', radiusKm)}</EmptyState>
               ) : filtered ? (
-                <EmptyState action={<Button onClick={() => { setMaxDraft(''); set({ estado: null, max: null, comprables: null }); }}>{tr('Quitar filtros')}</Button>}>
+                <EmptyState action={<Button onClick={() => { setMaxDraft(''); set({ estado: null, max: null, comprables: null, intercambio: null }); }}>{tr('Quitar filtros')}</Button>}>
                   {tr('Ninguna publicación coincide con estos filtros dentro de {0} km.', radiusKm)}</EmptyState>
               ) : (
                 <EmptyState action={<Link to="/vender/nueva">{tr('Publica la tuya')}</Link>}>

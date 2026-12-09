@@ -197,7 +197,8 @@ export default function CardDetailPage() {
                 <EmptyState>{tr('Nadie la está vendiendo ahora. Puedes agregarla a tu lista de deseos.')}</EmptyState>
               ) : (
                 <>
-                  <p><StateIndicator state="confirmed">{d.listings.length === 1 ? tr('1 publicación activa') : tr('{0} publicaciones activas', d.listings.length)}</StateIndicator></p>
+                  {/* A paused listing is shown but is not active: the count says how many can be asked for now (QA 2026-12, BL-58). */}
+                  <ActiveCount rows={d.listings} />
                   <ListingList rows={d.listings} label={tr('Publicaciones de {0}', title)} />
                 </>
               )}
@@ -207,5 +208,18 @@ export default function CardDetailPage() {
         );
       }}
     </QueryView>
+  );
+}
+
+function ActiveCount({ rows }: { rows: readonly { paused?: boolean }[] }) {
+  const active = rows.filter((r) => !r.paused).length;
+  const paused = rows.length - active;
+  return (
+    <p>
+      <StateIndicator state={active > 0 ? 'confirmed' : 'inert'}>
+        {active === 0 ? tr('Ninguna publicación activa') : active === 1 ? tr('1 publicación activa') : tr('{0} publicaciones activas', active)}
+      </StateIndicator>
+      {paused > 0 && <> · {paused === 1 ? tr('1 pausada') : tr('{0} pausadas', paused)}</>}
+    </p>
   );
 }
