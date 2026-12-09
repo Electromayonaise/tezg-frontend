@@ -1735,6 +1735,23 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/trpc/verification.decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** S-FR-VER-5.decisions listApplicationDecisions (contracts.md §2) */
+        get: operations["verification_decisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trpc/catalog.feed.runs": {
         parameters: {
             query?: never;
@@ -2178,6 +2195,30 @@ export type components = {
         AdminLookupOrdersResponse: {
             orders: components["schemas"]["OrderViewDTO"][];
         };
+        ApplicationDecisionRowDTO: {
+            logId: string;
+            applicationId: string;
+            businessId: string;
+            businessName: string;
+            /** @enum {string} */
+            decision: "Approved" | "Rejected";
+            reasonCode: string | null;
+            reasonText: string | null;
+            note: string | null;
+            adminId: string;
+            adminName: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        ApplicationReviewDecisionDTO: {
+            /** Format: date-time */
+            decidedAt: string;
+            decidedBy: string;
+            decidedByName: string | null;
+            reasonCode: string | null;
+            reasonText: string | null;
+            note: string | null;
+        };
         /** @enum {string} */
         ApplicationStatus: "Approved" | "Pending" | "Rejected";
         BinderEntryDTO: {
@@ -2519,6 +2560,7 @@ export type components = {
                 /** Format: date-time */
                 expiresAt: string;
             }[];
+            decision: components["schemas"]["ApplicationReviewDecisionDTO"] | null;
         };
         GetBinderResponse: {
             rows: number;
@@ -2597,6 +2639,7 @@ export type components = {
             reapplyNotBefore: string | null;
             barred: boolean;
             decision: components["schemas"]["ExplanationDTO"];
+            previous: components["schemas"]["PreviousApplicationDTO"] | null;
         };
         GetMyCommissionAccountResponse: {
             account: {
@@ -2696,13 +2739,19 @@ export type components = {
         LegalIdentityAccessRowDTO: {
             logId: string;
             actorId: string | null;
+            actorName: string | null;
             applicationId: string;
+            businessName: string;
             fieldsRead: string[];
             /** @enum {string} */
             outcome: "granted" | "denied";
             procedure: string;
             /** Format: date-time */
             at: string;
+        };
+        ListApplicationDecisionsResponse: {
+            rows: components["schemas"]["ApplicationDecisionRowDTO"][];
+            nextCursor: string | null;
         };
         ListCollectionsResponse: {
             collections: {
@@ -2794,7 +2843,9 @@ export type components = {
             /** @enum {string} */
             action: "hide" | "unhide";
             reasonCode: components["schemas"]["ListingHideReason"];
+            note: string | null;
             adminId: string;
+            adminName: string | null;
             titleSnapshot: string;
             /** Format: date-time */
             at: string;
@@ -2963,6 +3014,11 @@ export type components = {
             holderName: string;
             qrUploadKey: string | null;
         };
+        PreviousApplicationDTO: {
+            businessName: string;
+            externalPresenceUrl: string;
+            city: string;
+        };
         PriceProvenanceDTO: {
             catalogEntryId: string;
             lastTransactionReference: components["schemas"]["ObservedPriceDTO"] | null;
@@ -3065,7 +3121,10 @@ export type components = {
         };
         ReviewAdminRowDTO: {
             reviewId: string;
+            reviewerId: string;
+            reviewerName: string | null;
             targetUserId: string;
+            targetName: string | null;
             rating: number;
             text: string;
             hidden: boolean;
@@ -3080,7 +3139,9 @@ export type components = {
             /** @enum {string} */
             action: "hide" | "unhide";
             reasonCode: components["schemas"]["ReviewHideReason"];
+            note: string | null;
             adminId: string;
+            adminName: string | null;
             ratingSnapshot: number;
             textSnapshot: string;
             /** Format: date-time */
@@ -12067,6 +12128,88 @@ export interface operations {
             500: components["responses"]["Unexpected"];
         };
     };
+    verification_decisions: {
+        parameters: {
+            query: {
+                /** @description The procedure input, JSON-encoded (tRPC 11, non-batched). */
+                input: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    cursor: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success: the tRPC result envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        result: {
+                            data: components["schemas"]["ListApplicationDecisionsResponse"];
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: RequestValidationFailed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "RequestValidationFailed";
+                            /** @constant */
+                            httpStatus?: 400;
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: NotAuthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "NotAuthenticated";
+                            /** @constant */
+                            httpStatus?: 401;
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: AdminOnly. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "AdminOnly";
+                            /** @constant */
+                            httpStatus?: 403;
+                        };
+                    };
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
     catalog_feed_runs: {
         parameters: {
             query: {
@@ -13657,6 +13800,7 @@ export const PROCEDURES = {
   "valuation.trend": { kind: "query", access: "authed" },
   "verification.approve": { kind: "mutation", access: "admin" },
   "verification.createDocumentUpload": { kind: "mutation", access: "authed" },
+  "verification.decisions": { kind: "query", access: "admin" },
   "verification.getApplicationForReview": { kind: "mutation", access: "authed" },
   "verification.legalIdentityAudit": { kind: "query", access: "admin" },
   "verification.myStatus": { kind: "query", access: "authed" },
@@ -13782,6 +13926,7 @@ export interface ProcedureTypes {
   "valuation.trend": { input: Body<operations["valuation_trend"]>; output: Data<operations["valuation_trend"]> };
   "verification.approve": { input: Body<operations["verification_approve"]>; output: Data<operations["verification_approve"]> };
   "verification.createDocumentUpload": { input: Body<operations["verification_createDocumentUpload"]>; output: Data<operations["verification_createDocumentUpload"]> };
+  "verification.decisions": { input: Body<operations["verification_decisions"]>; output: Data<operations["verification_decisions"]> };
   "verification.getApplicationForReview": { input: Body<operations["verification_getApplicationForReview"]>; output: Data<operations["verification_getApplicationForReview"]> };
   "verification.legalIdentityAudit": { input: Body<operations["verification_legalIdentityAudit"]>; output: Data<operations["verification_legalIdentityAudit"]> };
   "verification.myStatus": { input: Body<operations["verification_myStatus"]>; output: Data<operations["verification_myStatus"]> };

@@ -28,6 +28,16 @@ import { tr } from '../../i18n/tr';
 // Backend enums are English codes; these are the words a person reads.
 const APPLICATION_STATUS: Record<string, string> = { Pending: tr('Pendiente'), Approved: tr('Aprobada'), Rejected: tr('Rechazada') };
 const INGEST_STATUS: Record<string, string> = { Running: tr('En curso'), Completed: tr('Completada'), Failed: tr('Falló') };
+// QA 2026-12, BL-83: the audit reads in words, not codes.
+const MODERATION_ACTION: Record<string, string> = { hide: tr('Ocultó'), unhide: tr('Volvió a mostrar') };
+const DECISION_LABEL: Record<string, string> = { Approved: tr('Aprobada'), Rejected: tr('Rechazada') };
+const LEGAL_FIELDS: Record<string, string> = { type: tr('tipo de documento'), number: tr('número'), documentKeys: tr('documentos') };
+function procedureLabel(p: string): string {
+  if (p === 'verification.getApplicationForReview') return tr('Revisión de la solicitud');
+  return p.startsWith('job:') ? tr('Proceso automático') : p;
+}
+/** An admin whose account P-IDN.names no longer knows still reads as someone, never as a blank. */
+const nameOr = (name: string | null) => name ?? tr('Cuenta sin nombre');
 const ORDER_STATUS_ADMIN: Record<string, string> = {
   AwaitingPayment: tr('Esperando pago'), Paid: tr('Pagado'), PaymentConfirmed: tr('Pago confirmado'), Closed: tr('Cerrado'), Cancelled: tr('Cancelado'), Expired: tr('Vencido'),
 };
@@ -87,11 +97,25 @@ function useCursorPages() {
 // ------------------------------------------------------------------ 5.3 review queue
 
 export function ReviewQueuePage() {
-  const { cursor, pager } = useCursorPages();
-  const queue = useProcedure('verification.queue', { cursor }, { poll: true, placeholderData: (p) => p });
+  // QA 2026-12, BL-80: a decided application leaves the queue but stays findable under «Resueltas».
+  const [view, setView] = useState<'pending' | 'decided'>('pending');
   return (
     <section>
       <PageHeading>{tr('Solicitudes de tiendas')}</PageHeading>
+      <div className={styles.actions} role="group" aria-label={tr('Qué solicitudes ver')}>
+        <Button variant={view === 'pending' ? 'primary' : 'secondary'} aria-pressed={view === 'pending'} onClick={() => setView('pending')}>{tr('Pendientes')}</Button>
+        <Button variant={view === 'decided' ? 'primary' : 'secondary'} aria-pressed={view === 'decided'} onClick={() => setView('decided')}>{tr('Resueltas')}</Button>
+      </div>
+      {view === 'pending' ? <PendingApplications /> : <DecidedApplications />}
+    </section>
+  );
+}
+
+function PendingApplications() {
+  const { cursor, pager } = useCursorPages();
+  const queue = useProcedure('verification.queue', { cursor }, { poll: true, placeholderData: (p) => p });
+  return (
+    <>
       <QueryView query={queue} what={tr('la cola de solicitudes')}>
         {(q) => (
           <>
@@ -106,8 +130,35 @@ export function ReviewQueuePage() {
           </>
         )}
       </QueryView>
-    </section>
+    </>
   );
+}
+
+/** S-FR-VER-5.decisions: every approval and rejection, newest first, with who decided and why. */
+function DecisionsTable({ caption }: { caption: string }) {
+  const { cursor, pager } = useCursorPages();
+  const decisions = useProcedure('verification.decisions', { cursor }, { placeholderData: (p) => p });
+  return (
+    <QueryView query={decisions} what={tr('las decisiones')}>
+      {(d) => (
+        <>
+          <DataTable caption={caption} rowKey={(r) => r.logId} rows={d.rows} empty={<EmptyState>{tr('Aún no hay solicitudes resueltas.')}</EmptyState>}
+            columns={[
+              { key: 'name', header: tr('Tienda'), cell: (r) => <Link to={`/admin/solicitudes/${r.applicationId}`}>{r.businessName}</Link> },
+              { key: 'd', header: tr('Decisión'), cell: (r) => <StateIndicator state={r.decision === 'Approved' ? 'confirmed' : 'error'}>{DECISION_LABEL[r.decision] ?? r.decision}</StateIndicator> },
+              { key: 'why', header: tr('Motivo'), cell: (r) => (r.decision === 'Approved' ? '—' : <>{r.reasonText ?? r.reasonCode}{r.note ? <><br /><span className={styles.meta}>{tr('Nota: {0}', r.note)}</span></> : null}</>) },
+              { key: 'who', header: tr('Quién'), cell: (r) => nameOr(r.adminName) },
+              { key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.at) },
+            ]} />
+          {pager(d.nextCursor)}
+        </>
+      )}
+    </QueryView>
+  );
+}
+
+function DecidedApplications() {
+  return <DecisionsTable caption={tr('Solicitudes resueltas, la más reciente primero')} />;
 }
 
 /** The signed links. A file the storage cannot serve shows its own error page, so the way out is said here, beside the
@@ -163,6 +214,17 @@ export function ApplicationReviewPage() {
             { label: tr('Enviada'), value: fecha(app.submittedAt) },
             { label: tr('Estado'), value: APPLICATION_STATUS[app.status] ?? app.status },
           ]} />
+          {app.decision && (
+            <>
+              <h2>{tr('Decisión')}</h2>
+              <Facts items={[
+                { label: tr('Quién'), value: nameOr(app.decision.decidedByName) },
+                { label: tr('Fecha'), value: fecha(app.decision.decidedAt) },
+                ...(app.decision.reasonCode ? [{ label: tr('Motivo'), value: app.decision.reasonText ?? app.decision.reasonCode }] : []),
+                ...(app.decision.note ? [{ label: tr('Nota para la tienda'), value: app.decision.note }] : []),
+              ]} />
+            </>
+          )}
           <h2>{tr('Documentos')}</h2>
           <p className={styles.meta}>{tr('Los enlaces vencen en 10 minutos; vuelva a abrir la solicitud para generarlos de nuevo. Esta consulta quedó registrada.')}</p>
           <DocumentList documents={app.documents} />
@@ -315,7 +377,8 @@ export function ModerationPage() {
         <DataTable caption={tr('Reseñas encontradas')} rowKey={(r) => r.reviewId} rows={search.data.rows} empty={<EmptyState>{tr('Ninguna reseña coincide.')}</EmptyState>}
           columns={[
             { key: 'text', header: tr('Reseña'), cell: (r) => <>{'★'.repeat(r.rating)} {r.text}</> },
-            { key: 'target', header: tr('Sobre'), cell: (r) => <Link to={`/perfil/${r.targetUserId}`}>{tr('Ver perfil')}</Link> },
+            { key: 'by', header: tr('Escrita por'), cell: (r) => <Link to={`/perfil/${r.reviewerId}`}>{nameOr(r.reviewerName)}</Link> },
+            { key: 'target', header: tr('Sobre'), cell: (r) => <Link to={`/perfil/${r.targetUserId}`}>{nameOr(r.targetName)}</Link> },
             { key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.createdAt) },
             { key: 'state', header: tr('Estado'), cell: (r) => <StateIndicator state={r.hidden ? 'inert' : 'confirmed'}>{r.hidden ? tr('Oculta') : tr('Visible')}</StateIndicator> },
             { key: 'act', header: tr('Acción'), cell: (r) => <Button variant={r.hidden ? 'secondary' : 'destructive'} onClick={() => { setReason(''); setReasonError(undefined); setDone(null); setTarget({ kind: 'review', id: r.reviewId, hidden: r.hidden, text: r.text }); }}>{r.hidden ? tr('Mostrar') : tr('Ocultar')}</Button> },
@@ -546,31 +609,70 @@ function AuditSection<T>({ title, children }: { title: string; children: ReactNo
   return <><h2>{title}</h2>{children}</>;
 }
 
+const REVIEW_REASON_LABEL: Record<string, string> = Object.fromEntries(REVIEW_REASONS);
+const LISTING_REASON_LABEL: Record<string, string> = Object.fromEntries(LISTING_REASONS);
+const noteCell = (note: string | null) => note ?? '—';
+
+// QA 2026-12, BL-83: each section names who acted, shows the note, reads in words and pages on its own.
+function ReviewLog() {
+  const { cursor, pager } = useCursorPages();
+  const log = useProcedure('reputation.admin.log', { cursor }, { placeholderData: (p) => p });
+  return (
+    <QueryView query={log} what={tr('el registro')}>
+      {(d) => <>
+        <DataTable caption={tr('Reseñas')} rowKey={(r) => r.logId} rows={d.rows} empty={<EmptyState>{tr('Sin registros.')}</EmptyState>}
+          columns={[{ key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.at) }, { key: 'who', header: tr('Quién'), cell: (r) => nameOr(r.adminName) }, { key: 'a', header: tr('Acción'), cell: (r) => MODERATION_ACTION[r.action] ?? r.action }, { key: 'r', header: tr('Motivo'), cell: (r) => REVIEW_REASON_LABEL[r.reasonCode] ?? r.reasonCode }, { key: 'n', header: tr('Nota'), cell: (r) => noteCell(r.note) }, { key: 't', header: tr('Reseña'), cell: (r) => r.textSnapshot }]} />
+        {pager(d.nextCursor)}
+      </>}
+    </QueryView>
+  );
+}
+
+function ListingLog() {
+  const { cursor, pager } = useCursorPages();
+  const log = useProcedure('inventory.admin.log', { cursor }, { placeholderData: (p) => p });
+  return (
+    <QueryView query={log} what={tr('el registro')}>
+      {(d) => <>
+        <DataTable caption={tr('Publicaciones')} rowKey={(r) => r.logId} rows={d.rows} empty={<EmptyState>{tr('Sin registros.')}</EmptyState>}
+          columns={[{ key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.at) }, { key: 'who', header: tr('Quién'), cell: (r) => nameOr(r.adminName) }, { key: 'a', header: tr('Acción'), cell: (r) => MODERATION_ACTION[r.action] ?? r.action }, { key: 'r', header: tr('Motivo'), cell: (r) => LISTING_REASON_LABEL[r.reasonCode] ?? r.reasonCode }, { key: 'n', header: tr('Nota'), cell: (r) => noteCell(r.note) }, { key: 't', header: tr('Publicación'), cell: (r) => r.titleSnapshot }]} />
+        {pager(d.nextCursor)}
+      </>}
+    </QueryView>
+  );
+}
+
+function LegalReadLog() {
+  const { cursor, pager } = useCursorPages();
+  const log = useProcedure('verification.legalIdentityAudit', { cursor }, { placeholderData: (p) => p });
+  return (
+    <QueryView query={log} what={tr('el registro')}>
+      {(d) => <>
+        <DataTable caption={tr('Lecturas')} rowKey={(r) => r.logId} rows={d.rows} empty={<EmptyState>{tr('Sin registros.')}</EmptyState>}
+          columns={[
+            { key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.at) },
+            { key: 'who', header: tr('Quién'), cell: (r) => (r.actorId === null ? tr('Proceso automático') : nameOr(r.actorName)) },
+            { key: 'shop', header: tr('Tienda'), cell: (r) => <Link to={`/admin/solicitudes/${r.applicationId}`}>{r.businessName}</Link> },
+            { key: 'o', header: tr('Resultado'), cell: (r) => <StateIndicator state={r.outcome === 'granted' ? 'confirmed' : 'error'}>{r.outcome === 'granted' ? tr('Permitida') : tr('Denegada')}</StateIndicator> },
+            { key: 'p', header: tr('Dónde'), cell: (r) => procedureLabel(r.procedure) },
+            { key: 'f', header: tr('Qué leyó'), cell: (r) => r.fieldsRead.map((f) => LEGAL_FIELDS[f] ?? f).join(', ') || '—' },
+          ]} />
+        {pager(d.nextCursor)}
+      </>}
+    </QueryView>
+  );
+}
+
 export function AuditPage() {
-  const reviews = useProcedure('reputation.admin.log', { cursor: null });
-  const listings = useProcedure('inventory.admin.log', { cursor: null });
-  const legal = useProcedure('verification.legalIdentityAudit', { cursor: null });
   return (
     <section>
       <PageHeading>{tr('Auditoría')}</PageHeading>
-      <AuditSection title={tr('Moderación de reseñas')}>
-        <QueryView query={reviews} what={tr('el registro')}>
-          {(d) => <DataTable caption={tr('Reseñas')} rowKey={(r) => r.logId} rows={d.rows} empty={<EmptyState>{tr('Sin registros.')}</EmptyState>}
-            columns={[{ key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.at) }, { key: 'a', header: tr('Acción'), cell: (r) => r.action }, { key: 'r', header: tr('Motivo'), cell: (r) => <code>{r.reasonCode}</code> }, { key: 't', header: tr('Texto'), cell: (r) => r.textSnapshot }]} />}
-        </QueryView>
+      <AuditSection title={tr('Decisiones de tiendas')}>
+        <DecisionsTable caption={tr('Aprobaciones y rechazos, el más reciente primero')} />
       </AuditSection>
-      <AuditSection title={tr('Moderación de publicaciones')}>
-        <QueryView query={listings} what={tr('el registro')}>
-          {(d) => <DataTable caption={tr('Publicaciones')} rowKey={(r) => r.logId} rows={d.rows} empty={<EmptyState>{tr('Sin registros.')}</EmptyState>}
-            columns={[{ key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.at) }, { key: 'a', header: tr('Acción'), cell: (r) => r.action }, { key: 'r', header: tr('Motivo'), cell: (r) => <code>{r.reasonCode}</code> }, { key: 't', header: tr('Publicación'), cell: (r) => r.titleSnapshot }]} />}
-        </QueryView>
-      </AuditSection>
-      <AuditSection title={tr('Lecturas de identidad legal')}>
-        <QueryView query={legal} what={tr('el registro')}>
-          {(d) => <DataTable caption={tr('Lecturas')} rowKey={(r) => r.logId} rows={d.rows} empty={<EmptyState>{tr('Sin registros.')}</EmptyState>}
-            columns={[{ key: 'at', header: tr('Fecha'), cell: (r) => fecha(r.at) }, { key: 'o', header: tr('Resultado'), cell: (r) => <StateIndicator state={r.outcome === 'granted' ? 'confirmed' : 'error'}>{r.outcome === 'granted' ? tr('Permitida') : tr('Denegada')}</StateIndicator> }, { key: 'p', header: tr('Procedimiento'), cell: (r) => <code>{r.procedure}</code> }, { key: 'f', header: tr('Campos'), cell: (r) => r.fieldsRead.join(', ') || '—' }]} />}
-        </QueryView>
-      </AuditSection>
+      <AuditSection title={tr('Moderación de reseñas')}><ReviewLog /></AuditSection>
+      <AuditSection title={tr('Moderación de publicaciones')}><ListingLog /></AuditSection>
+      <AuditSection title={tr('Lecturas de identidad legal')}><LegalReadLog /></AuditSection>
     </section>
   );
 }

@@ -160,3 +160,9 @@
     .step h3 { font-size: 1.25rem; }
   }
 }
+
+/* QA 2026-12, BL-76: one labeled slot per document. */
+.docSlot { display: grid; gap: var(--space-2, 0.5rem); }
+.docSlot + .docSlot { margin-top: var(--space-4, 1rem); }
+.docSlotLabel { margin: 0; }
+.docSlotLabel span { color: var(--ink-secondary); font: var(--type-meta); }

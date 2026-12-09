@@ -1,10 +1,13 @@
 // /tienda/solicitud — 5.1 Application (FRONTEND_PLAN.md §8), in usted (EXPERIENCE.md → Voice and Tone): the shop's
 // name, its NIT or the owner's CC, one to three documents, a public link, the city, the bank details buyers will pay
 // to, and the privacy consent, never pre-checked. Documents go through `verification.createDocumentUpload` (BE-2).
+// QA 2026-12, BL-76: each document has its own labeled slot, a NIT whose check digit does not match is caught here,
+// and a new application starts from the last one's name, link and city (`verification.myStatus` → `previous`).
 import { useState, type FormEvent } from 'react';
 import type { SummaryItem } from '../../ui/patterns/ErrorSummary';
 import { Link, useNavigate } from 'react-router';
 import { call } from '../../api/client';
+import { useProcedure } from '../../api/query';
 import { t } from '../../i18n/es-CO';
 import { Banner } from '../../ui/patterns/Banner';
 import { ErrorSummary } from '../../ui/patterns/ErrorSummary';
@@ -29,6 +32,18 @@ export function nitCheckDigit(body: string): number {
   return r > 1 ? 11 - r : r;
 }
 
+/** A full NIT (body plus check digit) whose last digit is the DIAN check digit of the rest. */
+export function nitMatches(digits: string): boolean {
+  return digits.length >= 7 && nitCheckDigit(digits.slice(0, -1)) === Number(digits.slice(-1));
+}
+
+/** The three document slots, each with its own label; only the first is required (VER-2 asks for one to three). */
+const DOC_SLOTS = [
+  { label: tr('Cámara de Comercio o RUT'), hint: tr('Obligatorio') },
+  { label: tr('Cédula del representante legal'), hint: tr('Recomendado: agiliza la revisión') },
+  { label: tr('Otro documento'), hint: tr('Opcional') },
+] as const;
+
 // Every server path to its own input: the nested payment fields used to collapse onto «Banco» (QA SHOP-08), and the
 // documents group is focusable, so its summary link lands there (TND-02).
 const FIELDS: FieldMap = {
@@ -50,7 +65,8 @@ export default function ApplicationPage() {
   const [businessName, setBusinessName] = useState('');
   const [idType, setIdType] = useState<'NIT' | 'CC'>('NIT');
   const [idNumber, setIdNumber] = useState('');
-  const [docs, setDocs] = useState<string[]>([]);
+  const [docs, setDocs] = useState<(string | null)[]>([null, null, null]);
+  const docKeys = docs.filter((k): k is string => k !== null);
   const [url, setUrl] = useState('');
   const [city, setCity] = useState('');
   const [bank, setBank] = useState('');
@@ -58,30 +74,44 @@ export default function ApplicationPage() {
   const [account, setAccount] = useState('');
   const [holder, setHolder] = useState('');
   const [consent, setConsent] = useState(false);
+  // The last application's public fields fill the empty ones once (BL-76, SHOP-11); what was already typed stays.
+  const status = useProcedure('verification.myStatus', {});
+  const previous = status.data?.previous ?? null;
+  const [prefilled, setPrefilled] = useState(false);
+  if (previous && !prefilled) {
+    setPrefilled(true);
+    setBusinessName((v) => v || previous.businessName);
+    setUrl((v) => v || previous.externalPresenceUrl);
+    setCity((v) => v || previous.city);
+  }
   const submit = useAction('verification.submit', { invalidates: ['auth', 'verification.myStatus'], success: tr('Envió su solicitud. Ya puede publicar mientras la revisamos.'), what: tr('su solicitud'), fields: FIELDS });
   // Checked here before the server is asked, in the form's usted (QA SHOP-08, TND-01): a submit without consent did
   // nothing, and a missing document read «debe tener al menos 1 elementos».
   const [checked, setChecked] = useState(false);
   const consentError = checked && !consent ? tr('Debe aceptar el aviso de privacidad para enviar la solicitud.') : undefined;
-  const docsError = checked && docs.length === 0 ? tr('Suba al menos uno: Cámara de Comercio o RUT.') : submit.fieldError('documentUploadKeys');
+  const docsError = checked && docs[0] === null ? tr('Suba la Cámara de Comercio o el RUT de la tienda.') : submit.fieldError('documentUploadKeys');
+  const digits = idNumber.replace(/\D/g, '');
+  // TND-03: the check digit is checked here as well as on the server, so a typo is caught before sending.
+  const nitWrong = idType === 'NIT' && digits.length >= 7 && !nitMatches(digits);
+  const nitError = checked && nitWrong ? tr('El dígito de verificación no coincide: para {0} debe ser {1}. Revise el NIT.', digits.slice(0, -1), nitCheckDigit(digits.slice(0, -1))) : undefined;
   const summary: SummaryItem[] = [
-    ...submit.summary.filter((i) => i.fieldId !== 'app-consent' && i.fieldId !== 'app-documentUploadKeys'),
+    ...(nitError ? [{ fieldId: 'app-legalIdentity', message: `${tr('Documento de identidad')}: ${nitError}` }] : []),
+    ...submit.summary.filter((i) => i.fieldId !== 'app-consent' && i.fieldId !== 'app-documentUploadKeys' && !(nitError && i.fieldId === 'app-legalIdentity')),
     ...(docsError ? [{ fieldId: 'app-documentUploadKeys', message: `${tr('Documentos')}: ${docsError}` }] : []),
     ...(consentError ? [{ fieldId: 'app-consent', message: `${tr('Aviso de privacidad')}: ${consentError}` }] : []),
   ];
 
-  const digits = idNumber.replace(/\D/g, '');
   const nitHint = idType === 'NIT' && digits.length >= 7 ? tr('Si su NIT es {0}, el dígito de verificación es {1}.', digits.slice(0, -1), nitCheckDigit(digits.slice(0, -1))) : undefined;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setChecked(true);
-    if (!consent || docs.length === 0) {
+    if (!consent || docs[0] === null || nitWrong) {
       submit.reset();
       return;
     }
     const out = await submit.run({
-      businessName: businessName.trim(), legalIdentity: { type: idType, number: digits }, documentUploadKeys: docs, externalPresenceUrl: url.trim(), city: city.trim(),
+      businessName: businessName.trim(), legalIdentity: { type: idType, number: digits }, documentUploadKeys: docKeys, externalPresenceUrl: url.trim(), city: city.trim(),
       paymentInstructions: { bankName: bank.trim(), accountType, accountNumber: account.replace(/\D/g, ''), holderName: holder.trim(), qrUploadKey: null },
       consentAccepted: true, consentVersion: 'privacy-v1',
     });
@@ -115,7 +145,7 @@ export default function ApplicationPage() {
               <TextField id="app-businessName" label={tr('Nombre de la tienda')} hint={tr('Entre 2 y 80 caracteres')} value={businessName} onChange={(e) => setBusinessName(e.target.value)} error={submit.fieldError('businessName')} />
               <div className={shop.pair}>
                 <Select label={tr('Documento')} value={idType} onChange={(e) => setIdType(e.target.value as typeof idType)} options={[{ value: 'NIT', label: tr('NIT de la empresa') }, { value: 'CC', label: tr('Cédula del dueño') }]} />
-                <TextField id="app-legalIdentity" label={idType === 'NIT' ? tr('NIT con dígito de verificación') : tr('Número de cédula')} hint={nitHint ?? (idType === 'NIT' ? tr('Solo números, sin puntos ni guion') : tr('Entre 6 y 10 dígitos'))} inputMode="numeric" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} error={submit.fieldError('legalIdentity')} />
+                <TextField id="app-legalIdentity" label={idType === 'NIT' ? tr('NIT con dígito de verificación') : tr('Número de cédula')} hint={nitHint ?? (idType === 'NIT' ? tr('Solo números, sin puntos ni guion') : tr('Entre 6 y 10 dígitos'))} inputMode="numeric" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} error={nitError ?? submit.fieldError('legalIdentity')} />
               </div>
               <div className={shop.pair}>
                 <TextField id="app-externalPresenceUrl" label={tr('Enlace público de la tienda')} hint={tr('Instagram, Facebook o su página; empieza por https://')} type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} error={submit.fieldError('externalPresenceUrl')} />
@@ -124,17 +154,23 @@ export default function ApplicationPage() {
             </fieldset>
 
             <fieldset id="app-documentUploadKeys" className={shop.section} tabIndex={-1} data-invalid={docsError ? '' : undefined} aria-describedby={docsError ? 'app-documentUploadKeys-error' : undefined}>
-              <legend>{tr('Documentos (entre 1 y 3)')}</legend>
-              <p className={shop.sectionHint}>{tr('Cámara de Comercio o RUT, y cédula del representante. PDF, JPG o PNG, máximo 5 MB cada uno.')}</p>
+              <legend>{tr('Documentos')}</legend>
+              <p className={shop.sectionHint}>{tr('PDF, JPG o PNG, máximo 5 MB cada uno.')}</p>
               {docsError && <p id="app-documentUploadKeys-error" className={prim.fieldError}>{docsError}</p>}
-              {docs.length > 0 && (
-                <ul className={shop.docs}>
-                  {docs.map((key, i) => <li key={key} className={shop.doc}><span>{tr('Documento {0} subido', i + 1)}</span><button type="button" className="button-link" onClick={() => setDocs((d) => d.filter((k) => k !== key))}>{tr('Quitar')}</button></li>)}
-                </ul>
-              )}
-              {docs.length < 3 && (
-                <UploadDropzone key={docs.length} label={tr('Subir documento {0}', docs.length + 1)} getTicket={() => call('verification.createDocumentUpload', {})} onUploaded={(key) => setDocs((d) => [...d, key])} />
-              )}
+              {DOC_SLOTS.map((slot, i) => {
+                const key = docs[i];
+                const setSlot = (value: string | null) => setDocs((d) => d.map((k, j) => (j === i ? value : k)));
+                return (
+                  <div key={i} className={shop.docSlot}>
+                    <p className={shop.docSlotLabel}><strong>{slot.label}</strong> <span>{slot.hint}</span></p>
+                    {key ? (
+                      <div className={shop.doc}><span>{tr('Subido')}</span><button type="button" className="button-link" onClick={() => setSlot(null)}>{tr('Quitar {0}', slot.label)}</button></div>
+                    ) : (
+                      <UploadDropzone label={tr('Subir {0}', slot.label)} getTicket={() => call('verification.createDocumentUpload', {})} onUploaded={(k) => setSlot(k)} />
+                    )}
+                  </div>
+                );
+              })}
             </fieldset>
 
             <fieldset className={shop.section}>
