@@ -1,6 +1,7 @@
 // /cuenta — the Cuenta root (EXPERIENCE.md → Information Architecture): who is signed in, and the way into selling
 // for each role. The look and effects live in the header switch; this page repeats where to find them, and ends with
-// «Salir», which on a phone otherwise sits only in the menu (QA 2026-12, BL-08).
+// «Salir», which on a phone otherwise sits only in the menu (QA 2026-12, BL-08). While the email is unconfirmed it
+// offers to send the link again (BL-33).
 import { Link, useNavigate } from 'react-router';
 import { useSignOut, useViewer } from '../api/session';
 import { t } from '../i18n/es-CO';
@@ -8,6 +9,7 @@ import { Facts, StateIndicator } from '../ui/patterns/basics';
 import { Button } from '../ui/primitives/Button';
 import { PageHeading } from '../ui/primitives/PageHeading';
 import styles from '../ui/patterns/page.module.css';
+import { ResendVerification } from './ResendVerification';
 
 import { tr } from '../i18n/tr';
 const VERIFICATION: Record<string, string> = { Pending: tr('Solicitud en revisión'), Approved: tr('Tienda verificada'), Rejected: tr('Solicitud rechazada'), none: '' };
@@ -27,6 +29,7 @@ export default function AccountPage() {
         ...(viewer.verification !== 'none' ? [{ label: tr('Verificación'), value: VERIFICATION[viewer.verification] ?? viewer.verification }] : []),
       ]} />
       {!viewer.emailVerified && <p className={styles.meta}>{t.account.emailUnverifiedHint}</p>}
+      {!viewer.emailVerified && <ResendVerification email={viewer.email} />}
 
       {/* The admin account does not sell: no selling block for it (BL-85). */}
       {!viewer.isAdmin && <h2>{tr('Vender')}</h2>}

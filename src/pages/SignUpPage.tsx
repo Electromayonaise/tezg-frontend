@@ -1,6 +1,7 @@
 // /registrarse — create an account (FRONTEND_PLAN.md §8 → Public). Name, email, a password of at least 10 characters
 // and the privacy consent, never pre-checked (Ley 1581). Validation on submit, then live per field. On success the
 // server sends a verification link; until the email is confirmed, the account can browse and collect but not buy.
+// «Reenviar el correo» sends it again (QA 2026-12, BL-33).
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -13,6 +14,7 @@ import { ErrorSummary } from '../ui/patterns/ErrorSummary';
 import { Button } from '../ui/primitives/Button';
 import { Checkbox } from '../ui/primitives/controls';
 import { TextField } from '../ui/primitives/TextField';
+import { ResendVerification } from './ResendVerification';
 import { VisuallyHidden } from '../ui/primitives/VisuallyHidden';
 import styles from './auth.module.css';
 import { AuthFrame } from './AuthFrame';
@@ -71,7 +73,10 @@ export default function SignUpPage() {
           </form>
         )}
         {result?.tone === 'done'
-          ? <p className={styles.after}>{tr('¿No llegó? Revisa la carpeta de spam. El correo es {0}.', getValues('email'))}</p>
+          ? <>
+              <p className={styles.after}>{tr('¿No llegó? Revisa la carpeta de spam. El correo es {0}.', getValues('email'))}</p>
+              <ResendVerification email={getValues('email').trim()} />
+            </>
           : <p className={styles.after}>{tr('¿Ya tienes cuenta?')}{' '}<Link to="/ingresar">{tr('Ingresa')}</Link>.</p>}
     </AuthFrame>
   );

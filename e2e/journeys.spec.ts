@@ -149,6 +149,26 @@ test('sign-up works with the development mail sender', async ({ page }) => {
   await page.getByLabel(/Acepto el aviso de privacidad/).check();
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByText(`Te enviamos un enlace a ${email}`)).toBeVisible();
+  // «Reenviar el correo» sends it again (BL-33).
+  await page.getByRole('button', { name: 'Reenviar el correo' }).click();
+  await expect(page.getByText(`Te enviamos otro enlace a ${email}`).first()).toBeVisible();
+});
+
+// A forgotten password (BL-32). The link itself only reaches the development mail log, so the journey asks for it and
+// then opens an expired one, as Better Auth sends it back.
+test('a forgotten password: sign-in leads to the request, which answers the same for any email', async ({ page }) => {
+  const email = `olvido.${Date.now()}@tezg.test`;
+  await page.goto('/ingresar');
+  await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
+  await expect(page).toHaveURL(/\/recuperar$/);
+  await page.getByLabel('Correo electrónico').fill(email);
+  await page.getByRole('button', { name: 'Enviar el enlace' }).click();
+  await expect(page.getByText(`Si hay una cuenta con ${email}, te enviamos un enlace`)).toBeVisible();
+
+  await page.goto('/restablecer?error=INVALID_TOKEN');
+  await expect(page.getByText(/Este enlace ya no sirve/)).toBeVisible();
+  await page.getByRole('link', { name: 'Pedir otro enlace' }).click();
+  await expect(page).toHaveURL(/\/recuperar$/);
 });
 
 // Scan to list (backend decision log Impl-2 #49). No card model is deployed: the page explains it and the seller names

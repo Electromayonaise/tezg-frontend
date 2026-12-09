@@ -109,3 +109,59 @@ export async function verifyEmail(token: string): Promise<boolean> {
     return false;
   }
 }
+
+/** A mail request's answer (backend decision log Impl-2 #77): the throttle is the only refusal it can give. */
+export type MailRequestResult = { ok: true } | { ok: false; reason: 'throttled'; retryAt: string | null };
+
+async function mailRequest(path: string, body: Record<string, string>): Promise<MailRequestResult> {
+  try {
+    await send(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }, undefined, anyBody);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof Refusal && error.code === 'AuthRateLimited') {
+      const retryAt = error.decision.citations[0]?.inputs['retryAt'];
+      return { ok: false, reason: 'throttled', retryAt: typeof retryAt === 'string' ? retryAt : null };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Asks for a link to choose a new password (QA 2026-12, BL-32). The server answers the same whether an account has
+ * that email or not, so the page can only say "if there is an account, the link is on its way". The link opens
+ * /restablecer with its token, or with `?error=INVALID_TOKEN` once it has expired.
+ */
+export function requestPasswordReset(email: string): Promise<MailRequestResult> {
+  return mailRequest('/api/auth/request-password-reset', { email, redirectTo: '/restablecer' });
+}
+
+/** Sends the verification link again (QA 2026-12, BL-33); like the reset, the same answer for any email. */
+export function resendVerificationEmail(email: string): Promise<MailRequestResult> {
+  return mailRequest('/api/auth/send-verification-email', { email, callbackURL: '/verificar-correo?listo=1' });
+}
+
+export type ResetPasswordResult = { ok: true } | { ok: false; reason: 'invalid' };
+
+/**
+ * Sets the new password from the link's token. The server closes every session of the account, this one included.
+ * Better Auth's 400 carries no ErrorBody: the form already checks the length, so a 400 means the link no longer works.
+ */
+export async function resetPassword(token: string, newPassword: string): Promise<ResetPasswordResult> {
+  try {
+    await send('/api/auth/reset-password', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token, newPassword }),
+    }, undefined, anyBody);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof TransportError && error.failure === 'malformed' && error.status === 400) return { ok: false, reason: 'invalid' };
+    throw error;
+  }
+}

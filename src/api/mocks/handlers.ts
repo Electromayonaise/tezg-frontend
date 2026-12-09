@@ -44,6 +44,9 @@ function sessionBody(account: Account) {
   };
 }
 
+/** The one reset link the mock accepts. */
+export const MOCK_RESET_TOKEN = 'enlace-vigente';
+
 export const authHandlers = [
   http.get('*/api/auth/get-session', () => HttpResponse.json(current ? sessionBody(current) : null)),
   http.post('*/api/auth/sign-in/email', async ({ request }) => {
@@ -56,6 +59,16 @@ export const authHandlers = [
   http.post('*/api/auth/sign-out', () => {
     current = null;
     return HttpResponse.json({ success: true });
+  }),
+  // The mail requests answer the same for any email (BL-32, BL-33); the mock sends nothing.
+  http.post('*/api/auth/request-password-reset', () => HttpResponse.json({ status: true, message: 'If this email exists in our system, check your email for the reset link' })),
+  http.post('*/api/auth/send-verification-email', () => HttpResponse.json({ status: true })),
+  // Only MOCK_RESET_TOKEN is a live link; the reset closes every session, as the server does.
+  http.post('*/api/auth/reset-password', async ({ request }) => {
+    const { token } = (await request.json().catch(() => ({}))) as { token?: string };
+    if (token !== MOCK_RESET_TOKEN) return HttpResponse.json({ code: 'INVALID_TOKEN', message: 'Invalid token' }, { status: 400 });
+    current = null;
+    return HttpResponse.json({ status: true });
   }),
 ];
 

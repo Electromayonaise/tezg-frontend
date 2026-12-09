@@ -5,6 +5,7 @@
 //     moved to it; the typed values stay.
 //   - `?siguiente=` brings the person back to the page that sent them, through the allow-list of
 //     lib/return-path.ts.
+//   - «¿Olvidaste tu contraseña?» under the password leads to /recuperar (QA 2026-12, BL-32).
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -13,6 +14,7 @@ import { z } from 'zod';
 import { isTransportError } from '../api/errors';
 import { useSignIn, useViewer } from '../api/session';
 import { t } from '../i18n/es-CO';
+import { tr } from '../i18n/tr';
 import { hora } from '../lib/format';
 import { RETURN_PARAM, returnPath } from '../lib/return-path';
 import { Banner } from '../ui/patterns/Banner';
@@ -110,6 +112,7 @@ export default function SignInPage() {
           error={errors.password?.message}
           {...register('password')}
         />
+        <p className={styles.forgot}><Link to="/recuperar">{tr('¿Olvidaste tu contraseña?')}</Link></p>
         {refusal && <Banner ref={bannerRef} tone="refusal"><p>{refusal.message}</p></Banner>}
         <Button type="submit" variant="primary" pending={signIn.isPending} pendingLabel={t.signIn.pending}>{t.signIn.submit}</Button>
       </form>
