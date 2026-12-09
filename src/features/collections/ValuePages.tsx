@@ -35,12 +35,18 @@ export function ValuePage() {
             {v.staleCount > 0 && <Banner tone="notice"><p>{v.staleCount === 1 ? tr('1 carta tiene') : tr('{0} cartas tienen', v.staleCount)} {' '}{tr('un precio desactualizado: el feed no se actualiza desde hace días.')}</p></Banner>}
             <FxSegment label={tr('Período')} value={String(period)} onChange={setPeriod} options={PERIODS} />
             {trend.data && (
+              <>
               <Facts items={[
                 { label: tr('Tus cartas actuales valían'), value: cop(trend.data.valueAtStartCop) },
                 { label: tr('Valen hoy'), value: cop(trend.data.valueNowCop) },
                 { label: tr('Cambio'), value: <Trend hundredths={trend.data.changePercentHundredths} /> },
                 { label: tr('El mercado en general'), value: <Trend hundredths={trend.data.marketChangePercentHundredths} /> },
               ]} />
+              {/* QA 2026-12, BL-47: a card first priced after the start has no "then", so it is left out of the comparison. */}
+              {trend.data.pricedSinceStartEntries > 0 && (
+                <Meta>{trend.data.pricedSinceStartEntries === 1 ? tr('1 carta no entra en la comparación: no tenía precio al inicio del período.') : tr('{0} cartas no entran en la comparación: no tenían precio al inicio del período.', trend.data.pricedSinceStartEntries)}</Meta>
+              )}
+              </>
             )}
             {v.notValued.length > 0 && (
               <>

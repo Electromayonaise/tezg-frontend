@@ -3288,6 +3288,7 @@ export type components = {
             changeCop: number;
             changePercentHundredths: number | null;
             marketChangePercentHundredths: number | null;
+            pricedSinceStartEntries: number;
             /** @constant */
             label: "current-cards-were-worth";
             decision: components["schemas"]["ExplanationDTO"];
