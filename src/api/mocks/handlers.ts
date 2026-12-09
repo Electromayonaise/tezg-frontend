@@ -32,9 +32,27 @@ let current: Account | null = null;
 const preferencesOf = new Map<string, { uiLanguage: 'es' | 'en'; setNameLanguage: 'en' | 'es' }>();
 const DEFAULT_PREFERENCES = { uiLanguage: 'es', setNameLanguage: 'en' } as const;
 
+/** Each individual seller's saved profile (BL-53, backend decision log Impl-2 #77); tests seed it through `seedMockProfile`. */
+type MockProfile = { displayName: string; contactPhoneE164: string; phoneSharingConsentVersion: string; defaultMeetingPoint: { lat: number; lng: number; city: string }; completedAt: string; updatedAt: string };
+const profileOf = new Map<string, MockProfile>();
+
 export function resetMockSession(signedIn: Account | null = null): void {
   current = signedIn;
   preferencesOf.clear();
+  profileOf.clear();
+}
+
+export function seedMockProfile(accountId: string, profile: Partial<MockProfile> = {}): void {
+  const at = '2026-12-01T15:00:00.000Z';
+  profileOf.set(accountId, { displayName: 'Valentina', contactPhoneE164: '+573001234567', phoneSharingConsentVersion: 'phone-v1', defaultMeetingPoint: { lat: 4.6533, lng: -74.0836, city: 'Bogotá' }, completedAt: at, updatedAt: at, ...profile });
+}
+
+/** The server's normalization of a typed Colombian mobile (BL-59), or null. */
+function mockPhone(raw: string): string | null {
+  let digits = raw.replace(/[^0-9]/g, '');
+  if (digits.length === 12 && digits.startsWith('57')) digits = digits.slice(2);
+  else if (raw.trim().startsWith('+')) return null;
+  return /^3[0-9]{9}$/.test(digits) ? `+57${digits}` : null;
 }
 
 function sessionBody(account: Account) {
@@ -92,6 +110,22 @@ export const accessHandlers = [
     const preferences = { uiLanguage: input.uiLanguage, setNameLanguage: input.setNameLanguage };
     preferencesOf.set(current.id, preferences);
     return { preferences };
+  }),
+  procedure('access.individualProfile', () => {
+    if (!current) return refusal('NotAuthenticated', 401, 'Inicia sesión para continuar. Te traeremos de vuelta a esta página.');
+    return { profile: profileOf.get(current.id) ?? null };
+  }),
+  procedure('access.updateIndividualProfile', (input) => {
+    if (!current) return refusal('NotAuthenticated', 401, 'Inicia sesión para continuar. Te traeremos de vuelta a esta página.');
+    const before = profileOf.get(current.id);
+    if (!before) return refusal('IndividualSellerProfileIncomplete', 409, 'Completa tu perfil de vendedor para publicar.');
+    const phone = mockPhone(input.contactPhone);
+    if (phone === null) {
+      return refusal('RequestValidationFailed', 400, 'Revisa los datos del formulario.', { issues: [{ field: 'contactPhone', issue: 'debe ser un celular colombiano de 10 dígitos que empiece por 3, como 300 123 4567' }] });
+    }
+    const profile = { ...before, displayName: input.displayName, contactPhoneE164: phone, phoneSharingConsentVersion: input.phoneSharingConsentVersion, defaultMeetingPoint: input.defaultMeetingPoint, updatedAt: new Date().toISOString() };
+    profileOf.set(current.id, profile);
+    return { profile };
   }),
 ];
 

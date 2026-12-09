@@ -18,6 +18,40 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/trpc/access.individualProfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** IDN-1.profile getIndividualProfile (contracts.md §1) */
+        get: operations["access_individualProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trpc/access.updateIndividualProfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** IDN-1.edit updateIndividualProfile (contracts.md §1) */
+        post: operations["access_updateIndividualProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trpc/access.traceCapabilities": {
         parameters: {
             query?: never;
@@ -2530,6 +2564,9 @@ export type components = {
             decision: components["schemas"]["ExplanationDTO"];
         };
         GetHandoffResponse: components["schemas"]["ContactMessageDTO"];
+        GetIndividualProfileResponse: {
+            profile: components["schemas"]["IndividualProfileView"] | null;
+        };
         GetLastReconciliationResponse: {
             run: {
                 runId: string;
@@ -2620,6 +2657,20 @@ export type components = {
             lastMessageAt: string | null;
             unread: number;
             muted: boolean;
+        };
+        IndividualProfileView: {
+            displayName: string;
+            contactPhoneE164: string;
+            phoneSharingConsentVersion: string;
+            defaultMeetingPoint: {
+                lat: number;
+                lng: number;
+                city: string;
+            };
+            /** Format: date-time */
+            completedAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         JobHealthDTO: {
             job: string;
@@ -3160,6 +3211,9 @@ export type components = {
         /** @enum {string} */
         UiLanguage: "es" | "en";
         UnhideReviewResponse: components["schemas"]["HideReviewResponse"];
+        UpdateIndividualProfileResponse: {
+            profile: components["schemas"]["IndividualProfileView"];
+        };
         UpdatePaymentInstructionsResponse: {
             /** Format: date-time */
             updatedAt: string;
@@ -3338,6 +3392,158 @@ export interface operations {
                         error: components["schemas"]["ErrorBody"] & {
                             /** @enum {string} */
                             code?: "AlreadyVerifiedBusiness" | "BusinessApplicationOnFile" | "IndividualSellerProfileAlreadyComplete";
+                            /** @constant */
+                            httpStatus?: 409;
+                        };
+                    };
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    access_individualProfile: {
+        parameters: {
+            query: {
+                /** @description The procedure input, JSON-encoded (tRPC 11, non-batched). */
+                input: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Success: the tRPC result envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        result: {
+                            data: components["schemas"]["GetIndividualProfileResponse"];
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: RequestValidationFailed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "RequestValidationFailed";
+                            /** @constant */
+                            httpStatus?: 400;
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: NotAuthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "NotAuthenticated";
+                            /** @constant */
+                            httpStatus?: 401;
+                        };
+                    };
+                };
+            };
+            500: components["responses"]["Unexpected"];
+        };
+    };
+    access_updateIndividualProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    displayName: string;
+                    contactPhone: string;
+                    /** @constant */
+                    phoneSharingConsent: true;
+                    phoneSharingConsentVersion: string;
+                    defaultMeetingPoint: {
+                        lat: number;
+                        lng: number;
+                        city: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Success: the tRPC result envelope. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        result: {
+                            data: components["schemas"]["UpdateIndividualProfileResponse"];
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: RequestValidationFailed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "RequestValidationFailed";
+                            /** @constant */
+                            httpStatus?: 400;
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: NotAuthenticated. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "NotAuthenticated";
+                            /** @constant */
+                            httpStatus?: 401;
+                        };
+                    };
+                };
+            };
+            /** @description Refusal: IndividualSellerProfileIncomplete. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: components["schemas"]["ErrorBody"] & {
+                            /** @enum {string} */
+                            code?: "IndividualSellerProfileIncomplete";
                             /** @constant */
                             httpStatus?: 409;
                         };
@@ -13315,9 +13521,11 @@ export interface operations {
 /** Every tRPC procedure of the contract: its HTTP verb (`query` is GET, `mutation` is POST) and access level. */
 export const PROCEDURES = {
   "access.completeIndividualProfile": { kind: "mutation", access: "authed" },
+  "access.individualProfile": { kind: "query", access: "authed" },
   "access.me": { kind: "query", access: "authed" },
   "access.setPreferences": { kind: "mutation", access: "authed" },
   "access.traceCapabilities": { kind: "mutation", access: "admin" },
+  "access.updateIndividualProfile": { kind: "mutation", access: "authed" },
   "admin.events.deliveries": { kind: "query", access: "admin" },
   "admin.events.deliveryHealth": { kind: "query", access: "admin" },
   "admin.events.replay": { kind: "mutation", access: "admin" },
@@ -13438,9 +13646,11 @@ type Data<Op> = Op extends { responses: { 200: { content: { "application/json": 
 /** The input and output of each procedure; `void` input means the procedure takes none. */
 export interface ProcedureTypes {
   "access.completeIndividualProfile": { input: Body<operations["access_completeIndividualProfile"]>; output: Data<operations["access_completeIndividualProfile"]> };
+  "access.individualProfile": { input: Body<operations["access_individualProfile"]>; output: Data<operations["access_individualProfile"]> };
   "access.me": { input: Body<operations["access_me"]>; output: Data<operations["access_me"]> };
   "access.setPreferences": { input: Body<operations["access_setPreferences"]>; output: Data<operations["access_setPreferences"]> };
   "access.traceCapabilities": { input: Body<operations["access_traceCapabilities"]>; output: Data<operations["access_traceCapabilities"]> };
+  "access.updateIndividualProfile": { input: Body<operations["access_updateIndividualProfile"]>; output: Data<operations["access_updateIndividualProfile"]> };
   "admin.events.deliveries": { input: Body<operations["admin_events_deliveries"]>; output: Data<operations["admin_events_deliveries"]> };
   "admin.events.deliveryHealth": { input: Body<operations["admin_events_deliveryHealth"]>; output: Data<operations["admin_events_deliveryHealth"]> };
   "admin.events.replay": { input: Body<operations["admin_events_replay"]>; output: Data<operations["admin_events_replay"]> };

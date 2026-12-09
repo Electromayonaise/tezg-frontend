@@ -43,6 +43,7 @@ export default function AccountPage() {
         <div className={styles.actions}>
           <Link className="button-link primary" to="/vender/nueva">{tr('Nueva publicación')}</Link>
           <Link className="button-link" to="/vender/publicaciones">{tr('Mis publicaciones')}</Link>
+          <Link className="button-link" to="/vender/perfil">{tr('Editar perfil de vendedor')}</Link>
         </div>
       ) : (
         <>

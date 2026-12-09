@@ -167,10 +167,13 @@ test.describe('forms that used to fail in silence', () => {
     await expect(page.getByText('Agrega al menos una carta o una cantidad de dinero a tu oferta.').first()).toBeVisible();
   });
 
-  test('a seller with a complete profile sees it, not a form that can only fail', async ({ page }) => {
+  test('a seller with a complete profile can edit it, prefilled, not a form that can only fail', async ({ page }) => {
     await signIn(page, VALENTINA);
     await page.goto('/vender/perfil');
-    await expect(page.getByText('Ya completaste tu perfil de vendedor.', { exact: false })).toBeVisible();
+    const form = page.getByRole('form', { name: 'Editar perfil de vendedor' });
+    await expect(form).toBeVisible();
+    await expect(form.getByLabel(/Nombre visible/i)).not.toHaveValue('');
+    await expect(form.getByRole('button', { name: 'Guardar cambios' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Guardar perfil' })).toHaveCount(0);
   });
 });

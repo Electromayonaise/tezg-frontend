@@ -39,66 +39,106 @@ export const SELL_TABS = [
 ];
 
 export function SellerProfileStepPage() {
-  const navigate = useNavigate();
   const viewer = useViewer();
-  const [name, setName] = useState(viewer.data?.displayName ?? '');
-  const [phone, setPhone] = useState('+573');
-  const [city, setCity] = useState('Bogotá');
-  const [consent, setConsent] = useState(false);
-  // Submitting without the consent used to do nothing at all (QA 2026-12, VEN-09): now the summary says why, links to
-  // the box, and the box carries the same message.
-  const [askedConsent, setAskedConsent] = useState(false);
-  const complete = useAction('access.completeIndividualProfile', { invalidates: ['auth'], success: tr('Completaste tu perfil de vendedor.'), what: tr('tu perfil'), fields: PROFILE_FIELDS });
-  const consentError = !consent && (askedConsent || complete.issues.length > 0) ? tr('Debes aceptar para vender como persona.') : undefined;
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const c = CITIES.find((x) => x.value === city)!;
-    if (!consent) {
-      setAskedConsent(true);
-      return;
-    }
-    const ok = await complete.run({ displayName: name.trim(), contactPhone: colombianPhone(phone), phoneSharingConsent: true, phoneSharingConsentVersion: 'phone-v1', defaultMeetingPoint: { lat: c.lat, lng: c.lng, city: c.value } });
-    if (ok) navigate('/vender/nueva');
-  };
-  // The profile is written once (the backend refuses a second write with IndividualSellerProfileAlreadyComplete) and no
-  // procedure reads the saved phone or city back, so an account that already sells sees where it stands, not a form
-  // that can only fail (QA 2026-12, BL-53; editing is a backend change, Lote B).
   const kind = viewer.data?.sellerKind ?? null;
-  if (kind !== null) return (
+  if (kind === 'business') return (
     <section className={styles.narrow}>
       <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
-      {kind === 'individual' ? <>
-        <p>{tr('Ya completaste tu perfil de vendedor. Quien te compre o intercambie contigo ve tu nombre visible, tu celular y tu punto de encuentro.')}</p>
-        <p className={styles.meta}>{tr('Por ahora esos datos no se pueden cambiar desde TEZG.')}</p>
-        <div className={styles.actions}>
-          <Link className="button-link primary" to="/vender/nueva">{tr('Nueva publicación')}</Link>
-          <Link className="button-link" to={`/perfil/${viewer.data?.userId ?? ''}`}>{tr('Ver mi perfil público y mis reseñas')}</Link>
-        </div>
-      </> : <>
-        <p>{tr('Tu cuenta vende como tienda. Una cuenta solo puede ser una de las dos, así que no necesita perfil de vendedor individual.')}</p>
-        <div className={styles.actions}><Link className="button-link primary" to="/tienda/estado">{tr('Estado de la solicitud')}</Link></div>
-      </>}
+      <p>{tr('Tu cuenta vende como tienda. Una cuenta solo puede ser una de las dos, así que no necesita perfil de vendedor individual.')}</p>
+      <div className={styles.actions}><Link className="button-link primary" to="/tienda/estado">{tr('Estado de la solicitud')}</Link></div>
     </section>
   );
+  return kind === 'individual' ? <EditSellerProfile /> : <CompleteSellerProfile />;
+}
+
+/** 1.2: the first profile, which claims the individual track; then on to the first listing. */
+function CompleteSellerProfile() {
+  const navigate = useNavigate();
+  const viewer = useViewer();
+  const complete = useAction('access.completeIndividualProfile', { invalidates: ['auth', 'access.individualProfile'], success: tr('Completaste tu perfil de vendedor.'), what: tr('tu perfil'), fields: PROFILE_FIELDS });
   return (
     <section className={styles.narrow}>
       <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
       <p>{tr('Antes de publicar como persona, cuéntales a los compradores cómo te llamas, cómo contactarte y dónde se pueden encontrar. Toma un minuto.')}</p>
-      <ErrorSummary items={[
-        ...complete.summary.filter((i) => i.fieldId !== 'profile-consent'),
-        ...(consentError ? [{ fieldId: 'profile-consent', message: `${tr('Consentimiento')}: ${consentError}` }] : []),
-      ]} />
-      <form className={styles.card} onSubmit={submit} aria-label={tr('Perfil de vendedor')}>
-        <TextField id="profile-displayName" label={tr('Nombre visible')} hint={tr('Entre 2 y 40 caracteres')} value={name} onChange={(e) => setName(e.target.value)} error={complete.fieldError('displayName')} />
-        <TextField id="profile-contactPhone" label={tr('Celular de contacto')} hint={tr('Tu celular de 10 dígitos, con o sin +57. Ej.: 315 765 4321')} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={complete.fieldError('contactPhone')} />
-        <Select id="profile-city" label={tr('Punto de encuentro habitual')} value={city} onChange={(e) => setCity(e.target.value)} options={CITIES.map((c) => ({ value: c.value, label: c.value }))} error={complete.fieldError('defaultMeetingPoint')} />
-        <Checkbox id="profile-consent" label={tr('Acepto que TEZG muestre mi celular a quien quiera comprarme o intercambiar conmigo.')} checked={consent} onChange={(e) => setConsent(e.target.checked)}
-          error={consentError} />
-        {complete.refusal && <ExplainabilityBanner focusOnMount decision={complete.refusal} />}
-        <Button type="submit" variant="primary" pending={complete.pending}>{tr('Guardar perfil')}</Button>
-      </form>
+      <SellerProfileForm action={complete} initial={{ name: viewer.data?.displayName ?? '', phone: '', city: 'Bogotá', point: null, consent: false }}
+        onSave={async (input) => { if (await complete.run(input)) navigate('/vender/nueva'); }} />
     </section>
   );
+}
+
+/**
+ * The saved profile, prefilled and editable (QA 2026-12, BL-53; backend decision log Impl-2 #77). Saving the form
+ * consents again to showing the phone, so the box starts ticked: the seller already accepted it once.
+ */
+function EditSellerProfile() {
+  const viewer = useViewer();
+  const saved = useProcedure('access.individualProfile', {});
+  const update = useAction('access.updateIndividualProfile', { invalidates: ['auth', 'access.individualProfile'], success: tr('Guardaste los cambios de tu perfil de vendedor.'), what: tr('tu perfil'), fields: PROFILE_FIELDS });
+  return (
+    <section className={styles.narrow}>
+      <PageHeading>{tr('Tu perfil de vendedor')}</PageHeading>
+      <p>{tr('Quien te compre o intercambie contigo ve tu nombre visible, tu celular y tu punto de encuentro. Los cambios aplican a tus publicaciones nuevas.')}</p>
+      <QueryView query={saved} what={tr('tu perfil de vendedor')}>
+        {({ profile }) => profile === null
+          ? <Banner tone="notice" title={tr('No encontramos tu perfil de vendedor')}><p>{tr('Recarga la página; si sigue igual, escríbenos desde Ayuda.')}</p></Banner>
+          : <SellerProfileForm key={profile.updatedAt} action={update} edit
+              initial={{ name: profile.displayName, phone: localPhone(profile.contactPhoneE164), city: profile.defaultMeetingPoint.city, point: profile.defaultMeetingPoint, consent: true }}
+              onSave={async (input) => { await update.run(input); }} />}
+      </QueryView>
+      <div className={styles.actions}>
+        <Link className="button-link" to={`/perfil/${viewer.data?.userId ?? ''}`}>{tr('Ver mi perfil público y mis reseñas')}</Link>
+      </div>
+    </section>
+  );
+}
+
+type ProfileInput = Parameters<ReturnType<typeof useAction<'access.updateIndividualProfile'>>['run']>[0];
+type ProfileAction = Pick<ReturnType<typeof useAction<'access.updateIndividualProfile'>>, 'pending' | 'refusal' | 'failure' | 'issues' | 'summary' | 'fieldError'>;
+interface ProfileDraft { name: string; phone: string; city: string; point: { lat: number; lng: number; city: string } | null; consent: boolean }
+
+/** The profile's four fields, for the first profile and for an edit; the consent is checked here, the rest by the server. */
+function SellerProfileForm({ action, initial, edit = false, onSave }: { action: ProfileAction; initial: ProfileDraft; edit?: boolean; onSave: (input: ProfileInput) => Promise<void> }) {
+  const [name, setName] = useState(initial.name);
+  const [phone, setPhone] = useState(initial.phone);
+  const [city, setCity] = useState(initial.city);
+  const [consent, setConsent] = useState(initial.consent);
+  // Submitting without the consent used to do nothing at all (QA 2026-12, VEN-09): now the summary says why, links to
+  // the box, and the box carries the same message.
+  const [askedConsent, setAskedConsent] = useState(false);
+  // A saved city the list no longer names (D-05 is open) stays choosable, at its saved point.
+  const cities = initial.point && !CITIES.some((c) => c.value === initial.point!.city) ? [...CITIES, { value: initial.point.city, lat: initial.point.lat, lng: initial.point.lng }] : CITIES;
+  const consentError = !consent && (askedConsent || action.issues.length > 0) ? tr('Debes aceptar para vender como persona.') : undefined;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!consent) {
+      setAskedConsent(true);
+      return;
+    }
+    const c = cities.find((x) => x.value === city)!;
+    await onSave({ displayName: name.trim(), contactPhone: colombianPhone(phone), phoneSharingConsent: true, phoneSharingConsentVersion: 'phone-v1', defaultMeetingPoint: { lat: c.lat, lng: c.lng, city: c.value } });
+  };
+  return <>
+    <ErrorSummary items={[
+      ...action.summary.filter((i) => i.fieldId !== 'profile-consent'),
+      ...(consentError ? [{ fieldId: 'profile-consent', message: `${tr('Consentimiento')}: ${consentError}` }] : []),
+    ]} />
+    <form className={styles.card} onSubmit={submit} aria-label={edit ? tr('Editar perfil de vendedor') : tr('Perfil de vendedor')}>
+      <TextField id="profile-displayName" label={tr('Nombre visible')} hint={tr('Entre 2 y 40 caracteres')} value={name} onChange={(e) => setName(e.target.value)} error={action.fieldError('displayName')} />
+      <TextField id="profile-contactPhone" label={tr('Celular de contacto')} hint={tr('Tu celular de 10 dígitos, con o sin +57. Ej.: 315 765 4321')} type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={action.fieldError('contactPhone')} />
+      <Select id="profile-city" label={tr('Punto de encuentro habitual')} value={city} onChange={(e) => setCity(e.target.value)} options={cities.map((c) => ({ value: c.value, label: c.value }))} error={action.fieldError('defaultMeetingPoint')} />
+      <Checkbox id="profile-consent" label={tr('Acepto que TEZG muestre mi celular a quien quiera comprarme o intercambiar conmigo.')} checked={consent} onChange={(e) => setConsent(e.target.checked)}
+        error={consentError} />
+      {action.refusal && <ExplainabilityBanner focusOnMount decision={action.refusal} />}
+      {action.failure && <Banner focusOnMount tone="refusal"><p>{action.failure}</p></Banner>}
+      <Button type="submit" variant="primary" pending={action.pending}>{edit ? tr('Guardar cambios') : tr('Guardar perfil')}</Button>
+    </form>
+  </>;
+}
+
+/** +573001234567 as a person reads it: 300 123 4567. */
+export function localPhone(e164: string): string {
+  const m = /^\+57(3\d{2})(\d{3})(\d{4})$/.exec(e164);
+  return m ? `${m[1]} ${m[2]} ${m[3]}` : e164;
 }
 
 const PROFILE_FIELDS: FieldMap = {
