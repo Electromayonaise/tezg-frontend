@@ -2895,6 +2895,11 @@ export type components = {
             usdPerEurMicros?: number | null;
             eurRateDate?: string | null;
         };
+        OfferCompletionDTO: {
+            proposerConfirmedAt: string | null;
+            sellerConfirmedAt: string | null;
+            completed: boolean;
+        };
         /** @enum {string} */
         OfferRole: "proposer" | "seller";
         OfferRoundDTO: {
@@ -2917,6 +2922,10 @@ export type components = {
             /** Format: date-time */
             expiresAt: string;
             rounds: components["schemas"]["OfferRoundDTO"][];
+            viewerRole: components["schemas"]["OfferRole"];
+            proposerName: string | null;
+            sellerName: string | null;
+            completion: components["schemas"]["OfferCompletionDTO"] | null;
             decision: components["schemas"]["ExplanationDTO"];
         };
         OrderPaymentInstructionsDTO: {

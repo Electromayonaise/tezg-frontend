@@ -7,7 +7,6 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { OutputOf } from '../../api/client';
 import { useProcedure } from '../../api/query';
-import { useViewer } from '../../api/session';
 import { fecha } from '../../lib/format';
 import { ActivityNav } from '../../ui/patterns/ActivityNav';
 import { Banner } from '../../ui/patterns/Banner';
@@ -112,26 +111,28 @@ export function MyTradesPage() {
 type TradeOffer = OutputOf<'trading.mine'>['offers'][number];
 
 /**
- * The listing behind a trade and the reader's side of it: the seller is whoever published the card. The other side's
- * name is known only when it is the seller (from their public profile); the offer does not carry the proposer's.
- * A deactivated or hidden listing is not served, so then the side comes from the reader's sent offers (first page):
- * an offer there is the reader's own, so the proposer can still withdraw it. The offer carrying the reader's role
- * is Lote B work.
+ * The listing behind a trade and the reader's side of it. The offer says which side the reader is on and names both
+ * parties (QA 2026-12, BL-64), so a hidden or deactivated listing no longer leaves the side unknown; only its title
+ * then is missing.
  */
-function useTradeSides(listingId: string, offerId: string) {
-  const viewer = useViewer();
+function useTradeSides(offer: Pick<TradeOffer, 'listingId' | 'viewerRole' | 'proposerName' | 'sellerName'> | null) {
+  const listingId = offer?.listingId ?? '';
   const listing = useProcedure('inventory.get', { listingId }, { enabled: Boolean(listingId) });
-  const sent = useProcedure('trading.mine', { side: 'sent', cursor: null }, { enabled: listing.isError });
-  const sellerId = listing.data?.sellerId ?? '';
-  const fromListing = Boolean(listing.data && viewer.data);
-  const mine = listing.isError && sent.data ? sent.data.offers.some((o) => o.offerId === offerId) : null;
-  // Not on the first page of sent offers is «received» only when there is no other page.
-  const fromSent = mine === true || (mine === false && sent.data?.nextCursor === null);
-  const known = fromListing || fromSent;
-  const role: TradeRole = fromListing ? (sellerId === viewer.data?.userId ? 'seller' : 'proposer') : mine ? 'proposer' : 'seller';
-  const profile = useProcedure('reputation.profile', { userId: sellerId, page: 1 }, { enabled: fromListing && role === 'proposer' });
-  const otherName = role === 'proposer' ? profile.data?.seller.displayName ?? null : null;
-  return { listing: listing.data ?? null, known, role, otherName };
+  const role: TradeRole = offer?.viewerRole ?? 'proposer';
+  const otherName = offer ? (role === 'seller' ? offer.proposerName : offer.sellerName) ?? null : null;
+  return { listing: listing.data ?? null, known: offer !== null, role, otherName };
+}
+
+/**
+ * Where an accepted trade stands for the reader (AD-TRD-3, QA 2026-12, BL-64): done when both confirmed, otherwise
+ * whether the reader or the other party still has to.
+ */
+function completionOf(o: Pick<TradeOffer, 'status' | 'completion' | 'viewerRole'>) {
+  const c = o.completion;
+  if (o.status !== 'Accepted' || !c) return null;
+  const mine = o.viewerRole === 'seller' ? c.sellerConfirmedAt : c.proposerConfirmedAt;
+  const theirs = o.viewerRole === 'seller' ? c.proposerConfirmedAt : c.sellerConfirmedAt;
+  return { completed: c.completed, mine, theirs, at: [mine, theirs].filter((x): x is string => x !== null).sort().at(-1) ?? null };
 }
 
 /**
@@ -140,8 +141,9 @@ function useTradeSides(listingId: string, offerId: string) {
  * never share a link name.
  */
 function TradeRow({ offer: o }: { offer: TradeOffer }) {
-  const { listing, known, role, otherName } = useTradeSides(o.listingId, o.offerId);
-  const s = OFFER_STATUS[o.status] ?? { cls: 'inert' as const, label: o.status };
+  const { listing, known, role, otherName } = useTradeSides(o);
+  const done = completionOf(o);
+  const s = done?.completed ? { cls: 'confirmed' as const, label: tr('Completado') } : OFFER_STATUS[o.status] ?? { cls: 'inert' as const, label: o.status };
   const last = o.rounds.filter((r) => r.terms).at(-1);
   const lastMove = o.rounds.at(-1);
   const title = listing?.title;
@@ -160,6 +162,9 @@ function TradeRow({ offer: o }: { offer: TradeOffer }) {
         {o.status === 'Open' && known && (myTurn
           ? <StateIndicator state="pending">{tr('Te toca')}</StateIndicator>
           : <span className={styles.meta}>{otherName ? tr('Esperando a {0}', otherName) : tr('Esperando respuesta')}</span>)}
+        {done && !done.completed && (done.mine === null
+          ? <StateIndicator state="pending">{tr('Falta tu confirmación')}</StateIndicator>
+          : <span className={styles.meta}>{otherName ? tr('Falta que {0} confirme', otherName) : tr('Falta que la otra persona confirme')}</span>)}
         <StateIndicator state={s.cls}>{s.label}</StateIndicator>
       </div>
     </li>
@@ -199,7 +204,7 @@ const focusById = (id: string) => requestAnimationFrame(() => document.getElemen
 export function TradePage() {
   const { offerId = '' } = useParams();
   const trade = useProcedure('trading.get', { offerId }, { poll: true });
-  const { listing, known, role: myRole, otherName } = useTradeSides(trade.data?.listingId ?? '', offerId);
+  const { listing, known, role: myRole, otherName } = useTradeSides(trade.data ?? null);
   const iAmSeller = myRole === 'seller';
   const [confirming, setConfirming] = useState<'reject' | 'withdraw' | null>(null);
   const [countering, setCountering] = useState<Terms | null>(null);
@@ -220,7 +225,8 @@ export function TradePage() {
         // Until the listing and the session load, the reader's side is unknown, so no action shows (a seller saw
         // «Retirar mi oferta» for a moment).
         const myTurn = known && t.status === 'Open' && t.turn === myRole;
-        const s = OFFER_STATUS[t.status] ?? { cls: 'inert' as const, label: t.status };
+        const done = completionOf(t);
+        const s = done?.completed ? { cls: 'confirmed' as const, label: tr('Completado') } : OFFER_STATUS[t.status] ?? { cls: 'inert' as const, label: t.status };
         const current = t.rounds.filter((r) => r.terms).at(-1)?.terms ?? null;
         const actions = [counter, accept, reject, withdraw, complete, cancel];
         return (
@@ -241,7 +247,7 @@ export function TradePage() {
             <ol className={styles.rowList} aria-label={tr('Rondas del intercambio')}>
               {t.rounds.map((r) => (
                 <li key={r.round} className={styles.rowItem}>
-                  <span>{r.actor === myRole ? <strong>{MY_ACTION_WORDS[r.action] ?? r.action}</strong> : <><strong>{r.actor === 'seller' ? otherName ?? tr('Vendedor') : tr('Quien ofrece')}</strong> {ACTION_WORDS[r.action] ?? r.action}</>}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
+                  <span>{r.actor === myRole ? <strong>{MY_ACTION_WORDS[r.action] ?? r.action}</strong> : <><strong>{otherName ?? (r.actor === 'seller' ? tr('Vendedor') : tr('Quien ofrece'))}</strong> {ACTION_WORDS[r.action] ?? r.action}</>}{r.terms ? <>: <TermsSummary terms={r.terms} /></> : ''}</span>
                   <span className={styles.meta}>{fecha(r.at)}</span>
                 </li>
               ))}
@@ -273,13 +279,27 @@ export function TradePage() {
                 </div>
               </form>
             )}
-            {t.status === 'Accepted' && (
+            {done?.completed && (
+              <Banner tone="done">
+                <p><strong>{tr('Intercambio completado')}</strong></p>
+                <p>{done.at ? tr('Los dos confirmaron el cambio. Última confirmación: {0}', fecha(done.at)) : tr('Los dos confirmaron el cambio.')}</p>
+              </Banner>
+            )}
+            {t.status === 'Accepted' && !done?.completed && (
               <>
                 <Handoff offerId={offerId} otherName={otherName} />
-                <div className={styles.actions}>
-                  <Button variant="primary" pending={complete.pending} onClick={() => void complete.run({ offerId })}>{tr('Ya hicimos el intercambio')}</Button>
-                  <Button variant="destructive" onClick={() => setCancelling(true)}>{tr('Cancelar intercambio')}</Button>
-                </div>
+                {done?.mine ? (
+                  // After one confirmation the trade can no longer be cancelled (AD-TRD-3 rule 1), so neither button shows.
+                  <p className={styles.meta}>{otherName ? tr('Ya confirmaste el intercambio ({0}). Falta que {1} confirme.', fecha(done.mine), otherName) : tr('Ya confirmaste el intercambio ({0}). Falta que la otra persona confirme.', fecha(done.mine))}</p>
+                ) : (
+                  <>
+                    {done?.theirs && <p className={styles.meta}>{otherName ? tr('{0} ya confirmó el intercambio. Falta tu confirmación.', otherName) : tr('La otra persona ya confirmó el intercambio. Falta tu confirmación.')}</p>}
+                    <div className={styles.actions}>
+                      <Button variant="primary" pending={complete.pending} onClick={() => void complete.run({ offerId })}>{tr('Ya hicimos el intercambio')}</Button>
+                      {!done?.theirs && <Button variant="destructive" onClick={() => setCancelling(true)}>{tr('Cancelar intercambio')}</Button>}
+                    </div>
+                  </>
+                )}
               </>
             )}
             {/* Rejecting or withdrawing ends the trade for both, so it is asked once (QA 2026-12, BL-65: TRD-05). */}
