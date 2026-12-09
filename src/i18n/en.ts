@@ -1500,4 +1500,5 @@ export const en = {
   '{0} ya confirmó el intercambio. Falta tu confirmación.': '{0} already confirmed the trade. Your confirmation is missing.',
   '1 carta no entra en la comparación: no tenía precio al inicio del período.': '1 card is left out of the comparison: it had no price at the start of the period.',
   '{0} cartas no entran en la comparación: no tenían precio al inicio del período.': '{0} cards are left out of the comparison: they had no price at the start of the period.',
+  'Busca por el nombre de la carta o del Pokémon; puedes añadir «brillante» u «holo».': 'Search by the card\'s or the Pokémon\'s name; you can add «shiny» or «holo».',
 } as const;

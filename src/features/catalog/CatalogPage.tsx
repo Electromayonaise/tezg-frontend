@@ -89,7 +89,9 @@ export default function CatalogPage() {
               // CAT-14: a bare search that finds nothing talks about the search, not about filters.
               onlySearch ? (
                 <EmptyState action={<Button onClick={() => { setDraft(''); set({ q: null }); }}>{tr('Limpiar búsqueda')}</Button>}>
-                  {tr('Ninguna carta coincide con «{0}».', nameQuery)}</EmptyState>
+                  {tr('Ninguna carta coincide con «{0}».', nameQuery)}{' '}
+                  {/* QA 2026-12, BL-41: the search reads a name plus finish words such as «brillante» or «holo». */}
+                  {tr('Busca por el nombre de la carta o del Pokémon; puedes añadir «brillante» u «holo».')}</EmptyState>
               ) : (
                 <EmptyState action={<Button onClick={() => { setDraft(''); set({ q: null, tipo: null, coleccion: null, idioma: null }); }}>{tr('Quitar filtros')}</Button>}>
                   {tr('Ninguna carta coincide con estos filtros.')}</EmptyState>
