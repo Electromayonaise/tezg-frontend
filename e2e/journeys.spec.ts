@@ -67,7 +67,7 @@ test('UJ-2: Julián offers Valentina a trade and she accepts', async ({ browser 
   const row = valentina.getByRole('listitem').filter({ hasText: 'Venusaur ex' });
   await row.getByRole('button', { name: 'Editar' }).click();
   await row.getByRole('button', { name: 'Abrir a intercambios' }).click();
-  await expect(row.getByText('abierta a intercambios')).toBeVisible();
+  await expect(row.getByText('acepta intercambio')).toBeVisible();
 
   const julian = await as(browser, 'julian.demo@tezg.test', 'clave-demo-julian');
   await julian.goto(`/ofertar/${listing.listingId}`);
