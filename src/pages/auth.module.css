@@ -24,6 +24,7 @@
   .form > button[type='submit'] { justify-self: stretch; justify-content: center; margin-top: var(--space-2); }
   /* «¿Olvidaste tu contraseña?» sits right under the password, at its end (BL-32). */
   .forgot { justify-self: end; margin: calc(-1 * var(--space-2)) 0 var(--space-2); font: var(--type-meta); }
+  .forgot a { display: inline-flex; align-items: center; min-height: var(--target-min); }
   .after { margin: var(--space-6) 0 0; font: var(--type-meta); color: var(--ink-secondary); }
 
   /* ------------------------------------------------------------ the tape screen */

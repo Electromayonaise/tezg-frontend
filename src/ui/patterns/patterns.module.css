@@ -283,6 +283,7 @@
   /* SellerBadge (QA 2026-12, BL-86): name, kind tag, member date and rating, the same on every page. */
   .sellerBadge { display: grid; gap: var(--space-1); }
   .sellerName { margin: 0; font-weight: 600; }
+  .sellerName a { display: inline-flex; align-items: center; min-height: var(--target-min); }
   .sellerFacts, .sellerInline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; font: var(--type-meta); color: var(--ink-secondary); }
   .sellerInline { display: inline-flex; }
 }

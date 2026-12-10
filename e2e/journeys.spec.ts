@@ -111,9 +111,9 @@ test('UJ-3: El Búho reapplies with a document uploaded through its own ticket',
   await felipe.getByRole('link', { name: 'Volver a solicitar' }).click();
   await felipe.getByLabel('Nombre de la tienda').fill('El Búho Coleccionable');
   await felipe.getByLabel('NIT con dígito de verificación').fill('9015554447');
-  await felipe.getByLabel('Subir documento 1').setInputFiles({ name: 'rut.pdf', mimeType: 'application/pdf', buffer: PDF });
+  await felipe.getByLabel('Subir Cámara de Comercio o RUT').setInputFiles({ name: 'rut.pdf', mimeType: 'application/pdf', buffer: PDF });
   await felipe.getByRole('button', { name: 'Subir archivo' }).click();
-  await expect(felipe.getByText('Documento 1 subido')).toBeVisible({ timeout: 15_000 });
+  await expect(felipe.getByRole('button', { name: 'Quitar Cámara de Comercio o RUT' })).toBeVisible({ timeout: 15_000 });
   await felipe.getByLabel('Enlace público de la tienda').fill('https://instagram.com/elbuhocoleccionable');
   await felipe.getByLabel('Ciudad').fill('Bogotá');
   await felipe.getByLabel('Banco').fill('Davivienda');
